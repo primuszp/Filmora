@@ -13,6 +13,12 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(project / 'dist/Filmora-A210.zip') as archive:
         assert not any(n.endswith(('.db','.wgt','.sql','.json','.jpg','.p12')) for n in archive.namelist())
         assert archive.read('server/pch-jukebox').startswith(b'\x7fELF')
+        for name in ('index.js','worker.js','libav.wasm','libav-jspi.wasm'):
+            runtime = archive.read('server/avi-0822-'+name)
+            if name.endswith('.js'):
+                assert b'filmoraMessageId()' in runtime and b'globalThis.crypto.randomUUID()' not in runtime
+            else:
+                assert runtime == (project/'node_modules/libav-wasm/build'/name).read_bytes()
         assert b'910003' not in archive.read('server/index.html')
         assert b'910003' not in archive.read('tizen/app.js')
         archive.extractall(folder)

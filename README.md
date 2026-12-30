@@ -52,14 +52,14 @@ The four LF-terminated lines of `server/filmora.conf` hold the host IP, drive ro
 
 ### 3. Start the service
 
-For a fresh install, copy the four files from `Filmora/server` in binary mode into a new, administrator-owned `/persistfs/pch-jukebox` directory on the player. Preserve LF line endings. For an upgrade, stop the old service and back up the directory and configuration first. Never overwrite a running executable.
+For a fresh install, copy all eight files from `Filmora/server` in binary mode into a new, administrator-owned `/persistfs/pch-jukebox` directory on the player. Preserve LF line endings. For an upgrade, stop the old service and back up the directory and configuration first. Never overwrite a running executable.
 
 Run these commands in the **A-210 shell**. Check that the version command succeeds before enabling the service.
 
 ```sh
 cd /persistfs/pch-jukebox || exit 1
 chmod 755 . pch-jukebox start.sh
-chmod 644 index.html
+chmod 644 index.html avi-0822-*
 chmod 600 filmora.conf
 ./pch-jukebox --version
 touch enabled
@@ -94,6 +94,16 @@ Upgrade both the A-210 service and web page to 0.8.0 or later. Open Filmora on y
 The browser reads the necessary parts of the MKV from the Popcorn. The original remains intact. Choose from supported audio and subtitle tracks. The default is Hungarian audio and identifiable forced Hungarian subtitles. Resume positions stay in this browser.
 
 The web bundle includes the experimental MKV module from [Shaka Player](https://github.com/shaka-project/shaka-player) 5.4.0 and its Apache 2.0 license. On iPhone this requires Safari 17.1 or later with Managed Media Source. Files need a Cues index and browser support for the encoded audio and video. AirPlay may be unavailable in this mode. If picture or sound is missing, use the separate **VLC** button.
+
+### AVI and DTS audio on the web
+
+Choose **Böngésző** to play legacy XviD, DivX 3 and DivX 5 videos. From version 0.9.0, Filmora loads [libav-wasm](https://github.com/banou26/libav-wasm) 0.8.22 from the Popcorn on demand. The first launch may take a few seconds. The browser requests the file index and the byte ranges needed for playback. It leaves the movie on disk unchanged.
+
+The browser decodes AVI frames in software, which can increase battery use. It converts the soundtrack to AAC. When Shaka reports no usable MKV audio, Filmora also tries this conversion for tracks such as DTS while preserving the original video codec. High-resolution HEVC playback still depends on device support.
+
+Use Filmora’s own fullscreen view. AVI frames are drawn on a canvas and cannot be sent through the system video player or AirPlay. On iPhone, use VLC if playback is slow or the browser lacks Media Source, WebAssembly or Worker support.
+
+Upgrade the server, HTML and all four `avi-0822-*` files together. Playback needs no Windows PC, npm or internet access. The local ZIP includes third-party runtime files. Check their redistribution terms before publishing any binaries. The source archive references the pinned npm package.
 
 ### Popcorn HDMI
 
@@ -177,7 +187,8 @@ if ($first) {
 
 | Path | Response |
 | --- | --- |
-| `/` or `/index.html` | Web app bundled as one HTML document |
+| `/` or `/index.html` | Web interface and MKV player in one HTML document |
+| `/avi-0822/{file}` | Four versioned JS and WebAssembly assets, loaded on demand |
 | `/health` | Process liveness. Use the catalogue endpoint to check the database. |
 | `/api/catalog` | `library` and `titles`. Type 1 is a movie, type 2 a series. |
 | `/api/title/{titleId}` | Synopsis, people and `videos` with IDs, season, episode, format, codec and availability |
@@ -220,7 +231,7 @@ The last command uses a simulated catalogue. It requires no player or signing id
 | Check | Scope |
 | --- | --- |
 | `npm.cmd run test:desktop` | .NET 10 SDK, search, seasons, persistence and profile isolation |
-| `npm.cmd run test:playback` | Edge and FFmpeg with libvpx, libx264 and AAC. Generated WebM and MKV clips, resume and completion |
+| `npm.cmd run test:playback` | Edge and FFmpeg with libvpx, libx264, AAC, MPEG-4 and libmp3lame. Generated WebM, AVI and MKV clips, resume and completion |
 | `python3 tests/server/portable.py` | Linux as a regular user with a C compiler and SQLite development headers, HTTP, paths, ranges and subtitles |
 | `npm.cmd run test:portable` | A freshly built A-210 ZIP, setup and two synthetic libraries |
 | `npm.cmd test` · `npm.cmd run test:live` | Development library with specific IDs, or the deployed site's responsive layout. These require a live environment. |

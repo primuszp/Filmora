@@ -91,6 +91,14 @@
       const start = catalog.resume(activeTitleId, video) / 1000;
       await p.load(mediaUrl(video), start, 'video/x-matroska');
       if (!alive()) return;
+      // If the MKV parser finds no browser audio (for example DTS), preserve
+      // the picture and let the local decoder provide an AAC track.
+      if (window.WebAssembly && window.Worker && !p.getVariantTracks().some(t => t.audioCodec)) {
+        closeMkv();
+        await releasing;
+        if (alive()) beginStream(video, token, playerVideo, '/video/' + video.id, true);
+        return;
+      }
       mkv.ready = true;
       chooseMkvAudio();
       renderTracks();

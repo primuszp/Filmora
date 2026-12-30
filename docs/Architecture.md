@@ -38,6 +38,12 @@ A lejátszó a meglévő `/video/{videoId}` végponton olvassa az MKV bájttarto
 
 A modul a mentett pozíciót másodpercben adja át a lejátszónak betöltéskor. A külső feliratokat az azonosítóhoz tartozó WebVTT-folyamból illeszti be. Bezáráskor a modul felszabadítja a lejátszót, és csak ezután használja újra a videóelemet. A böngésző natív MP4-lejátszása, a VLC, a gyári HDMI-vezérlés és a két telepített kliens ettől független.
 
+## AVI és kiegészítő hangdekódolás
+
+Az [avi.js](../apps/web/avi.js) a `/video/{videoId}` végponton kérdezi le a fájl hosszát, majd pontos bájttartományokat olvas. Az elkülönített Worker betölti a WebAssembly-modult. AVI esetén a modul YUV-képkockákat ad át, a felület az AAC-hang lejátszási idejéhez igazítva rajzolja őket a vászonra. A kliens korlátozza az előre olvasott képkockák számát. Ugráskor eldobja az előző pozícióhoz tartozó adatokat. Kilépéskor megszakítja a lekéréseket és felszabadítja a dekódert.
+
+Ha az MKV-ban a Shaka nem tud hangsávot azonosítani, a kiegészítő modul megpróbálja a képet újrakódolás nélkül, a hangot AAC-ként átadni. A szöveges feliratok időzített WebVTT-bejegyzésekké alakulnak. A kiszolgáló a `/avi-0822/` alatt kizárólag az `index.js`, `worker.js`, `libav.wasm` és `libav-jspi.wasm` neveket szolgálja ki. A fájlok a webalkalmazással azonos eredetről érkeznek.
+
 ## Gyári lejátszás
 
 A [távirányító](../apps/web/popcorn.js) a kiválasztott videó elérési útját a Filmora kiszolgálójától kéri. A böngésző az A-210 saját TheDavidBox felületén, a `/playback` útvonalon vezérli a lejátszást. A kiszolgáló a tartalombiztonsági szabályban csak a beállított IPv4-cím 8008-as portjának ezen útvonalát engedélyezi a saját eredetén kívül.

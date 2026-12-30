@@ -1,6 +1,6 @@
 {
   "name": "filmora-lan",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Local NMJ media library for Windows, Samsung Tizen and web browsers",
   "scripts": {
@@ -15,7 +15,7 @@
     "test:live": "node tests/clients/web-layout.cjs --live",
     "test": "npm run build:web && npm run stage:tv && node tests/clients/portable.cjs && npm run test:tv && npm run test:web",
     "build:desktop": "powershell.exe -NoProfile -File tools/build_desktop.ps1",
-    "test:playback": "npm run build:web && node tests/clients/playback.cjs && node tests/clients/playback.cjs --mkv",
+    "test:playback": "npm run build:web && node tests/clients/playback.cjs && node tests/clients/playback.cjs --mkv && node tests/clients/playback.cjs --avi",
     "test:desktop": "dotnet run --project tests/desktop/Checks.csproj",
     "test:server": "python3 tests/server/portable.py"
   },
@@ -23,6 +23,7 @@
     "puppeteer": "25.12.0"
   },
   "dependencies": {
+    "libav-wasm": "0.8.22",
     "shaka-player": "5.4.0"
   }
 }

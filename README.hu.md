@@ -52,14 +52,14 @@ A `server/filmora.conf` négy, LF sorvéggel lezárt sora rendre az IP-címet, a
 
 ### 3. A szolgáltatás indítása
 
-Első telepítéskor a `Filmora/server` négy fájlját bináris módban másold át a lejátszón létrehozott, üres, rendszergazdai tulajdonú `/persistfs/pch-jukebox` könyvtárba. Őrizd meg az LF sorvégeket. Frissítés előtt állítsd le a régi szolgáltatást, és mentsd el a könyvtárat a konfigurációval együtt. Futó programot ne írj felül.
+Első telepítéskor a `Filmora/server` mind a nyolc fájlját bináris módban másold át a lejátszón létrehozott, üres, rendszergazdai tulajdonú `/persistfs/pch-jukebox` könyvtárba. Őrizd meg az LF sorvégeket. Frissítés előtt állítsd le a régi szolgáltatást, és mentsd el a könyvtárat a konfigurációval együtt. Futó programot ne írj felül.
 
 A következő parancsokat **az A-210 parancssorában** futtasd. Az engedélyezés előtt ellenőrizd, hogy a verzió lekérdezése sikerült-e.
 
 ```sh
 cd /persistfs/pch-jukebox || exit 1
 chmod 755 . pch-jukebox start.sh
-chmod 644 index.html
+chmod 644 index.html avi-0822-*
 chmod 600 filmora.conf
 ./pch-jukebox --version
 touch enabled
@@ -94,6 +94,16 @@ Az A-210-en a weboldalt és a kiszolgálót együtt frissítsd legalább a 0.8.0
 A böngésző az MKV szükséges részeit olvassa a Popcornról. Az eredeti fájl érintetlen marad. A lejátszóban választhatsz az elérhető hangsávok és feliratok közül. Az alapbeállítás a magyar hang és az azonosítható kényszerített magyar felirat. A folytatási pont ebben a böngészőben marad.
 
 A csomag helyben tartalmazza a [Shaka Player](https://github.com/shaka-project/shaka-player) 5.4.0 kísérleti MKV-modulját és az Apache 2.0 licencet. iPhone-on legalább Safari 17.1 és Managed Media Source szükséges. A fájlhoz keresési index, a hanghoz és képhez megfelelő böngészőtámogatás kell. A telefonos MKV-módban az AirPlay korlátozott lehet. Ha nincs kép vagy hang, nyisd meg a filmet a külön **VLC** gombbal.
+
+### AVI és DTS-hang a weben
+
+A **Böngésző** gombbal régi XviD-, DivX 3- és DivX 5-videókat is megnyithatsz. A 0.9.0-s verziótól a weboldal a Popcornról tölti be a [libav-wasm](https://github.com/banou26/libav-wasm) 0.8.22 modulját, amikor szükség van rá. Ez első indításkor néhány másodpercet igényelhet. A böngésző a videóhoz tartozó indexet és csak a szükséges fájlrészleteket kéri. A lemezre nem készül új film.
+
+A régi AVI-k képét a telefon vagy a számítógép szoftveresen dekódolja, ami jobban terhelheti az akkumulátort. A hang AAC formátumban kerül a böngésző lejátszójába. Ha az MKV lejátszásakor a Shaka egyetlen használható hangsávot sem talál, a Filmora megpróbálja így megszólaltatni például a DTS-hangot is. A kép ilyenkor az eredeti kódolásban marad. A nagy felbontású HEVC lejátszása továbbra is eszközfüggő.
+
+A Filmora saját teljes képernyős nézetét használd. Az AVI képe külön rajzfelületen jelenik meg, így a rendszer videólejátszója és az AirPlay nem kapja meg. Ha a böngésző túl lassú vagy hiányzik a Media Source, a WebAssembly vagy a Worker támogatása, iPhone-on választhatod a VLC-t.
+
+Frissítéskor az új kiszolgáló és HTML mellé másold át a négy `avi-0822-*` fájlt is. A készüléken nincs szükség Windowsra, npm-re vagy internetkapcsolatra. A helyi ZIP tartalmazza a külső futtatókódot. Nyilvános kiadás előtt ellenőrizd a függőségek terjesztési feltételeit. A forráscsomag csak a függőség hivatkozását és verzióját tartalmazza.
 
 ### Popcorn HDMI
 
@@ -177,7 +187,8 @@ if ($first) {
 
 | Útvonal | Válasz |
 | --- | --- |
-| `/` vagy `/index.html` | Egyetlen HTML-fájlba csomagolt webalkalmazás |
+| `/` vagy `/index.html` | Webes felület és MKV-lejátszó egyetlen HTML-fájlban |
+| `/avi-0822/{file}` | Négy igény szerint betöltött JS- és WebAssembly-fájl |
 | `/health` | A folyamat elérhetősége. Az adatbázist a katalógus lekérésével ellenőrizd. |
 | `/api/catalog` | `library` és `titles`. Az 1-es típus film, a 2-es sorozat. |
 | `/api/title/{titleId}` | Tartalomismertető, közreműködők és a `videos` lista az azonosítóval, évaddal, epizóddal, formátummal, kodekkel és elérhetőséggel |
@@ -220,7 +231,7 @@ Az utolsó parancs mintakatalógust használ, lejátszó és aláíróprofil né
 | Ellenőrzés | Mit vizsgál? |
 | --- | --- |
 | `npm.cmd run test:desktop` | .NET 10 SDK-val a keresést, évadokat, mentést és a profilok elkülönítését |
-| `npm.cmd run test:playback` | Edge és FFmpeg libvpx-, libx264- és AAC-támogatással. Helyben előállított WebM- és MKV-videók folytatása és befejezése |
+| `npm.cmd run test:playback` | Edge és FFmpeg libvpx, libx264, AAC, MPEG-4 és libmp3lame támogatással. Helyben előállított WebM-, AVI- és MKV-videók folytatása és befejezése |
 | `python3 tests/server/portable.py` | Linuxon normál felhasználóként, C-fordítóval és SQLite fejlesztői csomaggal a HTTP-kéréseket, útvonalakat, bájttartományokat és feliratokat |
 | `npm.cmd run test:portable` | A friss A-210 ZIP-et, a beállítást és két mesterséges gyűjteményt |
 | `npm.cmd test` · `npm.cmd run test:live` | Konkrét azonosítókat tartalmazó fejlesztői filmtárat, illetve a telepített oldal elrendezését különböző szélességeken. Élő környezet kell hozzájuk. |

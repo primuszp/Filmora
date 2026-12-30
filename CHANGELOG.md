@@ -1,5 +1,11 @@
 # Változásnapló
 
+## 0.9.0 · 2026. december 31.
+
+- A webes változat helyben dekódolja az XviD, DivX 3 és DivX 5 AVI-filmek képét és hangját. A dekóder csak igény szerint töltődik be.
+- MKV esetén a webes kliens AAC-átalakítást próbál, ha a Shaka nem talál használható hangot.
+- A kiszolgáló, a weboldal és a négy dekóderfájl együtt frissítendő. A HDMI-vezérlés, a Tizen és a Windows kliens változatlan.
+
 ## 0.8.0 · 2026. december 31.
 
 - A webes Filmora helyben, a böngészőben csomagolja át a támogatott MKV-videókat a Shaka Player 5.4.0 kísérleti moduljával.

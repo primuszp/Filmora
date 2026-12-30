@@ -15,6 +15,8 @@ with zipfile.ZipFile(out.with_suffix('.tmp'), 'w', compression=zipfile.ZIP_DEFLA
         z.write(tv/name, 'tizen/'+name)
     for name in ['pch-jukebox','index.html']:
         z.write(server/name,'server/'+name)
+    for file in build_web.DECODER_FILES:
+        z.write(server/('avi-0822-'+file),'server/avi-0822-'+file)
     z.write(ROOT/'services/popcorn/start.sh','server/start.sh')
     z.write(ROOT/'tools/setup.py','setup.py')
     z.write(ROOT/'docs/A210.md','README.md')

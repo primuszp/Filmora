@@ -30,6 +30,7 @@
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   /* FILMORA_POPCORN */
   /* FILMORA_MKV */
+  /* FILMORA_AVI */
   function mediaUrl(v) {
     return location.origin + '/video/' + v.id;
   }
@@ -388,6 +389,7 @@
     lastSaved = 0;
     playToken++;
     closeMkv();
+    if (avi) { avi.close(); avi = null; }
     activeVideo = null;
     manualAudio = null;
     manualSub = null;
@@ -508,7 +510,7 @@
     const unit = make('div', 'episode-row' + (iosDevice ? ' ios-episode' : ''));
     const ext = String(v.format || '').toLowerCase();
     const mime = { avi: 'video/x-msvideo', mkv: 'video/x-matroska' }[ext];
-    const preferVlc = iosDevice && mime && !useMkv(v) && !playerVideo.canPlayType(mime);
+    const preferVlc = iosDevice && mime && !useMkv(v) && !canUseAvi(v) && !playerVideo.canPlayType(mime);
     const b = make(
       iosDevice ? 'a' : 'button',
       'episode' + (x.type !== '2' && x.videos.length === 1 ? ' watch' : ''),
@@ -818,7 +820,12 @@
         subPick = null,
         notes = [];
       as.textContent = '';
-      if (a.length) {
+      if (avi) {
+        avi.tracks.forEach((t,i) => option(as,String(i), trackLabel(t,i,false)));
+        if (!avi.tracks.length) option(as,'','Hangsávok keresése…');
+        as.disabled = avi.tracks.length < 2;
+        if (avi.selected) as.value = String(avi.tracks.indexOf(avi.selected));
+      } else if (a.length) {
         a.forEach(function (x, i) {
           option(as, String(i), trackLabel(x, i, false));
         });
@@ -905,7 +912,7 @@
       streamTimer = setTimeout(() => {
         if (token === playToken && activeVideo && playerVideo.readyState < 2)
           streamHelp('A videó lassan töltődik. Várhatsz még, vagy megnyithatod a VLC-ben.');
-      }, 12000);
+      }, canUseAvi(v) ? 25000 : 12000);
     }
     var el = $('video'),
       uri = '/video/' + v.id;
@@ -922,15 +929,20 @@
       releasing.then(() => { if (token === playToken) beginStream(v, token, el, uri); });
     } else beginStream(v, token, el, uri);
   }
-  function beginStream(v, token, el, uri) {
-    if (useMkv(v)) {
+  function beginStream(v, token, el, uri, convertAudio = false) {
+    if (!convertAudio && useMkv(v)) {
       revealChrome();
       startMkv(v, token);
       return;
     }
-    el.src = uri;
-    el.load();
-    var p = el.play();
+    var p;
+    if (convertAudio || canUseAvi(v)) {
+      p = startAvi(v,token);
+    } else {
+      el.src = uri;
+      el.load();
+      p = el.play();
+    }
     try {
       el.focus({ preventScroll: true });
     } catch (e) {
@@ -1074,7 +1086,7 @@
       !currentTitle ||
       !activeVideo ||
       currentTitle.id !== activeTitleId ||
-      (mkv ? !mkv.ready || !playerVideo.ended : playerVideo.getAttribute('src') !== '/video/' + activeVideo.id)
+      (avi ? !playerVideo.ended : mkv ? !mkv.ready || !playerVideo.ended : playerVideo.getAttribute('src') !== '/video/' + activeVideo.id)
     )
       return;
     saveLocal(catalog.resumeKey(activeTitleId, activeVideo), '0');
@@ -1113,7 +1125,7 @@
     $('player').addEventListener(ev, revealChrome);
   });
   playerVideo.addEventListener('loadedmetadata', () => {
-    if (activeVideo && !mkv && Number.isFinite(playerVideo.duration)) {
+    if (activeVideo && !avi && !mkv && Number.isFinite(playerVideo.duration)) {
       const ms = catalog.resume(activeTitleId, activeVideo, playerVideo.duration * 1000);
       if (ms) {
         try {
@@ -1139,6 +1151,7 @@
     playerVideo.textTracks.addEventListener('removetrack', renderTracks);
   }
   $('audio-track').onchange = function () {
+    if (avi) return avi.change(avi.tracks[Number(this.value)]);
     if (mkv) return chooseMkvAudio(this.value);
     var a = arrayTracks(playerVideo.audioTracks);
     manualAudio = a[Number(this.value)] || null;

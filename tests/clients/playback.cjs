@@ -13,8 +13,9 @@ const html = fs.readFileSync(path.resolve(__dirname, '../../dist/web/index.html'
 // A seekable file includes duration and cues, unlike ffmpeg's stdout stream.
 const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'filmora-'));
 const mkv = process.argv.includes('--mkv');
-const format = mkv ? 'mkv' : 'webm';
-const mime = mkv ? 'video/x-matroska' : 'video/webm';
+const avi = process.argv.includes('--avi');
+const format = avi ? 'avi' : mkv ? 'mkv' : 'webm';
+const mime = avi ? 'video/x-msvideo' : mkv ? 'video/x-matroska' : 'video/webm';
 const filename = path.join(tmp, 'sample.' + format);
 let clip;
 try {
@@ -25,14 +26,14 @@ try {
     'lavfi',
     '-i',
     'color=c=navy:s=160x90:r=10:d=18',
-    ...(mkv ? ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=18', '-c:a', 'aac',
+    ...(mkv || avi ? ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=18', '-c:a', avi ? 'libmp3lame' : 'aac',
                '-metadata:s:a:0', 'language=hun', '-pix_fmt', 'yuv420p'] : []),
     '-c:v',
-    mkv ? 'libx264' : 'libvpx',
+    avi ? 'mpeg4' : mkv ? 'libx264' : 'libvpx',
     '-g',
     '10',
     '-f',
-    mkv ? 'matroska' : 'webm',
+    avi ? 'avi' : mkv ? 'matroska' : 'webm',
     filename,
   ]);
   clip = fs.readFileSync(filename);
@@ -44,6 +45,10 @@ const server = http.createServer((req, res) => {
   function send(type, data, code = 200, headers = {}) {
     res.writeHead(code, { 'Content-Type': type, 'Content-Length': data.length, ...headers });
     res.end(data);
+  }
+  if (/^\/avi-0822\/(index\.js|worker\.js|libav(-jspi)?\.wasm)$/.test(req.url.split('?')[0])) {
+    const bytes = fs.readFileSync(path.join(__dirname,'../../dist/web/avi-0822-'+path.basename(req.url.split('?')[0])));
+    return send(req.url.split('?')[0].endsWith('.js') ? 'application/javascript' : 'application/wasm', bytes);
   }
   switch (req.url) {
     case '/':
@@ -83,7 +88,8 @@ const server = http.createServer((req, res) => {
   const browser = await puppeteer.launch({ headless: true, executablePath: edge });
   try {
     const page = await browser.newPage();
-    page.setDefaultTimeout(7500);
+    if (avi) await page.evaluateOnNewDocument(() => Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined }));
+    page.setDefaultTimeout(11000);
     page.on('pageerror', (err) => console.error(err.message));
     const open = async () => {
       await page.goto('http://127.0.0.1:' + server.address().port + '/');
@@ -94,6 +100,11 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => document.querySelector('#video').currentTime > 0);
     };
     await open();
+    if (avi) {
+      await page.waitForFunction(() => document.getElementById('avi-canvas').width === 160);
+      assert(await page.$eval('#avi-canvas', c => c.getContext('2d').getImageData(20,20,1,1).data[2] > 80));
+      assert(await page.$eval('#video',v => v.webkitAudioDecodedByteCount > 0));
+    }
     if (mkv) {
       assert(await page.$eval('#video', v => v.currentSrc.startsWith('blob:') && v.videoWidth === 160));
       assert.match(await page.$eval('#audio-track', el => el.textContent), /Magyar/);

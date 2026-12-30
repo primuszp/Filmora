@@ -357,6 +357,18 @@ static void handle(int fd){
  if(!strcmp(path,"/")||!strcmp(path,"/index.html")){
   int in=open(APP "/index.html",O_RDONLY|O_NOFOLLOW);if(in<0){fail(fd,503,"Jukebox UI missing",head);return;}send_file(fd,in,"text/html; charset=utf-8",NULL,head,1,0);return;
  }
+ /* Fixed local assets only. Never resolve a path from the incoming suffix. */
+ if(starts(path,"/avi-0822/")){
+  static const char *names[]={"index.js","worker.js","libav.wasm","libav-jspi.wasm"};
+  for(size_t i=0;i<sizeof(names)/sizeof(names[0]);i++){
+   if(strcmp(path+10,names[i]))continue;
+   char file[128];snprintf(file,sizeof(file),APP "/avi-0822-%s",names[i]);
+   int in=open(file,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
+   if(in<0)break;
+   send_file(fd,in,i<2?"application/javascript":"application/wasm",rp,head,0,1);return;
+  }
+  fail(fd,404,"Not found",head);return;
+ }
  if(!strcmp(path,"/health")){reply(fd,200,"OK","application/json","{\"app\":\"PCH Jukebox\",\"readOnly\":true}",head);return;}
  int remote=id_path(path,"/api/popcorn/");
  if(remote>0&&!hdmi){fail(fd,403,"Player request required",head);return;}
@@ -395,12 +407,12 @@ static int configure(const char *host,const char *root,const char *folder,const 
  library=id;media_root=root;
  snprintf(origin,sizeof(origin),"http://%s:%d/",host,PORT);
  snprintf(origin80,sizeof(origin80),"http://%s/",host);
- snprintf(html_headers,sizeof(html_headers),"Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://%s:8008/playback; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n",host);
+ snprintf(html_headers,sizeof(html_headers),"Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://%s:8008/playback; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n",host);
  snprintf(video_prefix,sizeof(video_prefix),"%s/",folder);
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.8.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.9.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;

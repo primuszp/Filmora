@@ -57,11 +57,17 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(cmd,check=True)
     args = [str(root/'server'),'127.0.0.1',tmp,'My Films','sample']
     (root/'index.html').write_text('Filmora')
+    (root/'avi-0822-index.js').write_bytes(b'decoder')
+    (root/'avi-0822-libav.wasm').symlink_to(root/'other.mp4')
     with subprocess.Popen(args,cwd=tmp,stderr=subprocess.PIPE, text=True) as server:
         try:
             line = server.stderr.readline()
             assert line.startswith('READY'), (line,server.poll())
             assert request('/') == b'Filmora'
+            assert request('/avi-0822/index.js') == b'decoder'
+            request('/avi-0822/libav.wasm',404)
+            request('/avi-0822/../other.mp4',404)
+            request('/avi-0822/settings.json',404)
             index = json.loads(request('/api/catalog'))
             assert index['library']=='sample' and sorted(t['id'] for t in index['titles'])==[21,910003],index
             assert json.loads(request('/api/title/21'))['videos'][0]['season']==4

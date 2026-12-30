@@ -26,7 +26,7 @@ Az utolsó parancs mintakatalógust használ, működő Popcorn nélkül is fut.
 | Parancs | Mit ellenőriz? | Függőség |
 | --- | --- | --- |
 | `npm.cmd run test:desktop` | Keresés, évadok, mentés, profilok elkülönítése | .NET 10 SDK |
-| `npm.cmd run test:playback` | Rövid, helyben előállított videó leállítása, oldal újratöltése, ugrás és befejezés | FFmpeg libvpx támogatással, Edge |
+| `npm.cmd run test:playback` | Rövid, helyben előállított videó leállítása, oldal újratöltése, ugrás és befejezés | FFmpeg libvpx, libx264, AAC, MPEG-4 és libmp3lame támogatással, Edge |
 | `npm.cmd test` | Web és TV összeállítása, mesterséges és élő katalógus, távirányító, feliratok, nézetek | Beállított fejlesztői Popcorn, Edge |
 | `npm.cmd run test:live` | A már telepített weboldal ellenőrzése 320, 390 és 1440 képponton | Élő fejlesztői katalógus |
 | `npm.cmd run test:portable` | A kész ZIP kicsomagolása, beállítása és mindkét kliens futtatása két mintagyűjteménnyel | Friss A-210 ZIP, Edge |

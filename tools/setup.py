@@ -75,6 +75,7 @@ def main():
         url = f'http://{ip}:8095'
         files = ['server/start.sh','server/index.html','server/pch-jukebox','tizen/app.js',
                  'tizen/index.html','tizen/screen.css','tizen/config.xml','tizen/icon.png']
+        files.extend('server/avi-0822-'+name for name in ('index.js','worker.js','libav.wasm','libav-jspi.wasm'))
         if not all((HERE/f).is_file() for f in files):
             raise ValueError('A kicsomagolt Filmora-A210 csomagból futtasd.')
         opt.output.mkdir(parents=True,exist_ok=False)
