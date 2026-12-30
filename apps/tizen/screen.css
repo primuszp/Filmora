@@ -91,9 +91,9 @@ nav .chosen {
 button:focus,
 .episode:focus {
   color: #121925;
-  background: #f0f5fa;
+  background: #ffbc61;
   outline: none;
-  box-shadow: 0 7px 22px #0005;
+  box-shadow: none;
 }
 #shelf {
   display: grid;
@@ -137,35 +137,23 @@ button:focus,
   opacity: .76;
 }
 .card:focus {
-  color: #fff;
-  background: #2b3c50;
+  color: #ffca84;
+  background: none;
   outline: none;
-  transform: translateY(-4px) scale(1.055);
-  box-shadow: 0 12px 30px #0009;
+  box-shadow: none;
+  transform: translateY(-2px) scale(1.025);
   z-index: 1;
 }
-.card:focus .label, .card:focus .meta {
-  padding: 0 9px;
-}
-.card:focus .meta {
-  color: #e0eaf3;
-}
-.card:focus .label {
-  font-size: 23px;
-}
 .card:focus .cover:after {
-  content: '▶';
+  content: '';
   position: absolute;
-  top: 13px;
-  right: 12px;
-  width: 36px;
-  height: 36px;
-  padding-left: 2px;
-  border-radius: 50%;
-  font-size: 17px;
-  line-height: 36px;
-  color: #111d2a;
-  background: #fffffff2;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 14px;
+  border: 6px solid #ffbc61;
+  pointer-events: none;
   z-index: 2;
 }
 .label,

@@ -108,6 +108,7 @@ const edge = [
         await page.click('.ios-episode a.episode');
         assert.equal(await page.$eval('#ios-vlc-url', (e) => e.value), base + '/video/3537');
         assert.equal(await page.$eval('#ios-vlc-copy', (e) => e.hidden), false);
+        assert.equal(await page.$eval('.mark', (b) => b.getAttribute('aria-pressed')), 'false');
         await page.click('.browser-play');
         await page.waitForSelector('#player:not([hidden])');
         await page.evaluate(() => document.querySelector('#video').dispatchEvent(new Event('error')));
@@ -121,6 +122,8 @@ const edge = [
         await page.waitForSelector('#player:not([hidden])');
         assert.equal(await page.$eval('#video', (e) => e.getAttribute('src')), '/video/3537');
         assert.equal(await page.$eval('#vlc-open', (e) => e.hidden), true);
+        await page.evaluate(() => document.querySelector('#video').dispatchEvent(new Event('ended')));
+        assert.equal(await page.$eval('.mark', (b) => b.getAttribute('aria-pressed')), 'true');
         console.log('DESKTOP_UI_OK', count, 'browser player unchanged');
       }
       assert.deepEqual(errs, []);

@@ -38,7 +38,7 @@
       p = make(
         'p',
         '',
-        'iPhone / iPad: a VLC kezeli az MKV-fájlokat és a hangsávokat. A Böngésző gombbal a Safari lejátszója is használható.',
+        'A VLC-ben nézett részeket a Jelölés gombbal pipálhatod ki. A Böngésző gombbal a Safari lejátszója indul.',
       );
     panel.appendChild(p);
     var app = make('a', '', 'VLC letöltése az App Store-ból');
@@ -215,34 +215,8 @@
     }
     if (x.people && x.people.length)
       col.appendChild(make('p', 'people', x.people.slice(0, 4).map(clean).join('   ·   ')));
-    var v = x.videos[0];
-    if (v) {
-      var series = x.videos.length > 1;
-      var watch = make(
-        iosDevice && !series ? 'a' : 'button',
-        'watch',
-        series ? 'Epizódok  ↓' : iosDevice ? '▶   Megnyitás VLC-ben' : '▶   Lejátszás',
-      );
-      if (series)
-        watch.onclick = function () {
-          var e = $('episodes').querySelector('.episode');
-          if (e) {
-            e.focus();
-            e.scrollIntoView({ block: 'center' });
-          }
-        };
-      else if (iosDevice) {
-        watch.href = vlcUrl(v);
-        watch.onclick = function () {
-          prepareVlc(v);
-        };
-      } else
-        watch.onclick = function () {
-          previousPlay = watch;
-          play(v);
-        };
-      col.appendChild(watch);
-    }
+    col.appendChild($('episodes'));
+    main.classList.toggle('series', x.type === '2');
     main.appendChild(col);
     return main;
   }
@@ -271,6 +245,9 @@
       b.dataset.id = x.id;
       b.setAttribute('aria-label', x.title + (x.type === '2' ? ', sorozat' : ', film'));
       b.appendChild(artwork(x));
+      const badge = make('span', 'watch-badge', readLocal('badge.' + x.id) || '');
+      badge.hidden = !badge.textContent;
+      b.appendChild(badge);
       if (x.type === '2') b.appendChild(make('span', 'card-kind', 'Sorozat'));
       b.appendChild(make('span', 'card-title', x.title));
       var meta = x.type === '2' ? (x.playable || x.count) + ' epizód' : x.year || 'Film';
@@ -430,16 +407,238 @@
   function back() {
     requestId++;
     stopPlayer();
+    document.body.classList.remove('in-detail');
+    currentTitle = null;
     $('detail').hidden = true;
     $('catalog').hidden = false;
     var b = lastCard && $('grid').querySelector('[data-id="' + lastCard + '"]');
-    if (b) b.focus();
-    else {
+    if (b) {
+      b.focus({ preventScroll: true });
+      b.scrollIntoView({ block: 'nearest' });
+    } else {
       var first = $('grid').querySelector('button');
       if (first) first.focus();
     }
   }
+  let currentTitle = null,
+    season = null,
+    activeTitleId = null,
+    storageFailed = false;
+  const memory = new Map();
+  function readLocal(key) {
+    if (memory.has(key)) return memory.get(key);
+    try {
+      return localStorage.getItem('filmora.v1.' + key);
+    } catch (e) {
+      return null;
+    }
+  }
+  function saveLocal(key, value) {
+    memory.set(key, value);
+    try {
+      localStorage.setItem('filmora.v1.' + key, value);
+    } catch (e) {
+      storageFailed = true;
+      $('storage-note').hidden = false;
+    }
+  }
+  function watchKey(x, v) {
+    return ['seen', x.id, v.season, v.episode, v.id].join('.');
+  }
+  function seen(x, v) {
+    return readLocal(watchKey(x, v)) === 'yes';
+  }
+  function updateWatchUI() {
+    const x = currentTitle;
+    if (!x) return;
+    const rows = visibleVideos(x);
+    let total = 0;
+    rows.forEach((v) => {
+      const on = seen(x, v);
+      if (on) total++;
+      const b = $('mark-' + v.id);
+      if (!b) return;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute(
+        'aria-label',
+        (v.episode ? v.episode + '. rész, ' : '') +
+          (on ? 'Megnézett jelölés törlése' : 'Megjelölés megnézettként'),
+      );
+      b.title = on ? 'Jelölés törlése' : 'Megjelölés megnézettként';
+      b.textContent = on ? '✓  Megnézve' : '○  Jelölés';
+      b.closest('.episode-row').classList.toggle('seen', on);
+    });
+    if ($('ratio')) $('ratio').textContent = total + ' / ' + rows.length + ' megnézve';
+    const counter = $('grid').querySelector('[data-id="' + x.id + '"] .watch-badge');
+    if (counter) {
+      const n = x.videos.filter((v) => seen(x, v)).length;
+      const val = n === 0 ? '' : n === x.videos.length ? '✓' : n + ' / ' + x.videos.length;
+      counter.textContent = val;
+      counter.hidden = !val;
+      saveLocal('badge.' + x.id, val);
+    }
+  }
+  function seasonOf(v) {
+    return Number(v.season) || 0;
+  }
+  function visibleVideos(x) {
+    return x.type === '2' ? x.videos.filter((v) => seasonOf(v) === season) : x.videos;
+  }
+  function seasonName(n) {
+    return n ? n + '. évad' : 'Különkiadások';
+  }
+  function firstUnseen() {
+    return (
+      $('episode-list').querySelector('.episode-row:not(.seen) .episode') ||
+      $('episode-list').querySelector('.episode')
+    );
+  }
+  function goToEpisode() {
+    const b = firstUnseen();
+    if (b) {
+      b.focus({ preventScroll: true });
+      b.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  function episodeRow(x, v) {
+    const unit = make('div', 'episode-row' + (iosDevice ? ' ios-episode' : ''));
+    const b = make(
+      iosDevice ? 'a' : 'button',
+      'episode' + (x.type !== '2' && x.videos.length === 1 ? ' watch' : ''),
+    );
+    const name = clean(v.title);
+    const label =
+      x.type === '2'
+        ? (v.episode ? v.episode + '. rész' : 'Különkiadás') +
+          (name && name !== x.title ? '   ·   ' + name : '')
+        : x.videos.length === 1
+          ? 'Lejátszás'
+          : name;
+    const text = make('span', 'ep-title', label);
+    b.appendChild(text);
+    const fmt = [String(v.format || '').toUpperCase(), v.codec].filter(Boolean).join('  ·  ');
+    b.appendChild(make('span', 'ep-meta', fmt));
+    b.setAttribute('aria-label', label + (iosDevice ? ' – lejátszás a VLC-ben' : ' – ' + fmt));
+    if (iosDevice) {
+      b.href = vlcUrl(v);
+      b.appendChild(make('span', 'vlc-label', 'VLC'));
+      b.onclick = () => prepareVlc(v);
+    } else
+      b.onclick = () => {
+        previousPlay = b;
+        play(v);
+      };
+    unit.appendChild(b);
+    if (iosDevice) {
+      const browser = make('button', 'action browser-play', 'Böngésző');
+      browser.setAttribute('aria-label', label + ' – lejátszás a böngészőben');
+      browser.onclick = () => {
+        previousPlay = browser;
+        play(v);
+      };
+      unit.appendChild(browser);
+    }
+    const mark = make('button', 'mark');
+    mark.id = 'mark-' + v.id;
+    mark.onclick = () => {
+      saveLocal(watchKey(x, v), seen(x, v) ? 'no' : 'yes');
+      updateWatchUI();
+    };
+    unit.appendChild(mark);
+    return unit;
+  }
+  function drawSeason(x, n, focus) {
+    season = n;
+    if (x.type === '2') saveLocal('season.' + x.id, String(n));
+    const root = $('episode-list');
+    root.textContent = '';
+    const buttons = $('episodes').querySelectorAll('[role=tab]');
+    buttons.forEach((b) => {
+      const selected = Number(b.dataset.season) === n;
+      b.setAttribute('aria-selected', String(selected));
+      b.tabIndex = selected ? 0 : -1;
+      if (selected) {
+        root.setAttribute('aria-labelledby', b.id);
+        const strip = b.parentNode;
+        strip.scrollLeft = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
+        if (focus) b.focus({ preventScroll: true });
+      }
+    });
+    const rows = visibleVideos(x);
+    rows.forEach((v) => root.appendChild(episodeRow(x, v)));
+    updateWatchUI();
+    const first = firstUnseen();
+    root.scrollTop = first ? first.parentElement.offsetTop : 0;
+    if ($('ios-vlc-copy')) {
+      $('ios-vlc-copy').hidden = true;
+      $('ios-vlc-status').textContent = '';
+    }
+  }
+  function renderEpisodes(x) {
+    currentTitle = x;
+    const container = $('episodes');
+    container.textContent = '';
+    const series = x.type === '2';
+    if (!x.videos.length) {
+      container.appendChild(make('p', 'blank', 'Nincs elérhető videó.'));
+      return;
+    }
+    const options = Array.from(new Set(x.videos.map(seasonOf))).sort((a, b) => a - b);
+    if (series) {
+      const line = make('div', 'season-line'),
+        bar = make('div', 'season-tabs');
+      bar.setAttribute('role', 'tablist');
+      bar.setAttribute('aria-label', 'Évadok');
+      options.forEach((n, i) => {
+        const b = make('button', 'season-tab', seasonName(n));
+        b.id = 'season-' + n;
+        b.dataset.season = n;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-controls', 'episode-list');
+        b.onclick = () => drawSeason(x, n, true);
+        b.onkeydown = (e) => {
+          let to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: options.length - 1 }[e.key];
+          if (to === undefined && e.key !== 'ArrowDown' && e.key !== 'Enter') return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (to === undefined) goToEpisode();
+          else drawSeason(x, options[Math.min(options.length - 1, Math.max(0, to))], true);
+        };
+        bar.appendChild(b);
+      });
+      const ratio = make('span', 'ratio');
+      ratio.id = 'ratio';
+      ratio.setAttribute('aria-live', 'polite');
+      line.appendChild(bar);
+      line.appendChild(ratio);
+      container.appendChild(line);
+    }
+    const rows = make('div', 'episode-list');
+    rows.id = 'episode-list';
+    if (series) {
+      rows.setAttribute('role', 'tabpanel');
+      rows.onkeydown = (e) => {
+        if (e.key === 'ArrowUp' && e.target.closest('.episode-row') === rows.firstElementChild) {
+          e.preventDefault();
+          e.stopPropagation();
+          container.querySelector('[aria-selected=true]').focus();
+        }
+      };
+    }
+    container.appendChild(rows);
+    if (iosDevice) container.appendChild(makeIosHelp());
+    const remembered = readLocal('season.' + x.id);
+    const chosen =
+      remembered !== null && options.includes(Number(remembered))
+        ? Number(remembered)
+        : options.find((n) => n > 0) || options[0];
+    drawSeason(x, chosen, false);
+  }
+
   function openTitle(id) {
+    $('detail').appendChild($('episodes'));
+    document.body.classList.add('in-detail');
+    $('storage-note').hidden = !storageFailed;
     lastCard = id;
     var token = ++requestId;
     $('catalog').hidden = true;
@@ -458,62 +657,10 @@
         });
         $('detail-body').textContent = '';
         $('detail-body').appendChild(hero(x));
-        if (
-          iosDevice &&
-          x.videos.some(function (v) {
-            return v.available;
-          })
-        )
-          $('episodes').appendChild(makeIosHelp());
-        var lastSeason = null;
-        x.videos.forEach(function (v) {
-          if (x.type === '2' && lastSeason !== v.season) {
-            lastSeason = v.season;
-            $('episodes').appendChild(
-              make('h3', 'season', v.season ? v.season + '. évad' : 'Egyéb epizódok'),
-            );
-          }
-          var useVlc = iosDevice && v.available;
-          var b = make(useVlc ? 'a' : 'button', 'episode');
-          if (useVlc) {
-            b.href = vlcUrl(v);
-          } else {
-            b.type = 'button';
-            b.disabled = !v.available;
-          }
-          var label = (x.type === '2' && v.episode ? v.episode + '. ' : '') + clean(v.title);
-          b.appendChild(make('span', 'ep-title', label));
-          b.appendChild(
-            make('span', 'ep-meta', [v.format.toUpperCase(), v.codec].filter(Boolean).join(' · ')),
-          );
-          b.appendChild(
-            make('span', 'play-icon', v.available ? (useVlc ? '▶ VLC' : '▶ Lejátszás') : 'Nem elérhető'),
-          );
-          if (useVlc) {
-            var row = make('div', 'ios-episode');
-            b.onclick = function () {
-              prepareVlc(v);
-            };
-            row.appendChild(b);
-            var browser = make('button', 'action browser-play', 'Böngésző');
-            browser.type = 'button';
-            browser.setAttribute('aria-label', v.title + ' – lejátszás a böngészőben');
-            browser.onclick = function () {
-              previousPlay = browser;
-              play(v);
-            };
-            row.appendChild(browser);
-            $('episodes').appendChild(row);
-          } else {
-            b.onclick = function () {
-              previousPlay = b;
-              play(v);
-            };
-            $('episodes').appendChild(b);
-          }
-        });
-        if (!x.videos.length)
-          $('episodes').appendChild(make('p', 'blank', 'Nincs a címhez elérhető videófájl.'));
+        renderEpisodes(x);
+        const first =
+          x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
+        if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
       })
       .catch(function () {
         if (token === requestId)
@@ -681,7 +828,7 @@
       if (!subtitleDone) notes.push('Feliratok keresése…');
       else if (!t.length) notes.push('Nem található böngészőben használható felirat.');
       else if (!manualSub && pref.sub === 'forced' && !subPick)
-        notes.push('Nincs azonosított magyar kényszerített felirat; a felirat kikapcsolva marad.');
+        notes.push('Nincs azonosított magyar kényszerített felirat, így a felirat kikapcsolva marad.');
       else if (!manualSub && pref.sub !== 'off' && pref.sub !== 'forced' && !subPick)
         notes.push('A kért feliratnyelv nem található.');
       $('track-note').textContent = notes.join(' ');
@@ -693,6 +840,7 @@
     if (!v.available) return;
     stopPlayer();
     activeVideo = v;
+    activeTitleId = currentTitle && currentTitle.id;
     var token = playToken;
     $('player').hidden = false;
     $('playing').textContent = v.title;
@@ -754,6 +902,21 @@
       });
   }
   var playerVideo = $('video');
+  playerVideo.addEventListener('ended', function () {
+    if (
+      !currentTitle ||
+      !activeVideo ||
+      currentTitle.id !== activeTitleId ||
+      playerVideo.getAttribute('src') !== '/video/' + activeVideo.id
+    )
+      return;
+    saveLocal(watchKey(currentTitle, activeVideo), 'yes');
+    updateWatchUI();
+    closePlayer();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!$('detail').hidden && currentTitle && !activeVideo) updateWatchUI();
+  });
   $('player-options').onclick = function () {
     var open = $('player-drawer').hidden;
     optionsOpen(open);
@@ -978,9 +1141,12 @@
     if (!dir) return;
     var active = document.activeElement;
     if (active.tagName === 'VIDEO') {
-      if (activeVideo && dir === 'up') {
+      if (activeVideo && (dir === 'up' || dir === 'down')) {
         e.preventDefault();
-        $('player-options').focus();
+        optionsOpen(true);
+        const select =
+          dir === 'up' && !$('audio-track').disabled ? $('audio-track') : $('subtitle-track');
+        (select.disabled ? $('mute') : select).focus();
       }
       return;
     }
@@ -1004,7 +1170,7 @@
         });
       render();
       var first = $('grid').querySelector('button');
-      if (first) first.focus();
+      if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
     })
     .catch(function () {
       $('status').textContent = 'A Popcorn NMJ-adatbázisa nem érhető el. Frissítsd az oldalt.';

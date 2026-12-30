@@ -16,7 +16,8 @@ const edge = [
   });
   try {
     for (const width of [1440, 390, 320]) {
-      const page = await browser.newPage(),
+      const ctx = await browser.createBrowserContext();
+      const page = await ctx.newPage(),
         errs = [];
       page.on('pageerror', (e) => errs.push(e.message));
       page.setDefaultTimeout(12000);
@@ -68,6 +69,18 @@ const edge = [
       await page.waitForFunction(
         () => document.querySelector('.card[data-id="910002"] img')?.naturalWidth >= 400,
       );
+      await page.focus('.card[data-id="3606"]');
+      assert(
+        await page.$eval('.card[data-id="3606"]', (card) => {
+          const ring = getComputedStyle(card.querySelector('.art'), '::before');
+          return (
+            ring.borderTopColor === 'rgb(255, 188, 97)' &&
+            parseFloat(ring.borderTopWidth) >= 3 &&
+            getComputedStyle(card).outlineStyle === 'none'
+          );
+        }),
+        'single orange poster focus',
+      );
       if (width > 320)
         await page.screenshot({ path: path.join(out, 'web-grid-' + width + '.jpg'), quality: 80 });
       await page.click('[data-id="3606"]');
@@ -83,9 +96,49 @@ const edge = [
       assert.equal(await page.$$eval('#episodes .episode', (els) => els.length), 6);
       await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 400);
       assert(await fits());
+      await page.click('#back');
+      const openSeries = async () => {
+        await page.waitForSelector('.card');
+        const id = await page.$$eval(
+          '.card',
+          (cards) => cards.find((e) => e.textContent.includes('The Last of Us'))?.dataset.id,
+        );
+        assert(id, 'The Last of Us');
+        await page.click('.card[data-id="' + id + '"]');
+        await page.waitForSelector('#season-2');
+      };
+      await openSeries();
+      const count = () => page.$$eval('#episode-list .episode', (els) => els.length);
+      const marked = () => page.$eval('.mark', (e) => e.getAttribute('aria-pressed'));
+      await page.click('#season-2');
+      assert.equal(await count(), 7);
+      await page.click('.mark');
+      assert.equal(await marked(), 'true');
+      await page.click('#season-1');
+      assert.equal(await count(), 9);
+      assert.equal(await marked(), 'false');
+      await page.click('#season-2');
+      assert.match(await page.$eval('#ratio', (e) => e.textContent), /^1 \/ 7 /);
+      assert(await fits());
+      await page.focus('#episode-list .episode');
+      await page.waitForFunction(() => {
+        const s = getComputedStyle(document.querySelector('#episode-list .episode'));
+        return (
+          s.backgroundColor === 'rgb(255, 188, 97)' &&
+          s.outlineStyle === 'none' &&
+          s.boxShadow === 'none'
+        );
+      });
+      await page.screenshot({ path: path.join(out, 'web-seasons-' + width + '.jpg'), quality: 80 });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await openSeries();
+      assert.equal(await page.$eval('#season-2', (t) => t.getAttribute('aria-selected')), 'true');
+      assert.equal(await marked(), 'true');
+      await page.click('.mark');
+      assert.equal(await marked(), 'false');
       assert.deepEqual(errs, []);
       console.log('Verified', width, await page.$eval('#total', (e) => e.innerText));
-      await page.close();
+      await ctx.close();
     }
   } finally {
     await browser.close();

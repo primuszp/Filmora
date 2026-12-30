@@ -12,7 +12,9 @@ A tévén a többévados sorozat adatlapja az évadválasztóval nyílik meg. Ba
 - **Lejátszás közben** a fel nyíl megnyitja a hangsávokat, a le nyíl a feliratokat. A listában a fel és le nyíl mozgat, az OK választ.
 - A lejátszó végjelzésekor a tévé megjelöli a részt. A korai kilépés nem jelöl. Az évad és a jelölések a tévés alkalmazás helyi tárában maradnak. Az alkalmazás adatainak törlésével elveszhetnek. A webes változat és a VLC nem szinkronizálja ezt az állapotot.
 
-A webes változatban böngészőből kereshetsz, megnyithatod a háttérképes adatlapokat és beállíthatod a nyelvi preferenciákat. iPhone-on a VLC-hivatkozás mellett a böngészős lejátszás is választható. A hangsávok elérhetősége a lejátszó és a fájl képességeitől függ.
+A webes Filmorában a borítót narancssárga keret, a kiválasztott epizódot narancssárga háttér jelzi. A sorozat adatlapján az évadfülekkel válthatsz. A számláló az aktuális évadban megnézett részeket mutatja, a borítón lévő jelzés az egész sorozatra vonatkozik. A **Jelölés** gombbal egy filmet vagy epizódot megnézettnek jelölhetsz. A **Megnézve** gombbal ezt visszavonhatod.
+
+A böngésző a lejátszás végén automatikusan bejelöli a videót. Az évadot és a jelöléseket az adott böngésző az oldal címéhez és portjához menti. iPhone-on a VLC és a böngészős lejátszás közül választhatsz. A VLC-ből visszatérve kézzel pipálhatod ki a részt. A hangsávok és a feliratok elérhetősége a lejátszótól és a fájltól függ.
 
 ## Mappák
 

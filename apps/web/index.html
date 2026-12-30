@@ -20,7 +20,7 @@
       <section id="catalog">
         <div class="controls">
           <div class="tabs" role="group" aria-label="Média típusa">
-            <button class="tab" data-filter="all" aria-pressed="true">Összes</button
+            <button class="tab" data-filter="all" aria-pressed="true">Minden</button
             ><button class="tab" data-filter="1" aria-pressed="false">Filmek</button
             ><button class="tab" data-filter="2" aria-pressed="false">Sorozatok</button>
           </div>
@@ -64,11 +64,14 @@
           </p>
         </section>
         <div id="grid" class="grid"></div>
-        <p id="status" class="blank" role="status">A filmtár betöltése…</p>
+        <p id="status" class="blank" role="status">A Filmora betöltése…</p>
       </section>
       <section id="detail" hidden>
-        <button id="back" class="action back">← Vissza a filmtárhoz</button>
+        <button id="back" class="action back">← Katalógus</button>
         <div id="detail-body"></div>
+        <p id="storage-note" role="status" hidden>
+          A jelölések csak ebben a munkamenetben maradnak meg.
+        </p>
         <section id="player" class="player" aria-label="Videólejátszó" hidden>
           <div class="playerbar" id="playerbar">
             <h3 id="playing"></h3>
@@ -79,7 +82,7 @@
                 aria-expanded="false"
                 aria-controls="player-drawer"
               >
-                Hang és felirat</button
+                Hangsáv és felirat</button
               ><button id="fullscreen-toggle" class="action">Teljes képernyő</button
               ><button id="close-player" class="action close-action">✕ Bezárás</button>
             </div>
