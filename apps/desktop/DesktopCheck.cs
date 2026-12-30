@@ -36,6 +36,20 @@ public partial class MainWindow
             Snap("desktop-shelf");
             Check(Backdrop.Source != null, "hero image");
             Check(Shelf.Children.OfType<Button>().Take(3).All(b => ((Image)((Grid)((StackPanel)b.Content).Children[0]).Children[0]).Source != null), "first posters");
+            // A locally assigned selected color must not hide the focused caption.
+            foreach (Button button in Tabs.Children)
+            {
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                button.Focus();
+                UpdateLayout();
+                var box = (Border)button.Template.FindName("Box", button);
+                var caption = (ContentPresenter)box.Child;
+                var fg = (SolidColorBrush)caption.GetValue(System.Windows.Documents.TextElement.ForegroundProperty);
+                if (button.Tag as string == "1") Snap("desktop-tab");
+                Check(button.IsKeyboardFocused && box.Background == Orange &&
+                      fg.Color == Color.FromRgb(16, 25, 35), $"tab {button.Tag}: {fg.Color} on {box.Background}");
+            }
+            ((Button)Tabs.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Genres.IsDropDownOpen = true;
             await Task.Delay(170); Check(Genres.IsDropDownOpen, "genre selector"); Genres.IsDropDownOpen = false;
             Genres.SelectedItem = "Sci-fi"; await Task.Delay(250);

@@ -11,11 +11,11 @@
    <Setter Property="Template">
     <Setter.Value><ControlTemplate TargetType="Button">
      <Border x:Name="Box" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+      <ContentPresenter Name="Caption" VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
      </Border>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#354961"/><Setter Property="Foreground" Value="White"/></Trigger>
-      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource Orange}"/><Setter Property="Foreground" Value="#101923"/></Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#354961"/><Setter TargetName="Caption" Property="TextElement.Foreground" Value="White"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource Orange}"/><Setter TargetName="Caption" Property="TextElement.Foreground" Value="#101923"/></Trigger>
       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".72"/></Trigger>
       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".52"/></Trigger>
      </ControlTemplate.Triggers>

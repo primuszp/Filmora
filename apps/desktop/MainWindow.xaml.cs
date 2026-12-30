@@ -492,7 +492,7 @@ public partial class MainWindow : Window
             if (m.Series) label = v.Episode + ". rész" + (label == m.Name || label == "" ? "" : "   ·   " + label);
             var line = new DockPanel();
             var pos = state.Positions.GetValueOrDefault(v.Id);
-            var meta = new TextBlock { Text = (pos > 0 ? "Folytatás " + Clock(pos) + "    " : "") + v.Info, Foreground = Muted, FontWeight = FontWeights.Normal };
+            var meta = new TextBlock { Text = (pos > 0 ? "Folytatás " + Clock(pos) + "    " : "") + v.Info, Opacity = 0.85, FontWeight = FontWeights.Normal };
             DockPanel.SetDock(meta, Dock.Right); line.Children.Add(meta);
             line.Children.Add(new TextBlock { Text = "▶     " + label, TextTrimming = TextTrimming.CharacterEllipsis });
             var play = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(18, 14, 18, 14) };
