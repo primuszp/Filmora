@@ -40,8 +40,8 @@ button:focus,
 input:focus,
 select:focus,
 video:focus {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: 0 0 0 3px #a8c9e39c;
 }
 button:disabled {
   opacity: 0.52;
@@ -178,7 +178,7 @@ header {
 }
 .card:hover,
 .card:focus {
-  border-color: var(--focus);
+  border-color: transparent;
   transform: translateY(-3px);
   box-shadow: 0 12px 24px #00000065;
 }
@@ -314,7 +314,7 @@ header {
 .episode:not(:disabled):hover,
 .episode:not(:disabled):focus {
   background: #243647;
-  border-color: var(--focus);
+  border-color: transparent;
 }
 .ep-title {
   flex: 1;
@@ -861,7 +861,7 @@ body.cinema-open {
 
 :root {
   --accent: #ffbd66;
-  --focus: #ffcb83;
+  --focus: #b6d2e8;
 }
 .brand-mark {
   padding: 0;
@@ -999,8 +999,8 @@ header {
 .watch:hover,
 .watch:focus-visible {
   background: #ffda99;
-  outline: 3px solid #ffbe66;
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: 0 8px 20px #0006;
 }
 #episodes a.episode {
   text-decoration: none;
@@ -1074,3 +1074,13 @@ header {
     scroll-behavior: auto !important;
   }
 }
+
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-shadow:none}
+button:focus-visible,a:focus-visible,.episode:not(:disabled):focus-visible,.tab:focus-visible,.action:focus-visible,.watch:focus-visible{
+  color:#0e1a27;background:#f0f5fa;border-color:transparent;outline:none;
+  box-shadow:0 6px 21px #0006;
+}
+.episode:focus-visible .ep-meta{color:#334254}
+.episode:focus-visible .play-icon{background:#1b2b40;color:#fff}
+.card:focus-visible{color:white;background:#2c4157;transform:translateY(-4px) scale(1.035);box-shadow:0 10px 24px #0009}
+.card:focus-visible .card-meta{color:#ecf0f6}

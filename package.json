@@ -1,6 +1,6 @@
 {
   "name": "filmora-lan",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Popcorn Hour A-210 local web and Samsung TV clients",
   "scripts": {
