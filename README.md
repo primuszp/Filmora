@@ -6,7 +6,7 @@
 
 A home movie and TV library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. The interface is currently in Hungarian.
 
-The A-210 serves the catalogue and streams the original files over your LAN. The phone, TV or PC decodes the video. You can turn off the development PC and leave the Popcorn disconnected from HDMI.
+The A-210 serves the catalogue and streams original files to the phone, TV or PC for local decoding. In **Popcorn HDMI** mode the A-210 itself decodes the video for a directly connected TV. The development PC can stay off in either case.
 
 [Start here](#start) · [Install the server](#install) · [Playback](#play) · [Architecture](#architecture) · [HTTP API](#api) · [Build and test](#build) · [Public source](#public) · [Troubleshooting](#help)
 
@@ -83,9 +83,17 @@ Resume is automatic. **Elölről** (start over) jumps to zero and plays, even fr
 
 ### Browser and iPhone
 
-Bookmark the server URL. **Popcorn** plays the original HTTP stream in the browser. Under *Beállítások* (settings), choose your audio and subtitle preferences. Filmora prefers Hungarian audio and forced Hungarian subtitles when the tracks can be identified and selected. You can change tracks or turn subtitles off. Browser support varies by container, codec and exposed tracks.
+Bookmark the server URL. **Böngésző** plays the original HTTP stream in the browser. Under *Beállítások* (settings), choose your audio and subtitle preferences. Filmora prefers Hungarian audio and forced Hungarian subtitles when the tracks can be identified and selected. You can change tracks or turn subtitles off. Browser support varies by container, codec and exposed tracks.
 
 On iPhone or iPad, **VLC** passes the same network URL to the installed VLC app. Try it if the browser reports an unsupported format or offers VLC after 12 seconds without a playable frame. External playback has its own controls and does not report completion or position to Filmora. Mark the episode manually when finished.
+
+### Popcorn HDMI
+
+Connect the A-210 to a TV by HDMI and select that input. Open Filmora on your phone using the Popcorn's local IPv4 address. Tap **Popcorn HDMI** beside a film or episode. The factory player reads from disk and sends picture and sound to its own output. The phone acts as a remote. This mode cannot cast to a wireless TV or send decoded video to the phone.
+
+- Pause, resume, restart, skip ±30 seconds or drag the timeline. Speed, audio and subtitle choices depend on what the player reports. Track numbers follow the device.
+- Closing the remote leaves playback running. Tap **Popcorn HDMI** on the same episode to reconnect. Use **Leállítás** to stop. Filmora leaves other content playing and won't replace it. Mark watched items manually.
+- Use web and server builds 0.7.0 or later. The browser needs access to the factory HTTP controls on port 8008. Keep this on a trusted LAN and never forward the port to the internet.
 
 ### Samsung Tizen
 
@@ -110,6 +118,7 @@ Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Wi
 ```mermaid
 flowchart TB
   B["Browser · HTML video / VLC"] -->|HTTP| S["A-210 · pch-jukebox"]
+  B -->|HTTP 8008| P["A-210 factory player · HDMI"]
   T["Samsung · AVPlay"] -->|HTTP| S
   W["Windows · WPF / LibVLC"] -->|HTTP| S
   S -->|SQLite| N["NMJ · media.db"]
@@ -166,6 +175,7 @@ if ($first) {
 | `/api/title/{titleId}` | Synopsis, people and `videos` with IDs, season, episode, format, codec and availability |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Poster and background artwork |
 | `/video/{videoId}` | Original file. Valid byte ranges receive `206 Partial Content`. |
+| `/api/popcorn/{videoId}` | Validated local `path`. Requires `X-Filmora-Player: hdmi` or returns `403`. The header does not authenticate callers. |
 | `/api/subtitles/{videoId}` | External subtitle options with ID, label, language and forced flag |
 | `/subtitle/{videoId}/{index}` | Selected SRT or VTT sidecar delivered as WebVTT. Use the returned subtitle ID. |
 

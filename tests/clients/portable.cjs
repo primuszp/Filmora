@@ -41,10 +41,46 @@ const titles = [
           stop() {}, close() {},
         }};
       });
+      const sample = '/opt/sybhttpd/localhost.drives/SATA_DISK/Video/Űr + Hold.mkv';
+      let playing = '', paused = false, fault = false;
+      const commands = [];
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const file = new URL(req.url()).pathname.slice(1);
         let obj;
+        if (file === 'api/popcorn/930007') {
+          assert.equal(req.headers()['x-filmora-player'], 'hdmi');
+          obj = { path: sample };
+        }
+        if (file === 'playback') {
+          const url = new URL(req.url());
+          assert.equal(url.host, 'fixture.test:8008');
+          const q = url.searchParams, op = q.get('arg0');
+          commands.push(op);
+          if (fault) return req.respond({ contentType: 'text/xml', body: 'invalid',
+            headers: { 'Access-Control-Allow-Origin': '*' } });
+          let status = 0, info = '';
+          if (op === 'start_vod') {
+            assert.equal(q.get('arg2'), 'file://' + sample);
+            assert.equal(q.get('arg3'), 'show');
+            assert.equal(q.get('arg4'), '');
+            playing = sample;
+          }
+          if (op === 'pause_vod') paused = true;
+          if (op === 'resume_vod') paused = false;
+          if (op === 'stop_vod') playing = '';
+          if (op.startsWith('get_current_')) {
+            if (op !== 'get_current_vod_info' || !playing) status = 1;
+            else info = '<currentStatus>' + (paused ? 'pause' : 'play') +
+              '</currentStatus><currentTime>12</currentTime><totalTime>800</totalTime>' +
+              '<seekEnable>true</seekEnable><fullPath>' + playing + '</fullPath>';
+          }
+          if (op === 'list_audio_vod') info = '<audio>1</audio><audio>2</audio><currentAudio>1</currentAudio>';
+          if (op === 'list_playback_speed_vod') info = '<speed>1x</speed><speed>2x</speed>';
+          return req.respond({ contentType: 'text/xml', headers: { 'Access-Control-Allow-Origin': '*' },
+            body: '<theDavidBox><request><arg0>' + op + '</arg0></request><response>' + info + '</response><returnValue>' +
+              status + '</returnValue></theDavidBox>' });
+        }
         if (file === 'api/catalog') obj = { library, titles };
         if (file === 'api/title/910003')
           obj = { ...titles[0], videos: [{ id: 930007, available: true, season: 0, episode: 0 }] };
@@ -104,6 +140,38 @@ const titles = [
         assert.equal(ops.at(-1), 'play');
         await key('Escape');
         assert.doesNotMatch(await page.$eval('.episode', el => el.innerText), /Folytatás/);
+      }
+      if (!tv) {
+        assert.equal(commands.length, 0);
+        const press = async (selector) => {
+          await page.waitForSelector(selector + ':not(:disabled)', { visible: true });
+          await page.click(selector);
+        };
+        await press('.hdmi-play');
+        await press('#pch-toggle');
+        await page.waitForFunction(() => document.getElementById('pch-toggle').textContent.includes('Folytatás'));
+        await press('#pch-toggle');
+        await press('#pch-start');
+        await press('#pch-close');
+        assert.equal(playing, sample, 'closing the controller must leave playback running');
+        await press('.hdmi-play');
+        await press('#pch-stop');
+        await page.waitForFunction(() => document.getElementById('pch-status').textContent.includes('Leállítva'));
+        assert.equal(playing, '');
+        assert(commands.includes('resume_vod') && commands.includes('set_time_seek_vod'));
+        await press('#pch-close');
+        playing = '/other.mp4';
+        await press('.hdmi-play');
+        await page.waitForFunction(() => document.getElementById('pch-status').textContent.includes('másik'));
+        await press('#pch-close');
+        fault = true;
+        await press('.hdmi-play');
+        await page.waitForSelector('#pch-retry', { visible: true });
+        await press('#pch-close');
+        assert.equal(commands.filter(x => x === 'start_vod').length, 1);
+        assert.equal(commands.filter(x => x === 'stop_vod').length, 1);
+        fault = false;
+        console.log('HDMI controller OK: local file, pause/resume, seek, reattach, busy, offline');
       }
       await page.click('.mark');
       assert.equal(await open(), 'true');

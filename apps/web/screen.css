@@ -1574,3 +1574,78 @@ a:focus-visible {
 @media (max-width: 430px) {
   .ios-episode .vlc-label { font-size: 11px; max-width: 64px; white-space: normal; text-align: center; }
 }
+/* Native A-210 output and handheld remote */
+.tv-icon {
+  display: inline-block;
+  position: relative;
+  width: 18px;
+  height: 13px;
+  border: 1.8px solid currentColor;
+  border-radius: 3px;
+  margin: 0 8px 2px 0;
+  vertical-align: middle;
+}
+.tv-icon::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  left: 3px;
+  right: 3px;
+  bottom: -5px;
+  background: currentColor;
+}
+.hdmi-play, #pch-remote button, #pch-remote select {
+  border: 0;
+  border-radius: 12px;
+  min-height: 46px;
+  background: #22354b;
+  color: #f0f5ff;
+  font: 600 15px/1.2 system-ui, sans-serif;
+  padding: 10px 15px;
+}
+.hdmi-play { white-space: nowrap; color: #ffce8b; }
+#pch-remote {
+  width: min(460px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid #334357;
+  border-radius: 24px;
+  background: linear-gradient(155deg,#1d3249,#101a29 52%,#0d1622);
+  box-shadow: 0 24px 80px #0009;
+  color: #fff;
+}
+#pch-remote::backdrop { background: #040911cf; backdrop-filter: blur(7px); }
+.pch-head, .pch-time, .pch-row, .pch-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pch-device { color: #ffbc61; font-size: 15px; font-weight: 650; }
+#pch-remote #pch-close { min-width: 44px; border-radius: 50%; background: #ffffff10; }
+#pch-remote h2 { font-size: clamp(21px, 5vw, 27px); line-height: 1.2; margin: 18px 0 12px; overflow-wrap: anywhere; }
+#pch-remote p { font-size: 14px; color: #becddd; line-height: 1.45; margin: 10px 0; }
+#pch-remote #pch-status { color: #ffcd87; margin: 18px 0; font-size: 16px; }
+.pch-time { font-variant-numeric: tabular-nums; font-size: 14px; }
+#pch-seek { width: 100%; margin: 0; height: 32px; accent-color: #ffbc61; cursor: pointer; }
+.pch-row { margin: 10px 0; }
+#pch-remote .pch-row button { flex: 1; padding: 10px 4px; font-size: 14px; }
+#pch-remote #pch-toggle, #pch-remote #pch-retry { background: #ffbc61; color: #101927; }
+#pch-remote #pch-stop { color: #ffb4a9; }
+.hdmi-play:hover, .hdmi-play:focus-visible, #pch-remote button:hover { filter: brightness(1.2); }
+.pch-settings { flex-wrap: wrap; margin-top: 18px; }
+.pch-settings label { flex: 1; color: #bdcce0; font-size: 13px; }
+#pch-remote select { display: block; min-width: 76px; width: 100%; margin-top: 4px; padding: 8px; }
+@media (max-width: 900px) {
+  .episode-row, .episode-row.ios-episode {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .episode-row .episode { grid-column: 1/-1; }
+  .episode-row.ios-episode .hdmi-play { grid-column: 1/-1; grid-row: 3; }
+  .episode-row .mark { grid-column: 2; grid-row: 2; }
+  .hdmi-play { font-size: 14px; padding: 7px 3px; white-space: normal; }
+}

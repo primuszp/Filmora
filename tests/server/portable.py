@@ -40,6 +40,8 @@ def request(path, status=200, method='GET', **headers):
     c.request(method,path,headers=headers)
     r = c.getresponse()
     content = r.read()
+    if path == '/':
+        assert "connect-src 'self' http://127.0.0.1:8008/playback;" in r.getheader('Content-Security-Policy')
     c.close()
     assert r.status==status,(path,r.status,content[:120])
     return content
@@ -53,13 +55,22 @@ with tempfile.TemporaryDirectory() as tmp:
     cmd = ['cc','-DFILMORA_TEST','-I',tmp,str(src/'jukebox.c'),'-lsqlite3','-o',str(root/'server')]
     subprocess.run(cmd,check=True)
     args = [str(root/'server'),'127.0.0.1',tmp,'My Films','sample']
-    with subprocess.Popen(args,stderr=subprocess.PIPE, text=True) as server:
+    (root/'index.html').write_text('Filmora')
+    with subprocess.Popen(args,cwd=tmp,stderr=subprocess.PIPE, text=True) as server:
         try:
             line = server.stderr.readline()
             assert line.startswith('READY'), (line,server.poll())
+            assert request('/') == b'Filmora'
             index = json.loads(request('/api/catalog'))
             assert index['library']=='sample' and sorted(t['id'] for t in index['titles'])==[21,910003],index
             assert json.loads(request('/api/title/21'))['videos'][0]['season']==4
+            path = '/api/popcorn/930007'
+            request(path, 403)
+            hdmi = {'X-Filmora-Player': 'hdmi'}
+            assert json.loads(request(path, **hdmi)) == {'path': str(root/'My Films/Űr.mkv')}
+            assert not request(path, 200, 'HEAD', **hdmi)
+            for vid in (2,3,4,99999):
+                request('/api/popcorn/'+str(vid), 404, **hdmi)
             assert request('/video/930007',206,Range='bytes=1-3')==b'123'
             assert json.loads(request('/api/subtitles/930007'))['subtitles'][0]['forced']
             assert b'WEBVTT' in request('/subtitle/930007/0')

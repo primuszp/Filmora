@@ -28,6 +28,7 @@
   var iosDevice =
     /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  /* FILMORA_POPCORN */
   function mediaUrl(v) {
     return location.origin + '/video/' + v.id;
   }
@@ -39,7 +40,7 @@
       p = make(
         'p',
         '',
-        'A Popcorn gomb közvetlenül a böngészőben indítja a videót. A VLC ugyanazt a fájlt kapja a Popcornról. AVI és MKV esetén érdemes a VLC-t választani.',
+        'A Böngésző és a VLC ezen az eszközön játszik le. A Popcorn HDMI gombbal a lejátszóhoz kábellel csatlakozó tévén nézheted a filmet.',
       );
     panel.appendChild(p);
     var app = make('a', '', 'VLC letöltése az App Store-ból');
@@ -539,7 +540,7 @@
     }
     unit.appendChild(b);
     if (iosDevice) {
-      const browser = make('button', 'action browser-play', '▶ Popcorn');
+      const browser = make('button', 'action browser-play', '▶ Böngésző');
       browser.title = 'Közvetlen lejátszás a böngészőben';
       browser.setAttribute('aria-label', label + ' – Popcorn közvetlenül a böngészőben');
       const openBrowser = () => {
@@ -564,6 +565,12 @@
       } : openBrowser;
       unit.appendChild(browser);
     }
+    const remote = make('button', 'hdmi-play', 'Popcorn HDMI');
+    remote.prepend(make('span', 'tv-icon'));
+    remote.title = 'Lejátszás a Popcorn Hour saját HDMI-kimenetén';
+    remote.setAttribute('aria-label', label + ' – ' + remote.title);
+    remote.onclick = () => openPopcorn(x, v);
+    unit.appendChild(remote);
     const mark = make('button', 'mark');
     mark.id = 'mark-' + v.id;
     mark.onclick = () => {
@@ -1279,6 +1286,7 @@
     }
   }
   document.addEventListener('keydown', function (e) {
+    if ($('pch-remote').open) return;
     var key = e.key,
       code = e.keyCode;
     if (activeVideo) {

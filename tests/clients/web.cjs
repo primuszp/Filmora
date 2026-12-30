@@ -115,7 +115,7 @@ const edge = [
         assert.equal(await page.$eval('#ios-vlc-url', (e) => e.value), base + '/video/3537');
         assert.equal(await page.$eval('#ios-vlc-copy', (e) => e.hidden), false);
         assert.equal(await page.$eval('.mark', (b) => b.getAttribute('aria-pressed')), 'false');
-        assert.match(await page.$eval('.browser-play', (b) => b.textContent), /Popcorn/);
+        assert.match(await page.$eval('.browser-play', (b) => b.textContent), /Böngésző/);
         assert.match(await page.$eval('.browser-play', (b) => b.getAttribute('aria-label')), /böngésző/);
         assert.match(await page.$eval('.vlc-label', el => el.textContent), /VLC.*ajánlott/i);
         await page.click('.browser-play');

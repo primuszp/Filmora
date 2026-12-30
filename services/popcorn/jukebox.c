@@ -25,9 +25,13 @@
 #include <poll.h>
 #include "sqlite3.h"
 #include "filmora-config.h"
+#ifdef FILMORA_TEST
+#define APP "."
+#else
 #define APP "/persistfs/pch-jukebox"
-static char db_path[PATH_MAX],video_prefix[NAME_MAX+2],origin[48],origin80[48];
-static const char *library;
+#endif
+static char db_path[PATH_MAX],video_prefix[NAME_MAX+2],origin[48],origin80[48],html_headers[512];
+static const char *library, *media_root;
 static struct in_addr bind_ip;
 static uint32_t network;
 #ifndef FILMORA_TV
@@ -102,7 +106,7 @@ static void send_file(int fd,int in,const char *type,const char *range,int head,
  if(partial)snprintf(cr,sizeof(cr),"Content-Range: bytes %lld-%lld/%lld\r\n",(long long)a,(long long)z,(long long)st.st_size);
  if(tv_diag){fprintf(stderr,"TV file %s %s\n",partial?"206":"200",is_html?"HTML":"media");fflush(stderr);}
  int n=snprintf(h,sizeof(h),"HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %lld\r\nAccept-Ranges: bytes\r\n%sConnection: close\r\nCache-Control: %s\r\nX-Content-Type-Options: nosniff\r\n%s\r\n",
- partial?"206 Partial Content":"200 OK",type,len,cr,cache?"private, max-age=3600":"no-store",is_html?"Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n":"");
+ partial?"206 Partial Content":"200 OK",type,len,cr,cache?"private, max-age=3600":"no-store",is_html?html_headers:"");
  if(n<=0||(size_t)n>=sizeof(h)||out(fd,h,n)||head||!len){close(in);return;}
  off_t pos=a;long long remain=len;int fallback=0;char buf[32768];
  while(remain>0){
@@ -192,6 +196,24 @@ static void detail(int fd,sqlite3 *db,int id,int head){
  }if(s)sqlite3_finalize(s);sqlite3_str_appendall(o,"]}");send_json(fd,o,head);
 }
 static const char *video_query="SELECT PATH FROM main.VIDEOS WHERE ID=?1 UNION ALL SELECT path FROM bonus WHERE vid=?1 LIMIT 1";
+/* Resolve a catalogue ID only. The browser sends the local URI to the A-210. */
+static void popcorn_path(int fd,sqlite3 *db,int id,int head){
+ sqlite3_stmt *s=NULL;
+ char file[PATH_MAX];
+ int ok=0;
+ if(prepare(db,&s,video_query,id)&&sqlite3_step(s)==SQLITE_ROW){
+  const char *p=txt(s,0);
+  if(strlen(p)==(size_t)sqlite3_column_bytes(s,0)&&playable(p)&&!strpbrk(p,"\r\n")){
+   int n=snprintf(file,sizeof(file),"%s/%s",media_root,p);
+   ok=n>0&&n<(int)sizeof(file);
+  }
+ }
+ if(s)sqlite3_finalize(s);
+ if(!ok){fail(fd,404,"Video unavailable",head);return;}
+ sqlite3_str *o=sqlite3_str_new(db);
+ sqlite3_str_appendchar(o,1,'{');jkey(o,"path",file);sqlite3_str_appendchar(o,1,'}');
+ send_json(fd,o,head);
+}
 static void media_by_id(int fd,sqlite3 *db,int id,int poster,const char*range,int head){
  sqlite3_stmt*s=NULL;const char *q=poster==2?"SELECT WALLPAPER FROM VIDEO_POSTERS WHERE ID=?1":poster?"SELECT POSTER,THUMBNAIL FROM VIDEO_POSTERS WHERE ID=?1":video_query;
  int in=-1;const char*type=NULL;
@@ -323,8 +345,11 @@ static void handle(int fd){
  char method[8],path[256],version[16],extra;
  if(sscanf(req,"%7s %255s %15s %c",method,path,version,&extra)!=3||strncmp(version,"HTTP/1.",7)){fail(fd,400,"Invalid request",0);return;}
  int head=!strcmp(method,"HEAD");if(strcmp(method,"GET")&&!head){fail(fd,405,"Only GET and HEAD",0);return;}
+ int hdmi=0;
  char range[128],*rp=NULL;
- if(line<end){char *p=line+2;while(p<end){char *z=strstr(p,"\r\n");if(z)*z=0;if(!strncasecmp(p,"Range:",6)){p+=6;while(*p==' '||*p=='\t')p++;if(strlen(p)>=sizeof(range)||rp){fail(fd,400,"Invalid range",head);return;}strcpy(range,p);rp=range;}if(!z)break;p=z+2;}}
+ if(line<end){char *p=line+2;while(p<end){char *z=strstr(p,"\r\n");if(z)*z=0;
+  if(!strcasecmp(p,"X-Filmora-Player: hdmi"))hdmi=1;
+  if(!strncasecmp(p,"Range:",6)){p+=6;while(*p==' '||*p=='\t')p++;if(strlen(p)>=sizeof(range)||rp){fail(fd,400,"Invalid range",head);return;}strcpy(range,p);rp=range;}if(!z)break;p=z+2;}}
  char *query=strchr(path,'?');if(query)*query=0;
  const char *prefix=starts(path,origin)?origin:starts(path,origin80)?origin80:NULL;
  if(prefix){char *suffix=path+strlen(prefix)-1;memmove(path,suffix,strlen(suffix)+1);}
@@ -333,11 +358,14 @@ static void handle(int fd){
   int in=open(APP "/index.html",O_RDONLY|O_NOFOLLOW);if(in<0){fail(fd,503,"Jukebox UI missing",head);return;}send_file(fd,in,"text/html; charset=utf-8",NULL,head,1,0);return;
  }
  if(!strcmp(path,"/health")){reply(fd,200,"OK","application/json","{\"app\":\"PCH Jukebox\",\"readOnly\":true}",head);return;}
+ int remote=id_path(path,"/api/popcorn/");
+ if(remote>0&&!hdmi){fail(fd,403,"Player request required",head);return;}
  int wall=id_path(path,"/wallpaper/");int title=id_path(path,"/api/title/"),poster=id_path(path,"/poster/"),video=id_path(path,"/video/");
  int sl=id_path(path,"/api/subtitles/"),si=-1,svid=parse_sub_path(path,&si);
- if(strcmp(path,"/api/catalog")&&wall<0&&title<0&&poster<0&&video<0&&sl<0&&svid<0){fail(fd,404,"Not found",head);return;}
- sqlite3*db=database(title>0 || !strcmp(path,"/api/catalog") || video>0 || svid>0 || sl>0);if(!db){fail(fd,503,"Az NMJ adatbazis nem erheto el.",head);return;}
+ if(strcmp(path,"/api/catalog")&&wall<0&&title<0&&poster<0&&video<0&&sl<0&&svid<0&&remote<0){fail(fd,404,"Not found",head);return;}
+ sqlite3*db=database(remote>0 || title>0 || !strcmp(path,"/api/catalog") || video>0 || svid>0 || sl>0);if(!db){fail(fd,503,"Az NMJ adatbazis nem erheto el.",head);return;}
  if(!strcmp(path,"/api/catalog"))catalog(fd,db,head);
+ else if(remote>0)popcorn_path(fd,db,remote,head);
  else if(title>0)detail(fd,db,title,head);
  else if(wall>0)media_by_id(fd,db,wall,2,rp,head);
  else if(poster>0)media_by_id(fd,db,poster,1,rp,head);
@@ -364,14 +392,15 @@ static int configure(const char *host,const char *root,const char *folder,const 
 #endif
  if(!(ip&255) || (ip&255)==255 || !*id || strlen(id)>64)return 0;
  for(const unsigned char *p=(const unsigned char*)id;*p;p++)if(!isalnum(*p)&&*p!='-'&&*p!='_')return 0;
- library=id;
+ library=id;media_root=root;
  snprintf(origin,sizeof(origin),"http://%s:%d/",host,PORT);
  snprintf(origin80,sizeof(origin80),"http://%s/",host);
+ snprintf(html_headers,sizeof(html_headers),"Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self' http://%s:8008/playback; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n",host);
  snprintf(video_prefix,sizeof(video_prefix),"%s/",folder);
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.5.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.7.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;

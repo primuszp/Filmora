@@ -24,7 +24,15 @@ A Minden, Filmek, Sorozatok és Kedvencek fülek mellett a műfaj, a rendezés �
 
 Az adatlap jobb felső sarkában a szív a teljes címet jelöli. A rész mellett a **Jelölés** csak arra az epizódra vonatkozik. A számláló az aktuális évadot, a borítón látható jelzés az egész sorozatot összesíti.
 
-A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a **▶ Popcorn** gomb közvetlenül a böngészőben indítja az eredeti videót. A **VLC** gomb ugyanazt a Popcornról érkező adatfolyamot nyitja meg a külső alkalmazásban. Ha a böngészőben 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A döntés a tiéd, a lassú betöltést tovább várhatod. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
+A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a **▶ Böngésző** gomb közvetlenül a böngészőben indítja az eredeti videót. A **VLC** gomb ugyanazt a Popcornról érkező adatfolyamot nyitja meg a külső alkalmazásban. Ha a böngészőben 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A döntés a tiéd, a lassú betöltést tovább várhatod. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
+
+### Popcorn HDMI
+
+Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.
+
+- A **Szünet**, **Folytatás**, **Elölről**, ±30 másodperc és a csúszka az A-210 lejátszását vezérli. A sebesség, a hangsáv és a felirat a készülék által jelzett lehetőségektől függ. A sávok számozása a gyári lejátszót követi.
+- A bezárás után a film tovább fut. Ugyanannál a résznél a **Popcorn HDMI** újra megnyitja a távirányítót. A **Leállítás** befejezi a lejátszást. Ha másik tartalom fut, a Filmora nem szakítja meg. A megnézettséget kézzel jelöld.
+- A módhoz a 0.7.0-s vagy újabb webes felület és kiszolgáló, valamint az A-210 gyári HTTP-vezérlése szükséges a 8008-as porton. Csak megbízható helyi hálózaton használd. A vezérlést ne tedd elérhetővé az internet felől.
 
 ## Újrakezdés, tekerés és sebesség
 

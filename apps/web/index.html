@@ -184,6 +184,35 @@
       </section>
       <footer class="foot">Filmora · Popcorn Hour · Helyi médiatár</footer>
     </main>
+    <dialog id="pch-remote" aria-labelledby="pch-title" aria-describedby="pch-output">
+      <div class="pch-head">
+        <span class="pch-device"><span class="tv-icon" aria-hidden="true"></span> Popcorn Hour · HDMI</span>
+        <button id="pch-close" aria-label="Távirányító bezárása" autofocus>✕</button>
+      </div>
+      <h2 id="pch-title"></h2>
+      <p id="pch-output">A kép és a hang a Popcorn kimenetére kerül. Ez az eszköz a távirányító.</p>
+      <p id="pch-status" role="status"></p>
+      <div id="pch-panel" hidden>
+        <div class="pch-time"><span id="pch-now"></span><span id="pch-end"></span></div>
+        <input id="pch-seek" type="range" min="0" max="1" value="0" aria-label="Ugrás a filmben">
+        <div class="pch-row">
+          <button id="pch-back" aria-label="Vissza 30 másodpercet">−30 mp</button>
+          <button id="pch-toggle">Szünet</button>
+          <button id="pch-next" aria-label="Előre 30 másodpercet">+30 mp</button>
+        </div>
+        <div class="pch-row">
+          <button id="pch-start">↺ Elölről</button>
+          <button id="pch-stop">■ Leállítás</button>
+        </div>
+        <div class="pch-settings">
+          <label hidden>Sebesség<select id="pch-speed"></select></label>
+          <label hidden>Hangsáv<select id="pch-audio"></select></label>
+          <label hidden>Felirat<select id="pch-sub"></select></label>
+        </div>
+        <p>A távirányító bezárása után a film tovább fut.</p>
+      </div>
+      <button id="pch-retry" hidden>Újrapróbálás</button>
+    </dialog>
     <!-- FILMORA_JS -->
   </body>
 </html>

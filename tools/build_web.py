@@ -15,6 +15,8 @@ def build(portable=False):
     css = (source / 'screen.css').read_text(encoding='utf-8')
     mapping = artwork(portable)
     js = client_js('web', mapping)
+    controller = (source / 'popcorn.js').read_text(encoding='utf-8')
+    js = js.replace('/* FILMORA_POPCORN */', controller)
     images = {i:data_uri(f'scene-{i}.jpg','jpeg') for i in set(mapping.values())}
     js = js.replace('window.filmoraScenes', json.dumps(images))
     subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)

@@ -111,16 +111,12 @@ const edge = [
       await page.click('.card[data-id="910002"]');
       await page.waitForSelector('#episodes .episode');
       if (width < 720) {
-        const direct = await page.$$eval('#episodes .browser-play', (buttons) =>
-          buttons.map(
-            (b) =>
-              b.textContent.includes('Popcorn') &&
-              b.offsetWidth >= b.scrollWidth &&
-              b.offsetHeight >= 44,
-          ),
-        );
-        assert.equal(direct.length, 6);
-        assert(direct.every(Boolean), 'All episodes should have a readable Popcorn button');
+        for (const [selector, label] of [['.browser-play', 'Böngésző'], ['.hdmi-play', 'Popcorn HDMI']]) {
+          const direct = await page.$$eval('#episodes ' + selector, (buttons, name) =>
+            buttons.map((b) => b.textContent.includes(name) && b.offsetWidth >= b.scrollWidth && b.offsetHeight >= 44), label);
+          assert.equal(direct.length, 6);
+          assert(direct.every(Boolean), 'All episodes should have a readable ' + label + ' button');
+        }
       }
       assert.equal(await page.$$eval('#episodes .episode', (els) => els.length), 6);
       await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 400);

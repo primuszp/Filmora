@@ -1,5 +1,11 @@
 # Változásnapló
 
+## 0.7.0 · 2026. december 30.
+
+- A webes **Popcorn HDMI** gomb a gyári A-210 lejátszót vezérli. A távirányító újra megnyitható a futó filmnél.
+- Az iOS böngésző saját lejátszóját a **Böngésző** gomb indítja. A VLC külön elérhető.
+- A weboldal és az A-210 kiszolgáló együtt frissítendő. A Samsung és Windows alkalmazás változatlan.
+
 ## 0.6.0 · 2026. december 30.
 
 - Új lejátszósáv, Elölről gomb, szünet, időugrás és sebességváltás mindhárom kliensben.

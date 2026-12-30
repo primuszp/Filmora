@@ -6,7 +6,7 @@
 
 **Otthoni filmtár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A kezelőfelület magyar nyelvű.
 
-Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a helyi hálózaton. A kép és a hang dekódolását a telefon, a tévé vagy a számítógép végzi. A tévés és telefonos használathoz kikapcsolhatod a fejlesztői számítógépet, és a Popcornt sem kell HDMI-kábellel a tévére kötnöd.
+Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a telefonnak, tévének vagy számítógépnek. A **Popcorn HDMI** módban maga az A-210 dekódolja a videót a hozzá csatlakoztatott tévé számára. A fejlesztői számítógépet mindkét esetben kikapcsolhatod.
 
 [Első lépések](#start) · [Telepítés](#install) · [Használat](#play) · [Architektúra](#architecture) · [HTTP API](#api) · [Fordítás és tesztelés](#build) · [Nyilvános kiadás](#public) · [Hibaelhárítás](#help)
 
@@ -83,9 +83,17 @@ A folytatás automatikus. Az **Elölről** a lejátszást szünetből is a vide�
 
 ### Böngésző és iPhone
 
-Mentsd könyvjelzőként a kiszolgáló címét. A **Popcorn** gomb a böngészőben indítja el az eredeti HTTP-adatfolyamot. A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A Filmora a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, ha a sávok azonosíthatók és kiválaszthatók. Lejátszás közben sávot válthatsz vagy kikapcsolhatod a feliratot. Az elérhető lehetőségek a böngészőtől, a fájlformátumtól és a kodekektől függnek.
+Mentsd könyvjelzőként a kiszolgáló címét. A **Böngésző** gomb a böngészőben indítja el az eredeti HTTP-adatfolyamot. A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A Filmora a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, ha a sávok azonosíthatók és kiválaszthatók. Lejátszás közben sávot válthatsz vagy kikapcsolhatod a feliratot. Az elérhető lehetőségek a böngészőtől, a fájlformátumtól és a kodekektől függnek.
 
 iPhone-on és iPaden a **VLC** ugyanazt a hálózati címet adja át a telepített VLC alkalmazásnak. Nem támogatott formátumnál vagy ha 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A külső lejátszó saját vezérlőket használ, és nem küldi vissza a pozíciót vagy a lejátszás végét. Visszatéréskor kézzel jelöld megnézettnek az epizódot.
+
+### Popcorn HDMI
+
+Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.
+
+- A **Szünet**, **Folytatás**, **Elölről**, ±30 másodperc és a csúszka az A-210 lejátszását vezérli. A sebesség, a hangsáv és a felirat a készülék által jelzett lehetőségektől függ. A sávok számozása a gyári lejátszót követi.
+- A bezárás után a film tovább fut. Ugyanannál a résznél a **Popcorn HDMI** újra megnyitja a távirányítót. A **Leállítás** befejezi a lejátszást. Ha másik tartalom fut, a Filmora nem szakítja meg. A megnézettséget kézzel jelöld.
+- A módhoz a 0.7.0-s vagy újabb webes felület és kiszolgáló, valamint az A-210 gyári HTTP-vezérlése szükséges a 8008-as porton. Csak megbízható helyi hálózaton használd. A vezérlést ne tedd elérhetővé az internet felől.
 
 ### Samsung Tizen
 
@@ -110,6 +118,7 @@ Telepítsd a **.NET 10 Desktop Runtime x64** és a **VLC 3 x64** programot az al
 ```mermaid
 flowchart TB
   B["Böngésző · HTML-videó / VLC"] -->|HTTP| S["A-210 · pch-jukebox"]
+  B -->|HTTP 8008| P["A-210 gyári lejátszó · HDMI"]
   T["Samsung · AVPlay"] -->|HTTP| S
   W["Windows · WPF / LibVLC"] -->|HTTP| S
   S -->|SQLite| N["NMJ · media.db"]
@@ -166,6 +175,7 @@ if ($first) {
 | `/api/title/{titleId}` | Tartalomismertető, közreműködők és a `videos` lista az azonosítóval, évaddal, epizóddal, formátummal, kodekkel és elérhetőséggel |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
 | `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` érkezik. |
+| `/api/popcorn/{videoId}` | A helyi fájl ellenőrzött útvonala a `path` mezőben. Az `X-Filmora-Player: hdmi` fejléc nélkül `403`. A fejléc nem hitelesít. |
 | `/api/subtitles/{videoId}` | Külső feliratok azonosítóval, megnevezéssel, nyelvvel és a kényszerített felirat jelzésével |
 | `/subtitle/{videoId}/{index}` | A kiválasztott külső SRT vagy VTT felirat WebVTT formátumban. Az előző válaszban kapott feliratazonosítót használd. |
 

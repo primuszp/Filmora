@@ -15,18 +15,26 @@ flowchart TB
   S -->|Fájlolvasás| M["Videók, képek, feliratok"]
   W --> H["Windows-profil"]
   T --> L["Tévé helyi tára"]
+  B -->|HTTP 8008| D["Gyári lejátszó · HDMI"]
+  D -->|Helyi olvasás| M
   B --> P["Böngészőprofil"]
 ```
 
-A nyilak a hozzáférés irányát jelölik. A lejátszás a kliensen történik. Sem a böngésző, sem a tévé nem igényli a Windows-kliens futását.
+A nyilak a hozzáférés irányát jelölik. A lejátszás alapesetben a kliensen történik. Popcorn HDMI módban a böngésző a gyári lejátszót vezérli. Sem a böngésző, sem a tévé nem igényli a Windows-kliens futását.
 
 ## Az adatbázistól a lejátszásig
 
 1. A [start.sh](../services/popcorn/start.sh) a beállított vagy egyértelműen azonosítható NMJ-meghajtót használja. Több lehetséges gyökér esetén explicit választást vár.
 2. A [jukebox.c](../services/popcorn/jukebox.c) `SQLITE_OPEN_READONLY` módban nyitja meg a `media.db` fájlt. A [catalog.sql](../services/popcorn/catalog.sql) memóriabeli táblákkal és ideiglenes nézetekkel egyesíti a címeket és a fájlokat. A `query_only` beállítás a nézetek létrehozása után lép életbe.
 3. A katalógus a játszható címeket adja vissza. A kliens a kapott listán keres, szűr és rendez. Az adatlapot a cím kiválasztásakor kéri le. A sorozat évadfülei az elérhető videókból épülnek fel.
-4. A lejátszónak videóazonosító kell. Egy címhez több videó tartozhat. A kliens fájlrendszerbeli útvonalat nem ad át. A kiszolgáló az NMJ útvonalát ellenőrzött könyvtárakon keresztül, `openat` és `O_NOFOLLOW` használatával oldja fel.
+4. A lejátszónak videóazonosító kell. Egy címhez több videó tartozhat. A kliens a Filmora kiszolgálójának csak azonosítót ad át. A kiszolgáló az NMJ útvonalát ellenőrzött könyvtárakon keresztül, `openat` és `O_NOFOLLOW` használatával oldja fel.
 5. A lejátszó bájttartományokat kérhet. A pozíciót a kliens időben menti. Folytatáskor a lejátszó fordítja le a kívánt időpontot a fájl megfelelő részére.
+
+## Gyári lejátszás
+
+A [távirányító](../apps/web/popcorn.js) a kiválasztott videó elérési útját a Filmora kiszolgálójától kéri. A böngésző az A-210 saját TheDavidBox felületén, a `/playback` útvonalon vezérli a lejátszást. A kiszolgáló a tartalombiztonsági szabályban csak a beállított IPv4-cím 8008-as portjának ezen útvonalát engedélyezi a saját eredetén kívül.
+
+A `get_current_vod_info` válaszában a `fullPath` azonosítja a futó filmet. Egyezéskor a kezelő visszacsatlakozik. Indítás előtt ellenőrzi a zene- és képnézegető állapotát is. Az üres lejátszónak a `start_vod` parancsot a generált címmel, helyi fájl-URI-val, `show` móddal és üres kezdőpozícióval küldi el. Vezérlés előtt ismét összeveti az útvonalat. A bezárás megszünteti a lekérdezéseket, a `stop_vod` kizárólag a leállítás gombhoz tartozik. A HDMI-mód nem ment folytatási pontot a böngészőben.
 
 ## HTTP-felület
 
@@ -40,6 +48,7 @@ A szerver `GET` és `HEAD` kéréseket fogad. A JSON-válaszokban a cím azonos�
 | `/api/title/{titleId}` | Adatlap és a `videos` lista, évad, epizód és elérhetőség |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
 | `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` |
+| `/api/popcorn/{videoId}` | A helyi fájl ellenőrzött útvonala a `path` mezőben. Az `X-Filmora-Player: hdmi` fejléc nélkül `403`. A fejléc nem hitelesít. |
 | `/api/subtitles/{videoId}` | Külső feliratok listája |
 | `/subtitle/{videoId}/{index}` | A kiválasztott felirat WebVTT formátumban |
 
