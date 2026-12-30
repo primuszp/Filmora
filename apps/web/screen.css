@@ -1608,7 +1608,7 @@ a:focus-visible {
   bottom: -5px;
   background: currentColor;
 }
-.hdmi-play, #pch-remote button, #pch-remote select {
+.hdmi-play, .send-tv, #tv-picker button, #pch-remote button, #pch-remote select {
   border: 0;
   border-radius: 12px;
   min-height: 46px;
@@ -1617,8 +1617,8 @@ a:focus-visible {
   font: 600 15px/1.2 system-ui, sans-serif;
   padding: 10px 15px;
 }
-.hdmi-play { white-space: nowrap; color: #ffce8b; }
-#pch-remote {
+.hdmi-play, .send-tv { white-space: nowrap; color: #ffce8b; }
+#pch-remote, #tv-picker {
   width: min(460px, calc(100vw - 24px));
   max-width: 100%;
   max-height: 92vh;
@@ -1631,7 +1631,7 @@ a:focus-visible {
   box-shadow: 0 24px 80px #0009;
   color: #fff;
 }
-#pch-remote::backdrop { background: #040911cf; backdrop-filter: blur(7px); }
+#pch-remote::backdrop, #tv-picker::backdrop { background: #040911cf; backdrop-filter: blur(7px); }
 .pch-head, .pch-time, .pch-row, .pch-settings {
   display: flex;
   align-items: center;
@@ -1640,8 +1640,8 @@ a:focus-visible {
 }
 .pch-device { color: #ffbc61; font-size: 15px; font-weight: 650; }
 #pch-remote #pch-close { min-width: 44px; border-radius: 50%; background: #ffffff10; }
-#pch-remote h2 { font-size: clamp(21px, 5vw, 27px); line-height: 1.2; margin: 18px 0 12px; overflow-wrap: anywhere; }
-#pch-remote p { font-size: 14px; color: #becddd; line-height: 1.45; margin: 10px 0; }
+#pch-remote h2, #tv-picker h2 { font-size: clamp(21px, 5vw, 27px); line-height: 1.2; margin: 18px 0 12px; overflow-wrap: anywhere; }
+#pch-remote p, #tv-picker p { font-size: 14px; color: #becddd; line-height: 1.45; margin: 10px 0; }
 #pch-remote #pch-status { color: #ffcd87; margin: 18px 0; font-size: 16px; }
 .pch-time { font-variant-numeric: tabular-nums; font-size: 14px; }
 #pch-seek { width: 100%; margin: 0; height: 32px; accent-color: #ffbc61; cursor: pointer; }
@@ -1659,7 +1659,35 @@ a:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .episode-row .episode { grid-column: 1/-1; }
-  .episode-row.ios-episode .hdmi-play { grid-column: 1/-1; grid-row: 3; }
+  .episode-row.ios-episode .hdmi-play { grid-column: 1; grid-row: 3; }
+  .episode-row.ios-episode .send-tv { grid-column: 2; grid-row: 3; }
+  .episode-row:not(.ios-episode) .send-tv { grid-column: 1/-1; grid-row: 3; }
   .episode-row .mark { grid-column: 2; grid-row: 2; }
-  .hdmi-play { font-size: 14px; padding: 7px 3px; white-space: normal; }
+  .hdmi-play, .send-tv { font-size: 14px; padding: 7px 3px; white-space: normal; }
+}
+
+#tv-list { display: grid; gap: 10px; margin: 18px 0; }
+.tv-target {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff0a;
+  border: 1px solid #ffffff14;
+}
+.tv-target > div { flex: 1 1 145px; overflow-wrap: anywhere; }
+.tv-target small { display: block; margin-top: 4px; color: #b6c8dc; }
+#tv-picker .tv-target button { flex: 1 0 auto; padding: 10px 12px; }
+#tv-picker .tv-target[data-state="stopped"] [data-tv],
+#tv-picker .tv-target[data-state="paused"] [data-tv] { background: #ffbc61; color: #101927; }
+#tv-picker [data-stop] { color: #ffb4a9; }
+#tv-picker [data-state="playing"] small { color: #8cebc3; }
+#tv-picker #tv-close { min-width: 44px; border-radius: 50%; }
+#tv-picker button:hover, .send-tv:hover { filter: brightness(1.2); }
+@media (max-width: 650px) {
+  #send-tv .tv-label { display: none; }
+  #send-tv .tv-icon { margin: 0; }
+  .tv-target:is([data-state="playing"],[data-state="paused"]) > div { flex-basis: 100%; }
 }

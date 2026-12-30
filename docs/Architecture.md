@@ -52,7 +52,7 @@ A `get_current_vod_info` válaszában a `fullPath` azonosítja a futó filmet. E
 
 ## HTTP-felület
 
-A szerver `GET` és `HEAD` kéréseket fogad. A JSON-válaszokban a cím azonosítója és a videó azonosítója két külön fogalom.
+A katalógus és a média `GET` és `HEAD` kéréseket fogad. A JSON-válaszokban a cím azonosítója és a videó azonosítója két külön fogalom.
 
 | Útvonal | Eredmény |
 | --- | --- |
@@ -67,6 +67,12 @@ A szerver `GET` és `HEAD` kéréseket fogad. A JSON-válaszokban a cím azonos�
 | `/subtitle/{videoId}/{index}` | A kiválasztott felirat WebVTT formátumban |
 
 Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartománynál `416`, adatbázis- vagy terhelési problémánál `503` érkezhet. A kiszolgáló egyszerre legfeljebb tíz kiszolgálófolyamatot enged. A helyi HTTP-végpontokhoz nem tartozik felhasználói hitelesítés. A `/24` hálózati szűrés csak megbízható otthoni hálózaton megfelelő.
+
+### Samsung DLNA-vezérlés
+
+A webes kliens a `GET /api/tv` címen kapja a `samsung.conf` sorszámozott készülékeit. A `GET /api/tv/{sorszám}/status/{videoId}` lekérdezi az állapotot. A `POST /api/tv/{sorszám}/{művelet}/{videoId}` művelete `play`, `pause` vagy `stop`. Mindegyikhez a helyi IP-címet tartalmazó Host és az `X-Filmora-Player: tv` fejléc kell. A POST esetén a szerver a Filmora helyi HTTP Origin értékét is ellenőrzi. Ez nem hitelesítés. Ne tedd ki a szolgáltatást az internetre.
+
+A Popcorn ellenőrzi a Samsung leíróját, az AVTransport állapotát és aktív lejátszáskor a média címét. A kliens nem adhat tetszőleges hálózati címet. Új indításkor a szerver azonosító alapján ellenőrzi a médiafájlt, majd a saját `/video/{videoId}` címét adja át a tévének. A tévé közvetlenül olvas. Az NMJ és a videófájl változatlan. A böngészős átalakítások és az előzmények nem kerülnek át a tévére.
 
 ## Közös viselkedés és helyi állapot
 

@@ -43,11 +43,27 @@ const titles = [
       });
       const sample = '/opt/sybhttpd/localhost.drives/SATA_DISK/Video/Űr + Hold.mkv';
       let playing = '', paused = false, fault = false;
-      const commands = [];
+      const commands = [], tvActions = [];
+      let renderer = 'stopped';
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const file = new URL(req.url()).pathname.slice(1);
         let obj;
+        if (file === 'api/tv' || file.startsWith('api/tv/')) {
+          assert.equal(req.headers()['x-filmora-player'], 'tv');
+          if (file === 'api/tv') obj = [{id:1, name:'Studio'}, {id:2, name:'Hall'}];
+          else {
+            const [, , screen, op, id] = file.split('/');
+            assert.equal(id, '930007');
+            assert.equal(req.method(), op === 'status' ? 'GET' : 'POST');
+            if (op !== 'status') {
+              assert.equal(screen, '1');
+              tvActions.push(op);
+              renderer = {play:'playing', pause:'paused', stop:'stopped'}[op];
+            }
+            obj = {state:screen === '2' ? 'offline' : renderer};
+          }
+        }
         if (file === 'api/popcorn/930007') {
           assert.equal(req.headers()['x-filmora-player'], 'hdmi');
           obj = { path: sample };
@@ -143,6 +159,30 @@ const titles = [
       }
       if (!tv) {
         assert.equal(commands.length, 0);
+        const tvState = s => page.waitForSelector('.tv-target[data-state="' + s + '"] [data-tv="1"]');
+        await page.click('.send-tv');
+        await tvState('stopped');
+        await page.waitForSelector('.tv-target[data-state="offline"] [data-tv="2"]');
+        assert.deepEqual(tvActions, []);
+        await page.click('[data-tv="1"]');
+        await tvState('playing');
+        await page.click('[data-tv="1"]');
+        await tvState('paused');
+        await page.click('#tv-close');
+        await page.click('.send-tv');
+        await tvState('paused');
+        await page.click('[data-tv="1"]');
+        await tvState('playing');
+        await page.click('[data-stop="1"]');
+        await tvState('stopped');
+        await page.click('#tv-close');
+        renderer = 'busy';
+        await page.click('.send-tv');
+        await tvState('busy');
+        await page.click('[data-tv="1"]');
+        await page.click('#tv-close');
+        assert.deepEqual(tvActions, ['play','pause','play','stop']);
+        console.log('Samsung UI OK: select, start, pause, reattach, resume, stop, busy, offline');
         const press = async (selector) => {
           await page.waitForSelector(selector + ':not(:disabled)', { visible: true });
           await page.click(selector);

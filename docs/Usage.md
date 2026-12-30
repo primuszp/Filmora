@@ -44,6 +44,14 @@ A Filmora saját teljes képernyős nézetét használd. Az AVI képe külön ra
 
 Frissítéskor az új kiszolgáló és HTML mellé másold át a négy `avi-0822-*` fájlt is. A készüléken nincs szükség Windowsra, npm-re vagy internetkapcsolatra. A helyi ZIP tartalmazza a külső futtatókódot. Nyilvános kiadás előtt ellenőrizd a függőségek terjesztési feltételeit. A forráscsomag csak a függőség hivatkozását és verzióját tartalmazza.
 
+### Küldés Samsung tévére a weboldalról
+
+A film vagy epizód mellett válaszd a **Tévére** gombot, majd a kívánt készüléknél az **Indítás** lehetőséget. Lejátszás közben a felső sáv tévéikonja is megnyitja a listát. A lista megnyitása önmagában nem kapcsolja át a tévét. Az első indításkor a Samsung engedélyt kérhet.
+
+A tévé az elejétől, közvetlenül a Popcornról olvassa az eredeti videót DLNA-n. A telefon és a PC nem továbbítja a filmet. Az ablak bezárásával a tévén folytatódik a lejátszás. Ugyanannál a résznél újra megnyitva elérhető a **Szünet**, a **Folytatás** és a **Leállítás**. Másik aktív hálózati videót a Filmora nem cserél le. Más tévéforrás képe indításkor átválthat.
+
+A tévé saját kodekjei, hangsávjai és feliratai használhatók. A böngésző időpontja és sávválasztása nem kerül át. Ha a fájl csak a böngészőben működik, iPhone-on próbáld a **Böngésző** gombot és a **Vezérlőközpont → Képernyőtükrözés** lehetőséget egy AirPlay-képes tévével. A tükrözéshez a telefonon futnia kell a lejátszásnak.
+
 ### Popcorn HDMI
 
 Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.

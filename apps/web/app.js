@@ -31,6 +31,7 @@
   /* FILMORA_POPCORN */
   /* FILMORA_MKV */
   /* FILMORA_AVI */
+  /* FILMORA_TV */
   function mediaUrl(v) {
     return location.origin + '/video/' + v.id;
   }
@@ -575,6 +576,11 @@
     remote.setAttribute('aria-label', label + ' – ' + remote.title);
     remote.onclick = () => openPopcorn(x, v);
     unit.appendChild(remote);
+    const cast = make('button', 'send-tv', 'Tévére');
+    cast.prepend(make('span', 'tv-icon'));
+    cast.setAttribute('aria-label', label + ' – Küldés tévére');
+    cast.onclick = () => showTV(x, v);
+    unit.appendChild(cast);
     const mark = make('button', 'mark');
     mark.id = 'mark-' + v.id;
     mark.onclick = () => {
@@ -1098,6 +1104,7 @@
   document.addEventListener('fullscreenchange', () => {
     if (!$('detail').hidden && currentTitle && !activeVideo) updateWatchUI();
   });
+  $('send-tv').onclick = () => showTV(currentTitle, activeVideo);
   $('player-options').onclick = function () {
     var open = $('player-drawer').hidden;
     optionsOpen(open);
@@ -1315,7 +1322,7 @@
     }
   }
   document.addEventListener('keydown', function (e) {
-    if ($('pch-remote').open) return;
+    if ($('pch-remote').open || $('tv-picker').open) return;
     var key = e.key,
       code = e.keyCode;
     if (activeVideo) {

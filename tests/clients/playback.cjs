@@ -91,13 +91,18 @@ const server = http.createServer((req, res) => {
     if (avi) await page.evaluateOnNewDocument(() => Object.defineProperty(Crypto.prototype, 'randomUUID', { value: undefined }));
     page.setDefaultTimeout(11000);
     page.on('pageerror', (err) => console.error(err.message));
-    const open = async () => {
+    const open = async (position = 0) => {
       await page.goto('http://127.0.0.1:' + server.address().port + '/');
       await page.waitForSelector('.card');
       await page.click('.card');
       await page.waitForSelector('.episode');
       await page.click('.episode');
-      await page.waitForFunction(() => document.querySelector('#video').currentTime > 0);
+      // A restored playhead can be nonzero before the first frame is ready.
+      // Wait for playback to advance past Shaka's first 100 ms resume check.
+      await page.waitForFunction(start => {
+        const v = document.querySelector('#video');
+        return !v.paused && !v.seeking && v.readyState >= 3 && v.currentTime > start + 0.2;
+      }, {}, position);
     };
     await open();
     if (avi) {
@@ -116,7 +121,7 @@ const server = http.createServer((req, res) => {
     await page.waitForFunction(() => !document.querySelector('#video').seeking);
     await page.$eval('#close-player', (b) => b.click());
     assert.match(await page.$eval('.episode', (b) => b.textContent), /0:00:08/);
-    await open();
+    await open(8);
     const t = await page.$eval('#video', (v) => v.currentTime);
     assert(t >= 7.8 && t < 10, 'resume at ' + t);
     const click = (id) => page.$eval('#' + id, (el) => el.click());
@@ -125,9 +130,15 @@ const server = http.createServer((req, res) => {
     await page.select('#rate', '1.5');
     assert.equal(await page.$eval('#video', (v) => v.playbackRate), 1.5);
     await click('jump-back');
-    await page.waitForFunction(() => document.querySelector('#video').currentTime < 1);
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video');
+      return !v.seeking && v.currentTime < 1;
+    });
     await click('jump-forward');
-    await page.waitForFunction(() => document.querySelector('#video').currentTime >= 10);
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video');
+      return !v.seeking && v.currentTime >= 10;
+    });
     await click('restart');
     await page.waitForFunction(() => {
       const v = document.querySelector('#video');

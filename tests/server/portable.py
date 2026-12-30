@@ -68,6 +68,16 @@ with tempfile.TemporaryDirectory() as tmp:
             request('/avi-0822/libav.wasm',404)
             request('/avi-0822/../other.mp4',404)
             request('/avi-0822/settings.json',404)
+            request('/api/tv',403)
+            tv = {'X-Filmora-Player':'tv'}
+            assert json.loads(request('/api/tv',**tv)) == []
+            request('/api/tv/1/play/930007',403,'POST',**tv)
+            request('/api/tv/1/play/930007',403,'POST',Origin='http://invalid.test',**tv)
+            request('/api/tv/1/play/930007',404,'POST',Origin='http://127.0.0.1:8095',**tv)
+            (root/'samsung.conf').write_text('127.0.0.2 TV Test\n10.0.1.1 Other\n')
+            assert json.loads(request('/api/tv',**tv)) == [{'id':1,'name':'TV Test'}]
+            request('/api/tv/1/play/930007',405,**tv)
+            request('/api/tv/1/play/2',404,'POST',Origin='http://127.0.0.1:8095',**tv)
             index = json.loads(request('/api/catalog'))
             assert index['library']=='sample' and sorted(t['id'] for t in index['titles'])==[21,910003],index
             assert json.loads(request('/api/title/21'))['videos'][0]['season']==4

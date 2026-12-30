@@ -22,6 +22,7 @@ def build(portable=False):
     js = js.replace('/* FILMORA_POPCORN */', controller)
     js = js.replace('/* FILMORA_MKV */', (source / 'mkv.js').read_text(encoding='utf-8'))
     js = js.replace('/* FILMORA_AVI */', (source / 'avi.js').read_text(encoding='utf-8'))
+    js = js.replace('/* FILMORA_TV */', (source / 'samsung.js').read_text(encoding='utf-8'))
     images = {i:data_uri(f'scene-{i}.jpg','jpeg') for i in set(mapping.values())}
     js = js.replace('window.filmoraScenes', json.dumps(images))
     subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)

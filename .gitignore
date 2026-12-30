@@ -69,6 +69,7 @@ secrets.json
 
 # Generated configuration, media databases and release archives
 filmora.conf
+samsung.conf
 home.txt
 history.json
 settings.json

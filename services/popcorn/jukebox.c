@@ -1,5 +1,5 @@
 /* Local read-only media catalogue, Popcorn Hour A-210.
- * No writable database access, shell execution, arbitrary paths or network forwarding. */
+ * No writable database access, shell execution, arbitrary paths or arbitrary network destinations. */
 #define _GNU_SOURCE
 #define _FILE_OFFSET_BITS 64
 #include <sys/types.h>
@@ -336,6 +336,8 @@ static void subtitle_endpoint(int fd,sqlite3 *db,int video,int idx,int head){
  sqlite3_str_appendall(o,"]}");free(list);send_json(fd,o,head);
 }
 
+#include "samsung.h"
+
 static void handle(int fd){
  struct timeval t={10,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&t,sizeof(t));t.tv_sec=20;setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&t,sizeof(t));
  char req[8193];size_t n=0;
@@ -344,15 +346,31 @@ static void handle(int fd){
  char *line=strstr(req,"\r\n");if(!line){line=req+strlen(req);}else *line=0;
  char method[8],path[256],version[16],extra;
  if(sscanf(req,"%7s %255s %15s %c",method,path,version,&extra)!=3||strncmp(version,"HTTP/1.",7)){fail(fd,400,"Invalid request",0);return;}
- int head=!strcmp(method,"HEAD");if(strcmp(method,"GET")&&!head){fail(fd,405,"Only GET and HEAD",0);return;}
+ int head=!strcmp(method,"HEAD"),post=!strcmp(method,"POST");
+ if(strcmp(method,"GET")&&!head&&!post){fail(fd,405,"Unsupported method",0);return;}
+ int tv_header=0,local_origin=0,local_host=0;
  int hdmi=0;
  char range[128],*rp=NULL;
  if(line<end){char *p=line+2;while(p<end){char *z=strstr(p,"\r\n");if(z)*z=0;
   if(!strcasecmp(p,"X-Filmora-Player: hdmi"))hdmi=1;
+  if(!strcasecmp(p,"X-Filmora-Player: tv"))tv_header=1;
+  if(!strncasecmp(p,"Origin: ",8)){
+   char value[64];int l=snprintf(value,sizeof(value),"%s/",p+8);
+   local_origin=l>0&&l<(int)sizeof(value)&&(!strcmp(value,origin)||!strcmp(value,origin80));
+  }
+  if(!strncasecmp(p,"Host: ",6)){
+   char value[64];int l=snprintf(value,sizeof(value),"http://%s/",p+6);
+   local_host=l>0&&l<(int)sizeof(value)&&(!strcmp(value,origin)||!strcmp(value,origin80));
+  }
   if(!strncasecmp(p,"Range:",6)){p+=6;while(*p==' '||*p=='\t')p++;if(strlen(p)>=sizeof(range)||rp){fail(fd,400,"Invalid range",head);return;}strcpy(range,p);rp=range;}if(!z)break;p=z+2;}}
  char *query=strchr(path,'?');if(query)*query=0;
  const char *prefix=starts(path,origin)?origin:starts(path,origin80)?origin80:NULL;
  if(prefix){char *suffix=path+strlen(prefix)-1;memmove(path,suffix,strlen(suffix)+1);}
+ if(!strcmp(path,"/api/tv")||starts(path,"/api/tv/")){
+  if(!tv_header||head||!local_host||(post&&!local_origin)){fail(fd,403,"Local TV request required",head);return;}
+  tv_action(fd,path,post);return;
+ }
+ if(post){fail(fd,405,"Only GET and HEAD",0);return;}
  if(tv_diag)tvlog(!strcmp(path,"/")||!strcmp(path,"/index.html")?"request home":!strcmp(path,"/health")?"request health":!strcmp(path,"/api/catalog")?"request catalog":"request asset");
  if(!strcmp(path,"/")||!strcmp(path,"/index.html")){
   int in=open(APP "/index.html",O_RDONLY|O_NOFOLLOW);if(in<0){fail(fd,503,"Jukebox UI missing",head);return;}send_file(fd,in,"text/html; charset=utf-8",NULL,head,1,0);return;
@@ -412,7 +430,7 @@ static int configure(const char *host,const char *root,const char *folder,const 
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.9.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.10.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;

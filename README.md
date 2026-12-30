@@ -105,6 +105,18 @@ Use Filmora’s own fullscreen view. AVI frames are drawn on a canvas and cannot
 
 Upgrade the server, HTML and all four `avi-0822-*` files together. Playback needs no Windows PC, npm or internet access. The local ZIP includes third-party runtime files. Check their redistribution terms before publishing any binaries. The source archive references the pinned npm package.
 
+### Send video to a Samsung TV from the web app
+
+Choose **Tévére** next to a film or episode, then **Indítás** on the desired TV. The TV icon in the player also opens the list. Opening the list does not switch inputs. Starting playback may switch the TV input or trigger a permission prompt.
+
+The TV requests the original file directly from the Popcorn over DLNA and starts at the beginning. No PC or phone relay is needed. Closing the panel leaves playback running. Open it again for the same video to pause (**Szünet**), resume (**Folytatás**) or stop (**Leállítás**). Filmora will not replace another active DLNA video.
+
+The TV handles codecs, audio tracks and subtitles. Browser position and track settings stay in the browser. If the file plays only in the browser, try **Böngésző** on an iPhone and use **Control Center → Screen Mirroring** with an AirPlay receiver. Keep the phone playing in this mode.
+
+With both server and page at 0.10.0 or later, put an optional `samsung.conf` beside `pch-jukebox` on the A-210. Use UTF-8 without a BOM and one IPv4 address and name per line, for example `192.168.1.50 Living room`. Configure up to four TVs in the same /24 as the player. Make the file readable by the service and writable only by the administrator. Reopen the picker to reload it. Keep this file out of source control.
+
+The Samsung renderer must respond on TCP port 9197 and reach the Popcorn on port 8095. Use only on a trusted LAN. The controller does not authenticate users.
+
 ### Popcorn HDMI
 
 Connect the A-210 to a TV by HDMI and select that input. Open Filmora on your phone using the Popcorn's local IPv4 address. Tap **Popcorn HDMI** beside a film or episode. The factory player reads from disk and sends picture and sound to its own output. The phone acts as a remote. This mode cannot cast to a wireless TV or send decoded video to the phone.

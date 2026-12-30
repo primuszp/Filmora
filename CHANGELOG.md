@@ -1,5 +1,10 @@
 # Változásnapló
 
+## 0.10.0 · 2026. december 31.
+
+- A webes Filmora a Popcornról közvetlenül Samsung tévére küldheti a kiválasztott filmet vagy epizódot. A készüléklista helyi és opcionális.
+- A weboldal jelzi a lejátszást, a foglalt és az elérhetetlen készülékeket. A kiválasztott videó szüneteltethető, folytatható és leállítható.
+
 ## 0.9.0 · 2026. december 31.
 
 - A webes változat helyben dekódolja az XviD, DivX 3 és DivX 5 AVI-filmek képét és hangját. A dekóder csak igény szerint töltődik be.
