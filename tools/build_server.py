@@ -1,14 +1,18 @@
 """Cross-compile for the A-210 using the existing MIPS SQLite build."""
+import argparse
 import hashlib
 import ipaddress
 import json
 import subprocess
 from common import ROOT, LOCAL, DIST, settings
 
-config = settings()
+parser = argparse.ArgumentParser()
+parser.add_argument('--portable', action='store_true')
+args = parser.parse_args()
+config = settings() if not args.portable or (LOCAL/'settings.json').exists() else {'zig':'zig'}
 source = ROOT / 'services/popcorn'
 vendor = ROOT / 'vendor'
-out = DIST / 'popcorn'
+out = DIST / ('portable/server' if args.portable else 'popcorn')
 out.mkdir(parents=True, exist_ok=True)
 for name, digest in {
     'sqlite3.h':'40f64c4288bb9ec835d5f8926bfcbb610e715af625d4041a4d82beaaa3945ed6',
@@ -16,20 +20,17 @@ for name, digest in {
 }.items():
     if hashlib.sha256((vendor/name).read_bytes()).hexdigest()!=digest:
         raise ValueError(name+' differs from the verified dependency')
-sql = LOCAL/'catalog.sql'
-if not sql.exists():
-    sql = source/'catalog.sql'
-ip = ipaddress.IPv4Address(config['host'])
-tv = ipaddress.IPv4Address(config['tv'])
-net = int(ip) & 0xffffff00
-if int(tv) & 0xffffff00 != net:
-    raise ValueError('TV and server must share the same /24 network')
-header = [
-    '#define FILMORA_HOST "'+str(ip)+'"',
-    f'#define FILMORA_NET {net}U',
-    f'#define FILMORA_TV {int(tv)}U',
-    '#define FILMORA_CATALOG '+json.dumps(sql.read_text(encoding='utf-8-sig'),ensure_ascii=False),
-]
+sql = source / 'catalog.sql'
+header = []
+if not args.portable:
+    if (LOCAL/'catalog.sql').exists():
+        sql = LOCAL/'catalog.sql'
+    ip = ipaddress.IPv4Address(config['host'])
+    tv = ipaddress.IPv4Address(config['tv'])
+    if int(tv) >> 8 != int(ip) >> 8:
+        raise ValueError('TV and server must share the same /24 network')
+    header.extend([f'#define FILMORA_HOST "{ip}"', f'#define FILMORA_TV {int(tv)}U'])
+header.append('#define FILMORA_CATALOG '+json.dumps(sql.read_text(encoding='utf-8-sig'),ensure_ascii=False))
 (out/'filmora-config.h').write_bytes(('\n'.join(header)+'\n').encode())
 subprocess.run([config['zig'],'cc','-target','mipsel-linux.2.6.22-gnueabi.2.8',
     '-mcpu=mips32r2','-msoft-float','-Os','-fno-sanitize=undefined','-fno-pie',

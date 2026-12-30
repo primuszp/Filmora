@@ -95,9 +95,9 @@
       .replace(/<[^>]*>/g, '')
       .trim();
   }
-  const local = { 910002: 0, 910001: 1, 3600: 2, 3636: 3, 3637: 3, 910004: 4, 910003: 5 };
+  /* FILMORA_SHARED */
   function scene(id) {
-    return 'scene-' + local[id] + '.jpg';
+    return 'scene-' + catalog.artwork(id) + '.jpg';
   }
   function cover(x, detail = false) {
     let c = make('div', 'cover', x.title.slice(0, 1));
@@ -109,7 +109,7 @@
     } else if (x.poster) {
       queue.push({ c, id: Number(x.id) });
       setTimeout(pump, 0);
-    } else if (local[x.id] != null) {
+    } else if (catalog.artwork(x.id) != null) {
       c.classList.add('custom');
       c.dataset.title = clean(x.title);
       let img = make('img');
@@ -128,26 +128,132 @@
     if (!x) return;
     const path = x.wallpaper
       ? base + '/wallpaper/' + Number(x.id)
-      : local[x.id] != null
+      : catalog.artwork(x.id) != null
         ? scene(x.id)
         : x.poster
           ? base + '/poster/' + Number(x.id) + '?large=2'
           : '';
     if (path) hero.style.backgroundImage = 'url("' + path + '")';
   }
+  let genre = '',
+    query = '',
+    draft = '';
   function tabs() {
-    $('filters').textContent = '';
+    const bar = $('filters');
+    bar.textContent = '';
     ['Minden', 'Filmek', 'Sorozatok'].forEach((label, i) => {
-      let b = btn(i === tab ? 'chosen' : '', label, () => filter(i));
-      $('filters').appendChild(b);
+      const b = btn(i === tab ? 'chosen' : '', label, () => filter(i));
+      b.setAttribute('aria-pressed', String(i === tab));
+      bar.appendChild(b);
     });
+    function tool(id, text, active) {
+      const b = btn(active ? 'chosen' : '', text, () => browse(id));
+      b.id = id;
+      bar.appendChild(b);
+    }
+    tool('genres', genre || 'Műfajok', genre);
+    tool('find', query ? '„' + query + '”' : 'Keresés', query);
   }
   function filter(i) {
     tab = i;
     idx = 0;
-    list = titles.filter((x) => !tab || String(x.type) === String(tab));
+    list = catalog.filter(titles, tab, genre, query);
     tabs();
     grid();
+  }
+  function browse(id) {
+    mode = id;
+    draft = query;
+    $('browse').hidden = false;
+    $('browse-title').textContent = id === 'find' ? 'Keresés' : 'Műfajok';
+    const pad = $('pad');
+    pad.textContent = '';
+    pad.className = id;
+    $('query').hidden = id !== 'find';
+    $('browse-info').textContent =
+      ['Minden', 'Filmek', 'Sorozatok'][tab] +
+      (id === 'find' ? (genre ? '  /  ' + genre : '') : query ? '  /  „' + query + '”' : '');
+    function add(label, fn, name) {
+      const b = btn('', label, fn);
+      if (name) b.id = name;
+      pad.appendChild(b);
+      return b;
+    }
+    if (id === 'find') {
+      for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890') add(ch, () => edit(draft + ch));
+      add('Szóköz', () => edit(draft + ' '));
+      add('⌫ Vissza', () => edit(draft.slice(0, -1)));
+      add('Törlés', () => edit(''), 'clear-search');
+      add(
+        'Találatok',
+        () => {
+          query = draft.trim();
+          applyBrowse();
+        },
+        'apply-search',
+      );
+      edit(draft);
+    } else {
+      const eligible = catalog.filter(titles, tab, '', query);
+      for (const name of ['', ...catalog.genres(eligible)]) {
+        const n = catalog.filter(eligible, 0, name, '').length;
+        const b = add(name || 'Minden műfaj', () => {
+          genre = name;
+          applyBrowse();
+        });
+        b.appendChild(make('small', '', n));
+        b.dataset.genre = name;
+        b.setAttribute('aria-pressed', String(genre === name));
+      }
+    }
+    (pad.querySelector('[aria-pressed=true]') || pad.firstChild).focus();
+  }
+  function edit(value) {
+    draft = value.slice(0, 48);
+    $('query').textContent = draft || 'Cím, műfaj vagy évszám';
+    $('query').classList.toggle('empty', !draft);
+    $('apply-search').textContent =
+      'Találatok (' + catalog.filter(titles, tab, genre, draft).length + ')';
+  }
+  function applyBrowse() {
+    $('browse').hidden = true;
+    filter(tab);
+  }
+  function browseKey(e) {
+    const k = e.keyCode;
+    if ([27, 10009].includes(k) || (k === 8 && (mode !== 'find' || !draft))) {
+      $('browse').hidden = true;
+      $(mode).focus();
+      mode = 'tabs';
+      return;
+    }
+    if (mode === 'find') {
+      if (k === 8) {
+        edit(draft.slice(0, -1));
+        return;
+      }
+      if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        edit(draft + e.key.toLocaleUpperCase('hu'));
+        return;
+      }
+    }
+    const cells = Array.from($('pad').children);
+    const i = cells.indexOf(document.activeElement);
+    if (k === 13) {
+      if (i >= 0) cells[i].click();
+      return;
+    }
+    if (![37, 38, 39, 40].includes(k)) return;
+    const cols = mode === 'find' ? 9 : 3;
+    const row = Math.floor(Math.max(i, 0) / cols),
+      col = Math.max(i, 0) % cols;
+    const rows = Math.ceil(cells.length / cols);
+    const next = (row + (k === 38 ? -1 : k === 40 ? 1 : 0) + rows) % rows;
+    const width = Math.min(cols, cells.length - next * cols);
+    const x = next === row ? (col + (k === 37 ? -1 : 1) + width) % width : Math.min(col, width - 1);
+    const target = cells[next * cols + x];
+    target.focus();
+    target.scrollIntoView({ block: 'nearest' });
   }
   function grid() {
     queue = [];
@@ -184,15 +290,26 @@
       ' / ' +
       Math.max(1, Math.ceil(list.length / 12));
     hint(
-      'Nyilak  Mozgás      •      OK  Adatlap      •      ↑  Szűrők a felső sorból      •      Vissza  Kilépés',
+      'Nyilak  Mozgás      •      OK  Adatlap      •      ↑  Keresés és műfajok      •      Vissza  Kilépés',
     );
     if (list.length) root.children[idx - start].focus();
-    else focusTab();
+    else {
+      root.appendChild(
+        make(
+          'div',
+          'no-results',
+          'Nincs találat. Módosítsd a szűrőket, vagy nyomd meg a Vissza gombot.',
+        ),
+      );
+      focusTab();
+    }
   }
   function focusTab() {
     mode = 'tabs';
     $('filters').children[tab].focus();
-    hint('← →  Kategória      •      OK  Kiválasztás      •      ↓  Vissza a filmekhez');
+    hint(
+      '← →  Kategória      •      OK  Kiválasztás      •      ↓  Filmek      •      Vissza  Szűrés törlése',
+    );
   }
   function load() {
     mode = 'loading';
@@ -201,10 +318,8 @@
     json('/api/catalog')
       .then((data) => {
         if (token !== req) return;
-        if (!data.titles || !data.titles.length) throw Error('Üres katalógus.');
-        titles = data.titles
-          .filter((t) => t.playable !== 0)
-          .map((t) => Object.assign({}, t, { title: clean(t.title) }));
+        titles = catalog.load(data);
+        if (!titles.length) throw Error('Üres katalógus.');
         note('');
         filter(0);
       })
@@ -212,7 +327,7 @@
         if (token !== req) return;
         mode = 'retry';
         note(e.message + '   OK  Újrapróbálás', 0);
-        hint('Popcorn A-210   ·   ' + base + '      •      Vissza  Kilépés');
+        hint('Filmora   ·   ' + base + '      •      Vissza  Kilépés');
       });
   }
   function openTitle() {
@@ -222,7 +337,7 @@
     json('/api/title/' + Number(list[idx].id))
       .then((x) => {
         if (token !== req) return;
-        videos = x.videos.filter((v) => v.available && Number.isSafeInteger(v.id) && v.id > 0);
+        videos = catalog.videos(x);
         ep = 0;
         if (!videos.length) {
           showPage(null);
@@ -270,27 +385,16 @@
     part = 'row',
     titleId = 0,
     isSeries = false;
-  let cache = {},
-    storageOk = true;
-  function readState(key) {
-    if (Object.prototype.hasOwnProperty.call(cache, key)) return cache[key];
-    try {
-      return localStorage.getItem('filmora.v1.' + key);
-    } catch (e) {
-      return null;
-    }
-  }
+  const readState = catalog.read;
+  let storageOk = true;
   function saveState(key, value) {
-    cache[key] = value;
-    try {
-      localStorage.setItem('filmora.v1.' + key, value);
-    } catch (e) {
-      if (storageOk) note('A jelölések csak ebben a munkamenetben maradnak meg.');
+    if (!catalog.save(key, value) && storageOk) {
       storageOk = false;
+      note('A jelölések csak ebben a munkamenetben maradnak meg.');
     }
   }
   function watchKey(v) {
-    return ['seen', titleId, v.season, v.episode, v.id].join('.');
+    return catalog.watchKey(titleId, v);
   }
   function seen(v) {
     return readState(watchKey(v)) === 'yes';
@@ -891,6 +995,11 @@
   $('cancel').onclick = stay;
   $('confirm').onclick = exit;
   function back() {
+    if ((mode === 'grid' || mode === 'tabs') && (genre || query || !list.length)) {
+      genre = query = '';
+      filter(0);
+      return;
+    }
     if (picker) {
       dismiss();
       return;
@@ -930,6 +1039,11 @@
   }
   document.addEventListener('keydown', (e) => {
     const k = e.keyCode;
+    if (mode === 'find' || mode === 'genres') {
+      e.preventDefault();
+      browseKey(e);
+      return;
+    }
     if (![13, 27, 8, 10009, 37, 38, 39, 40, 415, 19, 413, 10252, 412, 417].includes(k)) return;
     e.preventDefault();
     if (e.repeat && ![37, 38, 39, 40].includes(k)) return;
@@ -990,14 +1104,14 @@
       let a = Array.from($('filters').children),
         i = a.indexOf(document.activeElement);
       if (k === 13) {
-        filter(Math.max(0, i));
+        if (i >= 0) a[i].click();
         return;
       }
       if (k === 40) {
         grid();
         return;
       }
-      if (k === 37 || k === 39) a[(i + (k === 37 ? 2 : 1)) % 3].focus();
+      if (k === 37 || k === 39) a[(i + (k === 37 ? a.length - 1 : 1)) % a.length].focus();
       return;
     }
     if (mode === 'grid') {

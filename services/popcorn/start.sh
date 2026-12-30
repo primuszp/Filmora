@@ -10,8 +10,26 @@ start)
     [ -f "$D/enabled" ] || exit 0
     p=$(cat "$D/server.pid" 2>/dev/null)
     if is_ours "$p"; then echo "ALREADY_RUNNING $p"; exit 0; fi
-    [ -r /opt/sybhttpd/localhost.drives/SATA_DISK/nmj_database/media.db ] || exit 1
-    (trap '' HUP; exec "$D/pch-jukebox") </dev/null >"$D/server.log" 2>&1 &
+    set --
+    if [ -f "$D/filmora.conf" ]; then
+        {
+            IFS= read -r host && IFS= read -r root && IFS= read -r video && IFS= read -r library
+        } < "$D/filmora.conf" || exit 1
+        drives=/opt/sybhttpd/localhost.drives
+        if [ "$root" = auto ]; then
+            root=
+            for candidate in "$drives"/*; do
+                [ -r "$candidate/nmj_database/media.db" ] && [ -d "$candidate/$video" ] || continue
+                [ -z "$root" ] || { echo "Multiple NMJ drives. Select a root in filmora.conf."; exit 1; }
+                root=$candidate
+            done
+        fi
+        case "$root" in "$drives"/*) ;; *) echo "No NMJ drive"; exit 1;; esac
+        case "${root#"$drives"/}" in ""|.*|*/*) exit 1;; esac
+        [ -r "$root/nmj_database/media.db" ] && [ -d "$root/$video" ] || exit 1
+        set -- "$host" "$root" "$video" "$library"
+    fi
+    (trap '' HUP; exec "$D/pch-jukebox" "$@") </dev/null >"$D/server.log" 2>&1 &
     p=$!
     sleep 1
     if is_ours "$p" && grep -q '^READY ' "$D/server.log"; then

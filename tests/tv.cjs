@@ -144,6 +144,20 @@ const root = path.join(__dirname, '../dist/Filmtar'),
         Array.from(document.querySelectorAll('.cover img')).every((x) => x.naturalWidth > 0),
     );
     await snap('preview');
+    await keys('ArrowUp', 'ArrowLeft', 'ArrowLeft', 'Enter');
+    await page.waitForSelector('#pad.genres');
+    const genres = await page.$$eval('[data-genre]', (items) => items.map((e) => e.dataset.genre));
+    assert(genres.length > 1);
+    console.log('NMJ genres', genres.length - 1);
+    await snap('tv-genres-live');
+    await keys('Escape', 'ArrowRight', 'Enter');
+    await page.keyboard.type('westw');
+    await snap('tv-search-live');
+    await page.click('#apply-search');
+    assert((await focused()).includes('Westworld'));
+    await key('Escape');
+    await page.waitForSelector('.card');
+    console.log('TV menu, NMJ genres, Westworld search and reset OK');
     assert(
       await page.evaluate(
         () =>

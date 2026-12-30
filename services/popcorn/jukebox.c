@@ -1,4 +1,4 @@
-/* Local read-only media catalogue, dedicated to the user's Popcorn A-210.
+/* Local read-only media catalogue, Popcorn Hour A-210.
  * No writable database access, shell execution, arbitrary paths or network forwarding. */
 #define _GNU_SOURCE
 #define _FILE_OFFSET_BITS 64
@@ -24,10 +24,15 @@
 #include <dirent.h>
 #include <poll.h>
 #include "sqlite3.h"
-#define ROOT "/opt/sybhttpd/localhost.drives/SATA_DISK"
-#define APP "/persistfs/pch-jukebox"
-#define DB ROOT "/nmj_database/media.db"
 #include "filmora-config.h"
+#define APP "/persistfs/pch-jukebox"
+static char db_path[PATH_MAX],video_prefix[NAME_MAX+2],origin[48],origin80[48];
+static const char *library;
+static struct in_addr bind_ip;
+static uint32_t network;
+#ifndef FILMORA_TV
+#define FILMORA_TV 0U
+#endif
 #define PORT 8095
 #define MAXWORKERS 10
 static int rootfd=-1;
@@ -48,7 +53,7 @@ static int starts(const char*s,const char*p){return strncmp(s,p,strlen(p))==0;}
 /* Walk components with openat and O_NOFOLLOW; never expose arbitrary paths. */
 static int open_media(const char *p,int poster){
  if(!p||strlen(p)>=PATH_MAX||!p[0]||p[0]=='/'||strchr(p,'\\'))return -1;
- if(!starts(p,"Video/")&&!(poster&&starts(p,"nmj_database/media/")))return -1;
+ if(!starts(p,video_prefix)&&!(poster&&starts(p,"nmj_database/media/")))return -1;
  char tmp[PATH_MAX];strcpy(tmp,p);int fd=dup(rootfd);if(fd<0)return -1;
  char *cur=tmp;
  while(cur){
@@ -111,7 +116,7 @@ static void send_file(int fd,int in,const char *type,const char *range,int head,
 }
 static sqlite3 *database(int overlay){
  sqlite3 *db=NULL;
- if(sqlite3_open_v2(DB,&db,SQLITE_OPEN_READONLY,NULL)!=SQLITE_OK){if(db)sqlite3_close(db);return NULL;}
+ if(sqlite3_open_v2(db_path,&db,SQLITE_OPEN_READONLY,NULL)!=SQLITE_OK){if(db)sqlite3_close(db);return NULL;}
  sqlite3_busy_timeout(db,1200);sqlite3_db_config(db,SQLITE_DBCONFIG_DEFENSIVE,1,NULL);
  if(sqlite3_exec(db,overlay?FILMORA_CATALOG:"PRAGMA query_only=ON; PRAGMA temp_store=MEMORY;",NULL,NULL,NULL)!=SQLITE_OK){sqlite3_close(db);return NULL;}
  return db;
@@ -152,7 +157,7 @@ static int playable(const char *p){
 static void catalog(int fd,sqlite3 *db,int head){
  sqlite3_stmt*s=NULL;char*q=sqlite3_mprintf("%s WHERE s.TITLE_TYPE IN ('1','2') ORDER BY s.TITLE COLLATE NOCASE,s.ID",basic);
  int ok=q&&prepare(db,&s,q,-1);sqlite3_free(q);if(!ok){fail(fd,503,"Adatbazis hiba.",head);return;}
- sqlite3_str*o=sqlite3_str_new(db);sqlite3_str_appendall(o,"{\"titles\":[");int first=1,rc;
+ sqlite3_str*o=sqlite3_str_new(db);sqlite3_str_appendchar(o,1,'{');jkey(o,"library",library);sqlite3_str_appendall(o,",\"titles\":[");int first=1,rc;
  sqlite3_stmt *paths=NULL;
  const char *check="SELECT path FROM files WHERE sid=?1 UNION ALL SELECT v.PATH FROM EPISODES e JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=e.EPISODE_ID JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID WHERE e.SERIES_ID=?1";
  if(!prepare(db,&paths,check,-1)){sqlite3_finalize(s);sqlite3_free(sqlite3_str_finish(o));fail(fd,503,"No file list",head);return;}
@@ -186,8 +191,9 @@ static void detail(int fd,sqlite3 *db,int id,int head){
   }
  }if(s)sqlite3_finalize(s);sqlite3_str_appendall(o,"]}");send_json(fd,o,head);
 }
+static const char *video_query="SELECT PATH FROM main.VIDEOS WHERE ID=?1 UNION ALL SELECT path FROM bonus WHERE vid=?1 LIMIT 1";
 static void media_by_id(int fd,sqlite3 *db,int id,int poster,const char*range,int head){
- sqlite3_stmt*s=NULL;const char *q=poster==2?"SELECT WALLPAPER FROM VIDEO_POSTERS WHERE ID=?1":poster?"SELECT POSTER,THUMBNAIL FROM VIDEO_POSTERS WHERE ID=?1":id>=920000?"SELECT PATH FROM bonus WHERE vid=?1":"SELECT PATH FROM VIDEOS WHERE ID=?1";
+ sqlite3_stmt*s=NULL;const char *q=poster==2?"SELECT WALLPAPER FROM VIDEO_POSTERS WHERE ID=?1":poster?"SELECT POSTER,THUMBNAIL FROM VIDEO_POSTERS WHERE ID=?1":video_query;
  int in=-1;const char*type=NULL;
  if(prepare(db,&s,q,id)&&sqlite3_step(s)==SQLITE_ROW){
   for(int i=0;i<(poster==1?2:1);i++){const char*p=txt(s,i);type=mime(p,poster);if(type&&(in=open_media(p,poster))>=0)break;}
@@ -223,7 +229,7 @@ static void identify_sub(struct subentry *e,const char *suffix){
  }snprintf(e->lang,sizeof(e->lang),"%s",l);
 }
 static int open_video_dir(const char *path){
- if(!starts(path,"Video/")&&strcmp(path,"Video"))return -1;
+ if(!starts(path,video_prefix)&&(strlen(path)!=strlen(video_prefix)-1||strncmp(path,video_prefix,strlen(path))))return -1;
  if(strlen(path)>=PATH_MAX||strchr(path,'\\'))return -1;
  char tmp[PATH_MAX];strcpy(tmp,path);int fd=dup(rootfd);if(fd<0)return -1;
  char *cur=tmp;while(cur){char *s=strchr(cur,'/');if(s)*s=0;
@@ -241,7 +247,7 @@ static void add_sub(struct subentry *out,int *count,const char *p,const char *su
 static int subcmp(const void *a,const void *b){return strcmp(((const struct subentry*)a)->path,((const struct subentry*)b)->path);}
 static int subtitles_for(sqlite3 *db,int id,struct subentry *list){
  sqlite3_stmt*s=NULL;char video[PATH_MAX];int count=0;
- if(!prepare(db,&s,id>=920000?"SELECT PATH FROM bonus WHERE vid=?1":"SELECT PATH FROM VIDEOS WHERE ID=?1",id)||sqlite3_step(s)!=SQLITE_ROW||strlen(txt(s,0))>=sizeof(video)){if(s)sqlite3_finalize(s);return -1;}
+ if(!prepare(db,&s,video_query,id)||sqlite3_step(s)!=SQLITE_ROW||strlen(txt(s,0))>=sizeof(video)){if(s)sqlite3_finalize(s);return -1;}
  strcpy(video,txt(s,0));sqlite3_finalize(s);s=NULL;
  int v=open_media(video,0);if(v<0)return -1;close(v);
  char folder[PATH_MAX];strcpy(folder,video);char *name=strrchr(folder,'/');if(!name)return -1;*name++=0;
@@ -320,8 +326,8 @@ static void handle(int fd){
  char range[128],*rp=NULL;
  if(line<end){char *p=line+2;while(p<end){char *z=strstr(p,"\r\n");if(z)*z=0;if(!strncasecmp(p,"Range:",6)){p+=6;while(*p==' '||*p=='\t')p++;if(strlen(p)>=sizeof(range)||rp){fail(fd,400,"Invalid range",head);return;}strcpy(range,p);rp=range;}if(!z)break;p=z+2;}}
  char *query=strchr(path,'?');if(query)*query=0;
- if(starts(path,"http://" FILMORA_HOST ":8095/"))memmove(path,path+strlen("http://" FILMORA_HOST ":8095"),strlen(path+strlen("http://" FILMORA_HOST ":8095"))+1);
- else if(starts(path,"http://" FILMORA_HOST "/"))memmove(path,path+strlen("http://" FILMORA_HOST ""),strlen(path+strlen("http://" FILMORA_HOST ""))+1);
+ const char *prefix=starts(path,origin)?origin:starts(path,origin80)?origin80:NULL;
+ if(prefix){char *suffix=path+strlen(prefix)-1;memmove(path,suffix,strlen(suffix)+1);}
  if(tv_diag)tvlog(!strcmp(path,"/")||!strcmp(path,"/index.html")?"request home":!strcmp(path,"/health")?"request health":!strcmp(path,"/api/catalog")?"request catalog":"request asset");
  if(!strcmp(path,"/")||!strcmp(path,"/index.html")){
   int in=open(APP "/index.html",O_RDONLY|O_NOFOLLOW);if(in<0){fail(fd,503,"Jukebox UI missing",head);return;}send_file(fd,in,"text/html; charset=utf-8",NULL,head,1,0);return;
@@ -330,7 +336,7 @@ static void handle(int fd){
  int wall=id_path(path,"/wallpaper/");int title=id_path(path,"/api/title/"),poster=id_path(path,"/poster/"),video=id_path(path,"/video/");
  int sl=id_path(path,"/api/subtitles/"),si=-1,svid=parse_sub_path(path,&si);
  if(strcmp(path,"/api/catalog")&&wall<0&&title<0&&poster<0&&video<0&&sl<0&&svid<0){fail(fd,404,"Not found",head);return;}
- sqlite3*db=database(title>0 || !strcmp(path,"/api/catalog") || video>=920000 || svid>=920000 || sl>=920000);if(!db){fail(fd,503,"Az NMJ adatbazis nem erheto el.",head);return;}
+ sqlite3*db=database(title>0 || !strcmp(path,"/api/catalog") || video>0 || svid>0 || sl>0);if(!db){fail(fd,503,"Az NMJ adatbazis nem erheto el.",head);return;}
  if(!strcmp(path,"/api/catalog"))catalog(fd,db,head);
  else if(title>0)detail(fd,db,title,head);
  else if(wall>0)media_by_id(fd,db,wall,2,rp,head);
@@ -340,21 +346,57 @@ static void handle(int fd){
  else media_by_id(fd,db,video,0,rp,head);
  sqlite3_close(db);
 }
-static int allowed(struct sockaddr_in *a){uint32_t h=ntohl(a->sin_addr.s_addr);return (h&0xffffff00U)==FILMORA_NET&&(h&255)>0&&(h&255)<255;}
+static int allowed(struct sockaddr_in *a){uint32_t h=ntohl(a->sin_addr.s_addr);return (h&0xffffff00U)==network&&(h&255)>0&&(h&255)<255;}
 static int listen_on(int port){
  int srv=socket(AF_INET,SOCK_STREAM,0);if(srv<0)return -1;int one=1;setsockopt(srv,SOL_SOCKET,SO_REUSEADDR,&one,sizeof(one));
- struct sockaddr_in a;memset(&a,0,sizeof(a));a.sin_family=AF_INET;a.sin_port=htons(port);inet_aton("" FILMORA_HOST "",&a.sin_addr);
+ struct sockaddr_in a;memset(&a,0,sizeof(a));a.sin_family=AF_INET;a.sin_port=htons(port);a.sin_addr=bind_ip;
  if(bind(srv,(struct sockaddr*)&a,sizeof(a))||listen(srv,32)){close(srv);return -1;}return srv;
 }
+static int configure(const char *host,const char *root,const char *folder,const char *id){
+ if(inet_pton(AF_INET,host,&bind_ip)!=1 || *root!='/' || !*folder || *folder=='.' ||
+    strpbrk(folder,"/\\") || !strcmp(folder,"nmj_database") || strlen(folder)>NAME_MAX)return 0;
+ uint32_t ip=ntohl(bind_ip.s_addr);
+ network=ip&0xffffff00U;
+#ifdef FILMORA_TEST
+ if(ip!=0x7f000001U)return 0;
+#else
+ if((ip>>24)!=10 && (ip>>20)!=0xac1 && (ip>>16)!=0xc0a8)return 0;
+#endif
+ if(!(ip&255) || (ip&255)==255 || !*id || strlen(id)>64)return 0;
+ for(const unsigned char *p=(const unsigned char*)id;*p;p++)if(!isalnum(*p)&&*p!='-'&&*p!='_')return 0;
+ library=id;
+ snprintf(origin,sizeof(origin),"http://%s:%d/",host,PORT);
+ snprintf(origin80,sizeof(origin80),"http://%s/",host);
+ snprintf(video_prefix,sizeof(video_prefix),"%s/",folder);
+ return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
+}
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("PCH Jukebox 1.3; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
- if(argc!=1)return 2;signal(SIGPIPE,SIG_IGN);
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.4.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
+#ifdef FILMORA_HOST
+ const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
+ const char **args=argc==1?defaults:(const char**)argv;
+ if(argc==1)argc=5;
+#else
+ const char **args=(const char**)argv;
+#endif
+ if(argc!=5||!configure(args[1],args[2],args[3],args[4])){
+  fprintf(stderr,"Expected: pch-jukebox LAN_IP /absolute/media/root video_folder library_id\n");return 2;
+ }
+ signal(SIGPIPE,SIG_IGN);
  int srv=listen_on(PORT);if(srv<0){perror("bind/listen 8095");return 4;}
- int web=listen_on(80);if(web<0)perror("optional port 80");
+ int web=-1;
+#ifndef FILMORA_TEST
+ web=listen_on(80);if(web<0)perror("optional port 80");
  if(geteuid()==0&&(setgroups(0,NULL)||setgid(99)||setuid(99))){perror("drop privileges");return 5;}
  if(geteuid()!=99){fprintf(stderr,"expected uid 99\n");return 5;}
- rootfd=open(ROOT,O_RDONLY|O_DIRECTORY);sqlite3*db=database(0);if(rootfd<0||!db){fprintf(stderr,"media root or DB unavailable as nobody\n");return 6;}sqlite3_close(db);
- fprintf(stderr,"READY " FILMORA_HOST ":%d uid=%d SQLite=%s port80=%s\n",PORT,(int)geteuid(),sqlite3_libversion(),web>=0?"YES":"NO");fflush(stderr);
+#endif
+ rootfd=open(args[2],O_RDONLY|O_DIRECTORY);
+ sqlite3*db=database(1);
+ if(rootfd<0||!db){fprintf(stderr,"media root or DB unavailable\n");return 6;}
+ sqlite3_stmt *schema=NULL;
+ if(!prepare(db,&schema,basic,-1)){fprintf(stderr,"Unsupported NMJ schema: %s\n",sqlite3_errmsg(db));return 6;}
+ sqlite3_finalize(schema);sqlite3_close(db);
+ fprintf(stderr,"READY %s:%d uid=%d SQLite=%s port80=%s\n",args[1],PORT,(int)geteuid(),sqlite3_libversion(),web>=0?"YES":"NO");fflush(stderr);
  int workers=0;unsigned tv_count=0;for(;;){
   int st;while(waitpid(-1,&st,WNOHANG)>0)if(workers>0)workers--;
   struct pollfd pf[2]={{srv,POLLIN,0},{web,POLLIN,0}};

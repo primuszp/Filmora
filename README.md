@@ -2,7 +2,20 @@
 
 Saját, helyi hálózaton használható film- és sorozatkatalógus a Popcorn Hour A-210-hez. A Samsung tévé és a böngésző közvetlenül a lejátszóhoz kapcsolódik. A fejlesztői gép kikapcsolható.
 
+## Hordozható kiadás
+
+A [telepítési útmutató](docs/A210.md) a saját NMJ-vel használható A-210 kiadásról szól. A ZIP-hez használd az alábbi két parancsot a beállított fejlesztői gépen.
+
+```powershell
+npm.cmd run build:portable
+npm.cmd run test:portable
+```
+
+A `dist/Filmora-A210.zip` tartalmazza a hordozható szervert, a weboldalt, a Tizen-sablont és a helyi beállítóprogramot. Csak ezt add tovább. A személyes szerverprogram a helyi SQL-kiegészítéseket is tartalmazhatja. Az általános ZIP elkészítéséhez nem kell Tizen-aláírás. A felhasználó a saját készülékéhez írja alá a projektet.
+
 ## Használat
+
+A tévén a borítók felső sorából a Fel nyíl a menübe visz. A Minden fülről egy balra lépés a Keresés, kettő a Műfajok. Az OK megnyitja a kiválasztott nézetet. A saját képernyő-billentyűzet ékezet nélkül is keres címre, műfajra és évre. A Találatok gomb érvényesíti a beírt szöveget. A webes változatban a Minden műfaj listából választhatsz. A műfaj, a szöveg és a típus szűrése együtt működik.
 
 A tévén a többévados sorozat adatlapja az évadválasztóval nyílik meg. Balra és jobbra váltasz évadot, az OK vagy a le nyíl az epizódokra lép. A lista az első még nem látott részre áll. Egyetlen évadnál rögtön a részek között vagy. Az alkalmazás a tényleges évadszámot mutatja.
 
@@ -22,6 +35,7 @@ A böngésző a lejátszás végén automatikusan bejelöli a videót. Az évado
 | --- | --- |
 | `apps/tizen` | Samsung Tizen 6.5 kliens, AVPlay, távirányító, helyi előzmények |
 | `apps/web` | Reszponzív HTML, CSS és JavaScript |
+| `apps/shared` | Közös keresés, műfajok, képek és gyűjteményenként elkülönített helyi állapot |
 | `assets` | Közös ikon és pótló illusztrációk |
 | `services/popcorn` | A-210 kiszolgáló, indítóprogram és ideiglenes SQL-nézetek |
 | `tools` | Összeállítás, csomagolás és telepítés |
@@ -34,7 +48,7 @@ A szerver csak olvassa az NMJ-t. A kiegészítő hozzárendelések ideiglenesek.
 A projekt gyökeréből futtasd a parancsokat. Szükséges a Python 3, Node.js, npm és Edge. A tévés csomaghoz Tizen Studio és Samsung Certificate Extension is kell.
 
 1. Új gépen a `settings.example.json` alapján készíts `.local/settings.json` fájlt. A már beállított gépen ezt a fájlt őrizd meg.
-2. A helyi `.local/catalog.sql` tartalmazza a külön azonosított média útvonalait. Ennek hiányában az alapértelmezett `services/popcorn/catalog.sql` csak az NMJ-katalógust használja. Az egyedi rekordokhoz tartozó képek azonosítóit mindkét kliensben együtt kell karbantartani.
+2. A helyi `.local/catalog.sql` tartalmazza a külön azonosított média útvonalait. Ennek hiányában az alapértelmezett `services/popcorn/catalog.sql` csak az NMJ-katalógust használja. A helyi képpótlás opcionális. A `.local/artwork.json` egy objektum, amely az NMJ-címazonosítóhoz a scene-N.jpg fájl N sorszámát rendeli (0–5). A hordozható kiadás ezt figyelmen kívül hagyja.
 3. A függőségek az alábbi parancsokkal telepíthetők és ellenőrizhetők.
 
 ```powershell
@@ -43,7 +57,7 @@ npm.cmd test
 npm.cmd run test:live
 ```
 
-A tesztek a helyi katalógus konkrét címeit és azonosítóit használják. A tévé AVPlay hívásait szimulálják. A böngészőben mobilnézetet és iPhone felhasználói azonosítót használnak. A test:live az éles weboldal elrendezését ellenőrzi. Az eredmények és a képernyőképek a dist mappába kerülnek.
+A tests/portable.py külön Linuxon futtatható C-fordítóval és SQLite fejlesztői csomaggal. A tests/portable.cjs mesterséges katalógusokat használ. A többi böngészős teszt a helyi katalógus konkrét címeit és azonosítóit használja. A tévé AVPlay hívásait szimulálják. A böngészőben mobilnézetet és iPhone felhasználói azonosítót használnak. A test:live az éles weboldal elrendezését ellenőrzi. Az eredmények és a képernyőképek a dist mappába kerülnek.
 
 ### Web
 

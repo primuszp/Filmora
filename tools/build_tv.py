@@ -35,7 +35,7 @@ def tizen(*args):
                     *args,'--current-workspace-path',root],cwd=ide/'bin',check=True)
 subprocess.run(['node.exe','--check',app/'app.js'],check=True)
 tizen('build-web','--',app)
-files = {'app.js','config.xml','screen.css','index.html','icon.png'} | {'scene-%s.jpg'%i for i in range(6)}
+files = {'app.js','config.xml','screen.css','index.html','icon.png'} | {f.name for f in app.glob('scene-*.jpg')}
 if not all((build/f).read_bytes()==(app/f).read_bytes() for f in files):
     raise ValueError('Unexpected build output')
 widget = ET.parse(build/'config.xml').getroot()

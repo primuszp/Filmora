@@ -103,7 +103,7 @@
     });
   }
   var scenes = window.filmoraScenes;
-  var artworkMap = { 910002: 0, 910001: 1, 3600: 2, 3636: 3, 3637: 3, 910004: 4, 910003: 5 };
+  /* FILMORA_SHARED */
   function clean(t) {
     return String(t || '')
       .replace(/&apos;|&#39;/g, "'")
@@ -149,7 +149,7 @@
     : null;
   function artwork(item) {
     var a = make('div', 'art', item.title),
-      url = item.poster ? '/poster/' + Number(item.id) + '?large=2' : scenes[artworkMap[item.id]];
+      url = item.poster ? '/poster/' + Number(item.id) + '?large=2' : scenes[catalog.artwork(item.id)];
     if (!url) return a;
     var img = make('img');
     img.alt = '';
@@ -172,7 +172,7 @@
   }
   function hero(x) {
     var main = make('div', 'detail-main');
-    var url = x.wallpaper ? '/wallpaper/' + Number(x.id) : scenes[artworkMap[x.id]];
+    var url = x.wallpaper ? '/wallpaper/' + Number(x.id) : scenes[catalog.artwork(x.id)];
     if (url) {
       var bg = make('img', 'panorama');
       bg.alt = '';
@@ -220,22 +220,10 @@
     main.appendChild(col);
     return main;
   }
-  function normalize(t) {
-    return String(t || '')
-      .toLocaleLowerCase('hu')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-  }
   function render() {
     if (observer) observer.disconnect();
     artQueue = [];
-    var needle = normalize($('search').value),
-      f = all.filter(function (x) {
-        return (
-          (filter === 'all' || x.type === filter) &&
-          normalize(x.title + ' ' + x.genre + ' ' + x.year).indexOf(needle) >= 0
-        );
-      });
+    const f = catalog.filter(all, filter, $('genres').value, $('search').value);
     var grid = $('grid'),
       fragment = document.createDocumentFragment();
     grid.textContent = '';
@@ -424,26 +412,15 @@
     season = null,
     activeTitleId = null,
     storageFailed = false;
-  const memory = new Map();
-  function readLocal(key) {
-    if (memory.has(key)) return memory.get(key);
-    try {
-      return localStorage.getItem('filmora.v1.' + key);
-    } catch (e) {
-      return null;
-    }
-  }
+  const readLocal = catalog.read;
   function saveLocal(key, value) {
-    memory.set(key, value);
-    try {
-      localStorage.setItem('filmora.v1.' + key, value);
-    } catch (e) {
+    if (!catalog.save(key, value)) {
       storageFailed = true;
       $('storage-note').hidden = false;
     }
   }
   function watchKey(x, v) {
-    return ['seen', x.id, v.season, v.episode, v.id].join('.');
+    return catalog.watchKey(x.id, v);
   }
   function seen(x, v) {
     return readLocal(watchKey(x, v)) === 'yes';
@@ -652,9 +629,7 @@
       .then(function (x) {
         if (token !== requestId) return;
         x.title = clean(x.title);
-        x.videos = x.videos.filter(function (v) {
-          return v.available && Number.isSafeInteger(v.id) && v.id > 0;
-        });
+        x.videos = catalog.videos(x);
         $('detail-body').textContent = '';
         $('detail-body').appendChild(hero(x));
         renderEpisodes(x);
@@ -1055,6 +1030,7 @@
     };
   });
   $('search').addEventListener('input', render);
+  $('genres').addEventListener('change', render);
   function visible(e) {
     return !e.disabled && e.getClientRects().length && !e.closest('[hidden]');
   }
@@ -1160,14 +1136,8 @@
   });
   json('/api/catalog')
     .then(function (d) {
-      all = (d.titles || [])
-        .filter(function (x) {
-          return x.playable !== 0;
-        })
-        .map(function (x) {
-          x.title = clean(x.title);
-          return x;
-        });
+      all = catalog.load(d);
+      for (const genre of catalog.genres(all)) $('genres').add(new Option(genre, genre));
       render();
       var first = $('grid').querySelector('button');
       if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });

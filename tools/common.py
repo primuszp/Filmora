@@ -20,15 +20,33 @@ def settings():
             raise ValueError(f'{k} must be a private LAN address')
     return values
 
-def stage_tv():
-    host = settings()['host']
-    out = DIST / 'Filmtar'
+def artwork(portable):
+    file = LOCAL / 'artwork.json'
+    if portable or not file.exists():
+        return {}
+    mapping = json.loads(file.read_text(encoding='utf-8-sig'))
+    if any(not key.isdecimal() or type(n) is not int or not 0 <= n < 6 for key,n in mapping.items()):
+        raise ValueError('Invalid artwork.json')
+    return mapping
+
+def client_js(name, mapping):
+    shared = (ROOT / 'apps/shared/catalog.js').read_text(encoding='utf-8')
+    js = (ROOT / 'apps' / name / 'app.js').read_text(encoding='utf-8')
+    return js.replace('/* FILMORA_SHARED */',shared.replace('window.filmoraArtwork',json.dumps(mapping)))
+
+def stage_tv(portable=False):
+    base = '{{JUKEBOX_URL}}' if portable else 'http://' + settings()['host'] + ':8095'
+    out = DIST / ('portable/tizen' if portable else 'Filmtar')
+    mapping = artwork(portable)
     out.mkdir(exist_ok=True, parents=True)
     for name in ('app.js','screen.css','index.html','config.xml'):
-        data = (ROOT / 'apps/tizen' / name).read_text(encoding='utf-8')
-        data = data.replace('{{JUKEBOX_URL}}', f'http://{host}:8095')
+        data = client_js('tizen', mapping) if name=='app.js' else (ROOT / 'apps/tizen' / name).read_text(encoding='utf-8')
+        data = data.replace('{{JUKEBOX_URL}}', base)
         (out / name).write_bytes(data.encode('utf-8'))
-    for name in ['icon.png', *(f'scene-{i}.jpg' for i in range(6))]:
+    for old in out.glob('scene-*.jpg'):
+        if old.name not in {f'scene-{i}.jpg' for i in mapping.values()}:
+            old.unlink()
+    for name in ['icon.png' , *(f'scene-{i}.jpg' for i in set(mapping.values()))]:
         shutil.copyfile(ASSETS/name, out/name)
     return out
 
