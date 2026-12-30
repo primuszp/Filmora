@@ -24,7 +24,7 @@ A Minden, Filmek, Sorozatok és Kedvencek fülek mellett a műfaj, a rendezés �
 
 Az adatlap jobb felső sarkában a szív a teljes címet jelöli. A rész mellett a **Jelölés** csak arra az epizódra vonatkozik. A számláló az aktuális évadot, a borítón látható jelzés az egész sorozatot összesíti.
 
-A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a VLC külön alkalmazásként nyílik meg. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
+A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a **▶ Popcorn** gomb közvetlenül a böngészőben indítja az eredeti videót. A **VLC** gomb ugyanazt a Popcornról érkező adatfolyamot nyitja meg a külső alkalmazásban. Ha a böngészőben 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A döntés a tiéd, a lassú betöltést tovább várhatod. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
 
 ## Folytatás
 

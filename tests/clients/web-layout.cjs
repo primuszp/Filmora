@@ -110,6 +110,18 @@ const edge = [
       await page.click('.tab[data-filter="2"]');
       await page.click('.card[data-id="910002"]');
       await page.waitForSelector('#episodes .episode');
+      if (width < 720) {
+        const direct = await page.$$eval('#episodes .browser-play', (buttons) =>
+          buttons.map(
+            (b) =>
+              b.textContent.includes('Popcorn') &&
+              b.offsetWidth >= b.scrollWidth &&
+              b.offsetHeight >= 44,
+          ),
+        );
+        assert.equal(direct.length, 6);
+        assert(direct.every(Boolean), 'All episodes should have a readable Popcorn button');
+      }
       assert.equal(await page.$$eval('#episodes .episode', (els) => els.length), 6);
       await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 400);
       assert(await fits());

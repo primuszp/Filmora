@@ -13,6 +13,7 @@
     loadingTracks = false,
     sidecarInfo = [],
     chromeTimer = null,
+    streamTimer = null,
     nativeOwn = false,
     nativePending = false;
   var pref = { audio: 'hu', sub: 'forced' };
@@ -38,7 +39,7 @@
       p = make(
         'p',
         '',
-        'A VLC-ben nézett részeket a Jelölés gombbal pipálhatod ki. A Böngésző gombbal a Safari lejátszója indul.',
+        'A Popcorn gomb közvetlenül a böngészőben indítja a videót. A VLC ugyanazt a fájlt kapja a Popcornról. AVI és MKV esetén érdemes a VLC-t választani.',
       );
     panel.appendChild(p);
     var app = make('a', '', 'VLC letöltése az App Store-ból');
@@ -380,6 +381,7 @@
     lastSaved = ms;
   }
   function stopPlayer() {
+    clearTimeout(streamTimer);
     if (activeVideo) {
       checkpoint();
       updateWatchUI();
@@ -528,15 +530,18 @@
       b.href = vlcUrl(v);
       b.appendChild(make('span', 'vlc-label', 'VLC'));
       b.onclick = () => prepareVlc(v);
-    } else
+    } else {
+      b.title = 'Közvetlen lejátszás a Popcornról';
       b.onclick = () => {
         previousPlay = b;
         play(v);
       };
+    }
     unit.appendChild(b);
     if (iosDevice) {
-      const browser = make('button', 'action browser-play', 'Böngésző');
-      browser.setAttribute('aria-label', label + ' – lejátszás a böngészőben');
+      const browser = make('button', 'action browser-play', '▶ Popcorn');
+      browser.title = 'Közvetlen lejátszás a böngészőben';
+      browser.setAttribute('aria-label', label + ' – Popcorn közvetlenül a böngészőben');
       browser.onclick = () => {
         previousPlay = browser;
         play(v);
@@ -869,7 +874,13 @@
     var token = playToken;
     $('player').hidden = false;
     $('playing').textContent = v.title;
-    $('playstatus').textContent = 'Betöltés…';
+    $('playstatus').textContent = 'Betöltés a Popcornról…';
+    if (iosDevice) {
+      streamTimer = setTimeout(() => {
+        if (token === playToken && activeVideo && playerVideo.readyState < 2)
+          streamHelp('A videó lassan töltődik. Várhatsz még, vagy megnyithatod a VLC-ben.');
+      }, 12000);
+    }
     var el = $('video'),
       uri = '/video/' + v.id;
     el.src = uri;
@@ -1059,29 +1070,42 @@
     } catch (e) {}
     $('copy-status').textContent = 'A cím ki van jelölve; másold a készülék másolás parancsával.';
   };
-  playerVideo.addEventListener('error', function () {
-    if (activeVideo && !$('player').hidden) {
-      $('playstatus').textContent = iosDevice
-        ? 'A Safari nem tudja lejátszani ezt a fájlt. Nyisd meg VLC-ben.'
-        : 'Ez a videóformátum nem támogatott ebben a böngészőben.';
-      $('playstatus').classList.add('warning');
-      optionsOpen(true);
-      if (iosDevice) {
-        leaveNative();
-        setCinema(false);
-        $('external-panel').hidden = false;
-        $('external-toggle').setAttribute('aria-expanded', 'true');
-      }
-      revealChrome();
+  function streamHelp(message) {
+    $('playstatus').textContent = message;
+    $('playstatus').classList.add('warning');
+    optionsOpen(true);
+    if (iosDevice) {
+      leaveNative();
+      setCinema(false);
+      $('external-panel').hidden = false;
+      $('external-toggle').setAttribute('aria-expanded', 'true');
+      $('vlc-open').scrollIntoView({ block: 'center' });
     }
+    revealChrome();
+  }
+  playerVideo.addEventListener('error', function () {
+    if (!activeVideo || $('player').hidden) return;
+    clearTimeout(streamTimer);
+    const error = playerVideo.error;
+    if (error && error.code === 2) {
+      streamHelp('Megszakadt a kapcsolat a Popcornnal. Ellenőrizd a helyi hálózatot.');
+      return;
+    }
+    streamHelp(
+      iosDevice
+        ? 'A böngésző nem tudja lejátszani ezt a fájlt. Nyisd meg VLC-ben.'
+        : 'Ez a videóformátum nem támogatott ebben a böngészőben.',
+    );
   });
   playerVideo.addEventListener('playing', function () {
+    clearTimeout(streamTimer);
     $('playstatus').classList.remove('warning');
     $('playstatus').textContent = '';
     renderTracks();
     revealChrome();
   });
   $('vlc-open').onclick = function () {
+    clearTimeout(streamTimer);
     var v = $('video');
     v.pause();
     leaveNative();

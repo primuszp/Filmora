@@ -109,9 +109,14 @@ const edge = [
         assert.equal(await page.$eval('#ios-vlc-url', (e) => e.value), base + '/video/3537');
         assert.equal(await page.$eval('#ios-vlc-copy', (e) => e.hidden), false);
         assert.equal(await page.$eval('.mark', (b) => b.getAttribute('aria-pressed')), 'false');
+        assert.match(await page.$eval('.browser-play', (b) => b.textContent), /Popcorn/);
+        assert.match(await page.$eval('.browser-play', (b) => b.getAttribute('aria-label')), /böngésző/);
         await page.click('.browser-play');
         await page.waitForSelector('#player:not([hidden])');
+        assert.equal(await page.$eval('#video', (v) => v.src), base + '/video/3537');
+        assert.equal(await page.$eval('#stream-url', (e) => e.value), base + '/video/3537');
         await page.evaluate(() => document.querySelector('#video').dispatchEvent(new Event('error')));
+        assert.match(await page.$eval('#playstatus', (e) => e.textContent), /VLC/);
         assert.equal(await page.$eval('#vlc-open', (e) => e.href), link);
         assert.equal(await page.$eval('#external-panel', (e) => e.hidden), false);
         console.log('IOS_UI_OK', count, 'direct link, copy fallback, browser error fallback');

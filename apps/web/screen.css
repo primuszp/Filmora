@@ -739,6 +739,9 @@ body.cinema-open {
   text-decoration: none;
 }
 .ios-episode .browser-play {
+  color: #ffca81;
+  background: #25354a;
+  white-space: nowrap;
   flex-shrink: 0;
   min-height: 44px;
   font-size: 13px;
@@ -1321,6 +1324,13 @@ a:focus-visible {
   }
   .ios-episode .episode {
     grid-column: 1/-1;
+  }
+  .ios-episode .episode .ep-meta {
+    display: inline;
+    max-width: 29%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
   }
   .episode-row .browser-play,
   .episode-row .mark {
