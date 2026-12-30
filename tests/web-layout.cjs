@@ -63,6 +63,11 @@ const edge = [
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
       assert(await fits());
       assert.equal(await page.title(), 'Filmora');
+      const heights = await page.evaluate(() =>
+        ['genres', 'search', 'settings-toggle'].map((id) => document.getElementById(id).offsetHeight),
+      );
+      console.log('Toolbar heights', width, heights);
+      assert.deepEqual(heights, [44, 44, 44]);
       await page.waitForFunction(
         () => document.querySelector('.card[data-id="3606"] img')?.naturalWidth >= 200,
       );
