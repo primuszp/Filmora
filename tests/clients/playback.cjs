@@ -12,7 +12,10 @@ const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
 const html = fs.readFileSync(path.resolve(__dirname, '../../dist/web/index.html'));
 // A seekable file includes duration and cues, unlike ffmpeg's stdout stream.
 const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'filmora-'));
-const filename = path.join(tmp, 'sample.webm');
+const mkv = process.argv.includes('--mkv');
+const format = mkv ? 'mkv' : 'webm';
+const mime = mkv ? 'video/x-matroska' : 'video/webm';
+const filename = path.join(tmp, 'sample.' + format);
 let clip;
 try {
   execFileSync('ffmpeg', [
@@ -22,12 +25,14 @@ try {
     'lavfi',
     '-i',
     'color=c=navy:s=160x90:r=10:d=18',
+    ...(mkv ? ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=18', '-c:a', 'aac',
+               '-metadata:s:a:0', 'language=hun', '-pix_fmt', 'yuv420p'] : []),
     '-c:v',
-    'libvpx',
+    mkv ? 'libx264' : 'libvpx',
     '-g',
     '10',
     '-f',
-    'webm',
+    mkv ? 'matroska' : 'webm',
     filename,
   ]);
   clip = fs.readFileSync(filename);
@@ -49,21 +54,21 @@ const server = http.createServer((req, res) => {
       return send(
         'application/json',
         Buffer.from(
-          JSON.stringify({ ...movie, videos: [{ id: 2, available: true, title: movie.title }] }),
+          JSON.stringify({ ...movie, videos: [{ id: 2, format, available: true, title: movie.title }] }),
         ),
       );
     case '/api/subtitles/2':
       return send('application/json', '{"subtitles":[]}');
     case '/video/2': {
       const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
-      if (!range) return send('video/webm', clip);
+      if (!range) return send(mime, clip);
       const start = Number(range[1]),
         end = Math.min(Number(range[2] || clip.length - 1), clip.length - 1);
       if (start > end) {
         res.writeHead(416);
         return res.end();
       }
-      return send('video/webm', clip.subarray(start, end + 1), 206, {
+      return send(mime, clip.subarray(start, end + 1), 206, {
         'Content-Range': 'bytes ' + start + '-' + end + '/' + clip.length,
         'Accept-Ranges': 'bytes',
       });
@@ -89,6 +94,10 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => document.querySelector('#video').currentTime > 0);
     };
     await open();
+    if (mkv) {
+      assert(await page.$eval('#video', v => v.currentSrc.startsWith('blob:') && v.videoWidth === 160));
+      assert.match(await page.$eval('#audio-track', el => el.textContent), /Magyar/);
+    }
     await page.$eval('#video', (v) => {
       v.pause();
       v.currentTime = 8;
@@ -126,7 +135,7 @@ const server = http.createServer((req, res) => {
     });
     await page.waitForSelector('.mark[aria-pressed=true]');
     assert.doesNotMatch(await page.$eval('.episode', (b) => b.textContent), /Folytatás/);
-    console.log('PASS real HTML video, reload, resume at', t, 'seconds, completion');
+    console.log('PASS', format, 'real HTML video, reload, resume at', t, 'seconds, completion');
   } finally {
     await browser.close();
   }

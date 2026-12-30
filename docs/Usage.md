@@ -26,6 +26,14 @@ Az adatlap jobb felső sarkában a szív a teljes címet jelöli. A rész mellet
 
 A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a **▶ Böngésző** gomb közvetlenül a böngészőben indítja az eredeti videót. A **VLC** gomb ugyanazt a Popcornról érkező adatfolyamot nyitja meg a külső alkalmazásban. Ha a böngészőben 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A döntés a tiéd, a lassú betöltést tovább várhatod. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
 
+### MKV-lejátszás a weboldalon
+
+Az A-210-en a weboldalt és a kiszolgálót együtt frissítsd legalább a 0.8.0 verzióra. Nyisd meg az oldalt a helyi hálózaton. iPhone-on a film vagy epizód melletti **Böngésző** gombot válaszd. Ha a Safari engedélyt vár a hangos lejátszáshoz, érintsd meg a ▶ gombot. A fejlesztői gép kikapcsolva maradhat. HDMI-kábelre és internetre sincs szükség.
+
+A böngésző az MKV szükséges részeit olvassa a Popcornról. Az eredeti fájl érintetlen marad. A lejátszóban választhatsz az elérhető hangsávok és feliratok közül. Az alapbeállítás a magyar hang és az azonosítható kényszerített magyar felirat. A folytatási pont ebben a böngészőben marad.
+
+A csomag helyben tartalmazza a [Shaka Player](https://github.com/shaka-project/shaka-player) 5.4.0 kísérleti MKV-modulját és az Apache 2.0 licencet. iPhone-on legalább Safari 17.1 és Managed Media Source szükséges. A fájlhoz keresési index, a hanghoz és képhez megfelelő böngészőtámogatás kell. A telefonos MKV-módban az AirPlay korlátozott lehet. Ha nincs kép vagy hang, nyisd meg a filmet a külön **VLC** gombbal.
+
 ### Popcorn HDMI
 
 Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.
@@ -40,7 +48,7 @@ A lejátszósáv **Elölről** gombja a kiválasztott epizódot vagy filmet null
 
 - Tévén az OK megjeleníti a rejtett vezérlőket. A középső lejátszógombról két Balra után az Elölről, két Jobbra után a sebesség érhető el. Az OK 1×, 2× és támogatott fájlnál 4× között vált. Gyorskereséskor kimaradhat a hang. A 30 másodperces ugrás visszaállítja a normál sebességet.
 - Böngészőben és Windowson az idősáv mellett tíz másodperces ugrás, szünet és 0,75×–2× közötti sebességválasztó van. A videón állva Home-mal is újrakezdhetsz.
-- iPhone-on ha a böngésző nem jelez támogatást, a Filmora már betöltés előtt VLC-t ajánl az AVI- és MKV-fájlokhoz. A **Próba mégis** az eredeti fájlt próbálja lejátszani. A formátumot a kiszolgáló nem változtatja meg.
+- iPhone-on a Filmora az AVI-fájlokhoz és a Media Source támogatás nélküli MKV-lejátszáshoz előre felajánlja a VLC-t. A **Próba mégis** az eredeti fájlt próbálja lejátszani. A formátumot a kiszolgáló nem változtatja meg.
 
 ## Folytatás
 

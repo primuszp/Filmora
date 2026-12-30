@@ -41,6 +41,7 @@ def request(path, status=200, method='GET', **headers):
     r = c.getresponse()
     content = r.read()
     if path == '/':
+        assert "media-src 'self' blob: data:;" in r.getheader('Content-Security-Policy')
         assert "connect-src 'self' http://127.0.0.1:8008/playback;" in r.getheader('Content-Security-Policy')
     c.close()
     assert r.status==status,(path,r.status,content[:120])

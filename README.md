@@ -87,6 +87,14 @@ Bookmark the server URL. **Böngésző** plays the original HTTP stream in the b
 
 On iPhone or iPad, **VLC** passes the same network URL to the installed VLC app. Try it if the browser reports an unsupported format or offers VLC after 12 seconds without a playable frame. External playback has its own controls and does not report completion or position to Filmora. Mark the episode manually when finished.
 
+### MKV playback on the web
+
+Upgrade both the A-210 service and web page to 0.8.0 or later. Open Filmora on your LAN. On iPhone, tap **Böngésző** beside the film or episode. If Safari requires another gesture to start playback with sound, tap ▶. The development PC can stay off. No internet or HDMI connection is required.
+
+The browser reads the necessary parts of the MKV from the Popcorn. The original remains intact. Choose from supported audio and subtitle tracks. The default is Hungarian audio and identifiable forced Hungarian subtitles. Resume positions stay in this browser.
+
+The web bundle includes the experimental MKV module from [Shaka Player](https://github.com/shaka-project/shaka-player) 5.4.0 and its Apache 2.0 license. On iPhone this requires Safari 17.1 or later with Managed Media Source. Files need a Cues index and browser support for the encoded audio and video. AirPlay may be unavailable in this mode. If picture or sound is missing, use the separate **VLC** button.
+
 ### Popcorn HDMI
 
 Connect the A-210 to a TV by HDMI and select that input. Open Filmora on your phone using the Popcorn's local IPv4 address. Tap **Popcorn HDMI** beside a film or episode. The factory player reads from disk and sends picture and sound to its own output. The phone acts as a remote. This mode cannot cast to a wireless TV or send decoded video to the phone.
@@ -212,7 +220,7 @@ The last command uses a simulated catalogue. It requires no player or signing id
 | Check | Scope |
 | --- | --- |
 | `npm.cmd run test:desktop` | .NET 10 SDK, search, seasons, persistence and profile isolation |
-| `npm.cmd run test:playback` | Edge and FFmpeg with libvpx, generated video, resume and completion |
+| `npm.cmd run test:playback` | Edge and FFmpeg with libvpx, libx264 and AAC. Generated WebM and MKV clips, resume and completion |
 | `python3 tests/server/portable.py` | Linux as a regular user with a C compiler and SQLite development headers, HTTP, paths, ranges and subtitles |
 | `npm.cmd run test:portable` | A freshly built A-210 ZIP, setup and two synthetic libraries |
 | `npm.cmd test` · `npm.cmd run test:live` | Development library with specific IDs, or the deployed site's responsive layout. These require a live environment. |

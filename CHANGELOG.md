@@ -1,5 +1,11 @@
 # Változásnapló
 
+## 0.8.0 · 2026. december 31.
+
+- A webes Filmora helyben, a böngészőben csomagolja át a támogatott MKV-videókat a Shaka Player 5.4.0 kísérleti moduljával.
+- A beágyazott sávok kiválasztása, a folytatás és a megnézettség a webes kezelőfelületen érhető el.
+- A weboldal és az A-210 kiszolgáló együtt frissítendő. A gyári HDMI-lejátszás, a Tizen és a Windows kliens változatlan.
+
 ## 0.7.0 · 2026. december 30.
 
 - A webes **Popcorn HDMI** gomb a gyári A-210 lejátszót vezérli. A távirányító újra megnyitható a futó filmnél.

@@ -35,6 +35,11 @@ const edge = [
         if (r.resourceType() !== 'image' && r.resourceType() !== 'media')
           console.log('REQ_FAIL', r.url(), r.failure());
       });
+      // Preserve direct playback and the VLC fallback on browsers without MSE.
+      await page.evaluateOnNewDocument(() => {
+        window.ManagedMediaSource = undefined;
+        window.MediaSource = undefined;
+      });
       if (ios) {
         await page.evaluateOnNewDocument(() => {
           const canPlayType = HTMLMediaElement.prototype.canPlayType;

@@ -87,6 +87,14 @@ Mentsd könyvjelzőként a kiszolgáló címét. A **Böngésző** gomb a böng�
 
 iPhone-on és iPaden a **VLC** ugyanazt a hálózati címet adja át a telepített VLC alkalmazásnak. Nem támogatott formátumnál vagy ha 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A külső lejátszó saját vezérlőket használ, és nem küldi vissza a pozíciót vagy a lejátszás végét. Visszatéréskor kézzel jelöld megnézettnek az epizódot.
 
+### MKV-lejátszás a weboldalon
+
+Az A-210-en a weboldalt és a kiszolgálót együtt frissítsd legalább a 0.8.0 verzióra. Nyisd meg az oldalt a helyi hálózaton. iPhone-on a film vagy epizód melletti **Böngésző** gombot válaszd. Ha a Safari engedélyt vár a hangos lejátszáshoz, érintsd meg a ▶ gombot. A fejlesztői gép kikapcsolva maradhat. HDMI-kábelre és internetre sincs szükség.
+
+A böngésző az MKV szükséges részeit olvassa a Popcornról. Az eredeti fájl érintetlen marad. A lejátszóban választhatsz az elérhető hangsávok és feliratok közül. Az alapbeállítás a magyar hang és az azonosítható kényszerített magyar felirat. A folytatási pont ebben a böngészőben marad.
+
+A csomag helyben tartalmazza a [Shaka Player](https://github.com/shaka-project/shaka-player) 5.4.0 kísérleti MKV-modulját és az Apache 2.0 licencet. iPhone-on legalább Safari 17.1 és Managed Media Source szükséges. A fájlhoz keresési index, a hanghoz és képhez megfelelő böngészőtámogatás kell. A telefonos MKV-módban az AirPlay korlátozott lehet. Ha nincs kép vagy hang, nyisd meg a filmet a külön **VLC** gombbal.
+
 ### Popcorn HDMI
 
 Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.
@@ -212,7 +220,7 @@ Az utolsó parancs mintakatalógust használ, lejátszó és aláíróprofil né
 | Ellenőrzés | Mit vizsgál? |
 | --- | --- |
 | `npm.cmd run test:desktop` | .NET 10 SDK-val a keresést, évadokat, mentést és a profilok elkülönítését |
-| `npm.cmd run test:playback` | Edge és libvpx-et támogató FFmpeg segítségével egy helyben előállított videó folytatását és befejezését |
+| `npm.cmd run test:playback` | Edge és FFmpeg libvpx-, libx264- és AAC-támogatással. Helyben előállított WebM- és MKV-videók folytatása és befejezése |
 | `python3 tests/server/portable.py` | Linuxon normál felhasználóként, C-fordítóval és SQLite fejlesztői csomaggal a HTTP-kéréseket, útvonalakat, bájttartományokat és feliratokat |
 | `npm.cmd run test:portable` | A friss A-210 ZIP-et, a beállítást és két mesterséges gyűjteményt |
 | `npm.cmd test` · `npm.cmd run test:live` | Konkrét azonosítókat tartalmazó fejlesztői filmtárat, illetve a telepített oldal elrendezését különböző szélességeken. Élő környezet kell hozzájuk. |

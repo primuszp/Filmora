@@ -30,6 +30,14 @@ A nyilak a hozzáférés irányát jelölik. A lejátszás alapesetben a kliense
 4. A lejátszónak videóazonosító kell. Egy címhez több videó tartozhat. A kliens a Filmora kiszolgálójának csak azonosítót ad át. A kiszolgáló az NMJ útvonalát ellenőrzött könyvtárakon keresztül, `openat` és `O_NOFOLLOW` használatával oldja fel.
 5. A lejátszó bájttartományokat kérhet. A pozíciót a kliens időben menti. Folytatáskor a lejátszó fordítja le a kívánt időpontot a fájl megfelelő részére.
 
+## Webes MKV-lejátszás
+
+A [webes modul](../apps/web/mkv.js) az MKV-fájlokat a böngésző Media Source vagy Managed Media Source felületén játssza le. A [csomagoló](../tools/build_web.py) a zárolt npm-függőségből beépíti a Shaka Player kísérleti kiadását és licencét a HTML-be. A készüléknek nincs szüksége npm-re vagy távoli szkriptletöltésre.
+
+A lejátszó a meglévő `/video/{videoId}` végponton olvassa az MKV bájttartományait. A böngészőben különválasztja a sávokat és újracsomagolja az adatokat, a dekódolás a kliens feladata. A kiszolgáló a médiaforrások között a helyi `blob:` adatfolyamot és a feliratsávok `data:` kezdetű üres WebVTT-forrását is engedélyezi. A hálózati végpontok változatlanok.
+
+A modul a mentett pozíciót másodpercben adja át a lejátszónak betöltéskor. A külső feliratokat az azonosítóhoz tartozó WebVTT-folyamból illeszti be. Bezáráskor a modul felszabadítja a lejátszót, és csak ezután használja újra a videóelemet. A böngésző natív MP4-lejátszása, a VLC, a gyári HDMI-vezérlés és a két telepített kliens ettől független.
+
 ## Gyári lejátszás
 
 A [távirányító](../apps/web/popcorn.js) a kiválasztott videó elérési útját a Filmora kiszolgálójától kéri. A böngésző az A-210 saját TheDavidBox felületén, a `/playback` útvonalon vezérli a lejátszást. A kiszolgáló a tartalombiztonsági szabályban csak a beállított IPv4-cím 8008-as portjának ezen útvonalát engedélyezi a saját eredetén kívül.
