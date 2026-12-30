@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Filmora.ico</ApplicationIcon>
+    <Version>0.4.0</Version>
+    <Product>Filmora</Product>
+    <Description>Filmora • Popcorn Hour médiatár</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="../../assets/icon.png" Link="logo.png" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
+  </ItemGroup>
+</Project>

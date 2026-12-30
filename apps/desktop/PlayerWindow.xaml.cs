@@ -1,0 +1,200 @@
+using LibVLCSharp.Shared;
+using LibVLCSharp.Shared.Structures;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+namespace Filmora;
+
+public partial class PlayerWindow : Window
+{
+    readonly Library lib;
+    readonly Video item;
+    readonly long resume;
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(350) };
+    LibVLC? engine;
+    MediaPlayer? player;
+    bool closed, changing, seeking, resumed, manualAudio, manualSub, failed;
+    int aCount = -1, sCount = -1;
+    DateTime wake = DateTime.UtcNow;
+    Point mouse;
+    public long Position { get; private set; }
+    public bool Finished { get; private set; }
+    public string? TestFile { get; init; }
+    public PlayerWindow(Library library, Video video, string title, long position)
+    {
+        lib = library; item = video; resume = position;
+        InitializeComponent();
+        Title = Caption.Text = title + (video.Episode > 0 ? $"    •    {video.Season}. évad   {video.Episode}. rész" : "");
+    }
+    async void Start(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Feedback.Text = "Betöltés…";
+            string vlc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VideoLAN", "VLC");
+            if (!File.Exists(Path.Combine(vlc, "libvlc.dll"))) throw new FileNotFoundException("A lejátszáshoz a 64 bites VLC 3 szükséges a Program Files mappában.");
+            Core.Initialize(vlc);
+            engine = new LibVLC("--no-video-title-show", "--no-osd", "--no-metadata-network-access");
+            player = new MediaPlayer(engine);
+            player.EnableKeyInput = false;
+            player.EnableMouseInput = false;
+            Surface.MediaPlayer = player;
+            player.EndReached += (_, _) => Dispatcher.InvokeAsync(() => { if (!closed) { Finished = true; Close(); } });
+            player.EncounteredError += (_, _) => Dispatcher.InvokeAsync(() => Error("A videó nem indítható. Ellenőrizd a kapcsolatot és a fájlt."));
+            using var media = new Media(engine, TestFile != null ? new Uri(TestFile) : lib.Url("video/" + item.Id));
+            media.AddOption(":audio-language=hun,hu,mag");
+            media.AddOption(":network-caching=1800");
+            if (TestFile == null)
+            {
+                using var limit = new CancellationTokenSource(3500);
+                try
+                {
+                    var subs = await lib.Fetch<SubtitleList>("api/subtitles/" + item.Id, limit.Token);
+                    if (closed) return;
+                    foreach (var sub in subs.Subtitles.Where(s => s.Id >= 0).Take(32))
+                        media.AddSlave(MediaSlaveType.Subtitle, 2, lib.Url($"subtitle/{item.Id}/{sub.Id}"));
+                }
+                catch (Exception) { /* A missing subtitle listing should not prevent playback. */ }
+            }
+            if (closed) return;
+            if (!player.Play(media)) throw new InvalidOperationException("Nem sikerült elindítani a lejátszást.");
+            player.Volume = (int)Volume.Value;
+            timer.Tick += Tick;
+            timer.Start();
+        }
+        catch (Exception ex) { if (!closed) Error(ex.Message); }
+    }
+    void Error(string message)
+    {
+        if (closed) return;
+        failed = true;
+        Feedback.Text = message;
+        ShowBar();
+    }
+    static bool Hungarian(string name) => new[] { "magyar", "hungarian", "[hu]", "hun]", "(hu)", "(hun)", ".hu." }
+        .Any(s => name.Contains(s, StringComparison.OrdinalIgnoreCase));
+    static bool Forced(string name) => name.Contains("forc", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("kényszer", StringComparison.OrdinalIgnoreCase);
+    void Tracks()
+    {
+        if (player == null) return;
+        changing = true;
+        try
+        {
+            if (player.AudioTrackCount != aCount)
+            {
+                var tracks = player.AudioTrackDescription.Where(t => t.Id >= 0).ToArray();
+                aCount = player.AudioTrackCount;
+                Audio.Items.Clear();
+                foreach (var t in tracks) Audio.Items.Add(new ComboBoxItem { Content = t.Name, Tag = t.Id });
+                var selected = Array.FindIndex(tracks, t => Hungarian(t.Name));
+                if (!manualAudio && selected >= 0) player.SetAudioTrack(tracks[selected].Id);
+                Audio.SelectedIndex = Array.FindIndex(tracks, t => t.Id == player.AudioTrack);
+            }
+            if (player.SpuCount != sCount)
+            {
+                var tracks = player.SpuDescription.Where(t => t.Id >= 0).ToArray();
+                sCount = player.SpuCount;
+                Subs.Items.Clear();
+                Subs.Items.Add(new ComboBoxItem { Content = "Kikapcsolva", Tag = -1 });
+                foreach (var t in tracks) Subs.Items.Add(new ComboBoxItem { Content = t.Name, Tag = t.Id });
+                var index = Array.FindIndex(tracks, t => Hungarian(t.Name) && Forced(t.Name));
+                int choice = manualSub ? player.Spu : index < 0 ? -1 : tracks[index].Id;
+                if (!manualSub) player.SetSpu(choice);
+                Subs.SelectedIndex = Array.FindIndex(tracks, t => t.Id == choice) + 1;
+            }
+        }
+        finally { changing = false; }
+    }
+    static string Clock(long ms) => TimeSpan.FromMilliseconds(Math.Max(0, ms)).ToString(@"h\:mm\:ss");
+    void Tick(object? sender, EventArgs e)
+    {
+        if (player == null || closed || failed) return;
+        if (!player.IsPlaying && player.State != VLCState.Paused) return;
+        Feedback.Text = "";
+        Pause.Content = player.IsPlaying ? "Szünet" : "Indítás";
+        Tracks();
+        var length = player.Length;
+        if (!resumed && length > 0 && player.IsSeekable)
+        {
+            resumed = true;
+            if (resume > 0 && resume < length - 3000) player.Time = resume;
+        }
+        Position = Math.Max(0, player.Time);
+        if (!seeking) { Seek.Maximum = Math.Max(1, length); Seek.Value = Position; }
+        TimeText.Text = Clock(Position) + "  /  " + Clock(length);
+        // VLC uses a child HWND, so mouse movement over the picture bypasses WPF.
+        var now = Mouse.GetPosition(this);
+        if (now != mouse) { mouse = now; ShowBar(); }
+        if (!player.IsPlaying) ShowBar();
+        else if (WindowState == WindowState.Maximized && !seeking && !Audio.IsDropDownOpen && !Subs.IsDropDownOpen &&
+            !Controls.IsMouseOver && !TopBar.IsMouseOver && (DateTime.UtcNow - wake).TotalSeconds > 3)
+            TopBar.Visibility = Controls.Visibility = Visibility.Collapsed;
+    }
+    void AudioChanged(object s, SelectionChangedEventArgs e)
+    {
+        if (changing || player == null || Audio.SelectedItem is not ComboBoxItem option) return;
+        manualAudio = true;
+        if (!player.SetAudioTrack((int)option.Tag)) aCount = -1;
+    }
+    void SubChanged(object s, SelectionChangedEventArgs e)
+    {
+        if (changing || player == null || Subs.SelectedItem is not ComboBoxItem option) return;
+        manualSub = true;
+        if (!player.SetSpu((int)option.Tag)) sCount = -1;
+    }
+    void ShowBar() { wake = DateTime.UtcNow; TopBar.Visibility = Controls.Visibility = Visibility.Visible; }
+    void Wake(object sender, MouseEventArgs e) => ShowBar();
+    void PausePlay(object sender, RoutedEventArgs e) { player?.Pause(); ShowBar(); }
+    void Leave(object s, RoutedEventArgs e) => Close();
+    void Jump(long delta)
+    {
+        if (player is { IsSeekable: true, Length: > 0 }) player.Time = Math.Clamp(player.Time + delta, 0, player.Length - 1);
+        ShowBar();
+    }
+    void Rewind(object s, RoutedEventArgs e) => Jump(-10000);
+    void Forward(object s, RoutedEventArgs e) => Jump(10000);
+    void SeekStart(object s, MouseButtonEventArgs e) => seeking = true;
+    void SeekEnd(object s, MouseButtonEventArgs e) { seeking = false; if (player?.IsSeekable == true) player.Time = (long)Seek.Value; }
+    void VolumeChanged(object s, RoutedPropertyChangedEventArgs<double> e) { if (player != null) player.Volume = (int)e.NewValue; }
+    void ToggleMute(object s, RoutedEventArgs e)
+    {
+        if (player == null) return;
+        player.Mute = !player.Mute; Mute.Content = player.Mute ? "\uE74F" : "\uE767";
+    }
+    void Fullscreen(object s, RoutedEventArgs e)
+    {
+        var full = WindowState != WindowState.Maximized;
+        WindowState = WindowState.Normal;
+        WindowStyle = full ? WindowStyle.None : WindowStyle.SingleBorderWindow;
+        ResizeMode = full ? ResizeMode.NoResize : ResizeMode.CanResize;
+        if (full) WindowState = WindowState.Maximized;
+        ShowBar();
+    }
+    void KeyPressed(object s, KeyEventArgs e)
+    {
+        if (Audio.IsDropDownOpen || Subs.IsDropDownOpen) return;
+        ShowBar();
+        switch (e.Key)
+        {
+            case Key.Escape: Close(); break;
+            case Key.Space: PausePlay(s, e); break;
+            case Key.F: case Key.F11: Fullscreen(s, e); break;
+            case Key.Left: Jump(-10000); break;
+            case Key.Right: Jump(10000); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+    void ExitPlayer(object sender, EventArgs e)
+    {
+        closed = true; timer.Stop();
+        if (player == null) { engine?.Dispose(); return; }
+        if (!Finished && player.Time > 0) Position = player.Time;
+        Surface.MediaPlayer = null;
+        player.Stop(); player.Dispose(); engine?.Dispose();
+    }
+}

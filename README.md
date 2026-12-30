@@ -2,6 +2,16 @@
 
 Saját, helyi hálózaton használható film- és sorozatkatalógus a Popcorn Hour A-210-hez. A Samsung tévé és a böngésző közvetlenül a lejátszóhoz kapcsolódik. A fejlesztői gép kikapcsolható.
 
+## Windows asztali alkalmazás
+
+Az [asztali Filmora](docs/Desktop.md) natív WPF-felületet használ. A korábbi Primusz.Jukebox borítófalát, filmadatlapját és a MyMediaBox kezdeményezések keresését és műfaji szűrését a közös, csak olvasó szerverre építettük át. A régi SQLite-írást és az online adatgyűjtőket nem használja. A .NET 10 SDK vagy újabb és a Windows Desktop célcsomag szükséges. A lejátszás a telepített VLC 3 x64 motorjára támaszkodik.
+
+```powershell
+powershell.exe -NoProfile -File tools/build_desktop.ps1
+```
+
+A `dist/Filmora-Desktop-win-x64.zip` a kiszolgálócímet első indításkor kéri. A `-Local` kapcsoló a fejlesztő gépéről külön bemásolja a helyi címet és a saját borítópótlásokat a `dist/desktop` mappába. Ezeket a fájlokat a ZIP nem tartalmazza. A `-Check` kapcsoló az élő tesztkatalógust és az FFmpeg-gel létrehozott néma, kéthangsávos próbaklipet is ellenőrzi. Az ellenőrzés külön tesztprofilt használ.
+
 ## Hordozható kiadás
 
 A [telepítési útmutató](docs/A210.md) a saját NMJ-vel használható A-210 kiadásról szól. A ZIP-hez használd az alábbi két parancsot a beállított fejlesztői gépen.
@@ -33,6 +43,7 @@ A böngésző a lejátszás végén automatikusan bejelöli a videót. Az évado
 
 | Mappa | Tartalom |
 | --- | --- |
+| `apps/desktop` | Windows x64, WPF, beépített VLC-lejátszó, saját helyi előzmények |
 | `apps/tizen` | Samsung Tizen 6.5 kliens, AVPlay, távirányító, helyi előzmények |
 | `apps/web` | Reszponzív HTML, CSS és JavaScript |
 | `apps/shared` | Közös keresés, műfajok, képek és gyűjteményenként elkülönített helyi állapot |

@@ -1,0 +1,37 @@
+<Window x:Class="Filmora.PlayerWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+ Background="Black" Foreground="White" Width="1150" Height="775" MinWidth="860" MinHeight="480"
+ WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
+ Loaded="Start" Closed="ExitPlayer" PreviewKeyDown="KeyPressed" PreviewMouseMove="Wake" FontSize="14">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Name="TopBar" Background="#0A111C" Height="56">
+   <Button DockPanel.Dock="Left" Content="←   Vissza" Click="Leave" Margin="14,8"/>
+   <TextBlock Name="Caption" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+  <vlc:VideoView Grid.Row="1" Name="Surface" Focusable="False"/>
+  <StackPanel Grid.Row="2" Name="Controls" Background="#0F1A2A">
+   <DockPanel Margin="16,8,16,0">
+    <TextBlock Name="Feedback" DockPanel.Dock="Left" Foreground="#FFBC61" VerticalAlignment="Center" Margin="0,0,12,0"/>
+    <TextBlock Name="TimeText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"/>
+    <Slider Name="Seek" Maximum="1" IsMoveToPointEnabled="True" PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd"/>
+   </DockPanel>
+   <Grid Margin="14,6,14,14">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal">
+     <Button Content="−10" Click="Rewind" ToolTip="10 másodperccel vissza"/>
+     <Button Name="Pause" Click="PausePlay" Width="86" Style="{StaticResource Primary}" Margin="6,0" Content="Szünet"/>
+     <Button Content="+10" Click="Forward" ToolTip="10 másodperccel előre"/>
+    </StackPanel>
+    <DockPanel Grid.Column="1" Margin="14,0,0,0"><TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Hang"/><ComboBox Name="Audio" SelectionChanged="AudioChanged" AutomationProperties.Name="Hangsáv"/></DockPanel>
+    <DockPanel Grid.Column="2" Margin="14,0,0,0"><TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Felirat"/><ComboBox Name="Subs" SelectionChanged="SubChanged" AutomationProperties.Name="Felirat"/></DockPanel>
+    <StackPanel Orientation="Horizontal" Grid.Column="3" Margin="8,0,0,0">
+     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" ToolTip="Némítás"/>
+     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="88" VerticalAlignment="Center" ValueChanged="VolumeChanged"/>
+     <Button Style="{StaticResource Glyph}" Content="&#xE740;" Click="Fullscreen" Margin="6,0,0,0" ToolTip="Teljes képernyő   F"/>
+    </StackPanel>
+   </Grid>
+  </StackPanel>
+ </Grid>
+</Window>

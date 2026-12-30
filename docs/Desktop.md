@@ -1,0 +1,26 @@
+# Filmora · Windows
+
+A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi. Az NMJ-t csak olvassa.
+
+## Indítás
+
+1. Windows x64 gépen telepítsd a .NET 10 Desktop Runtime x64-et és a VLC 3 x64 asztali kiadását az alapértelmezett Program Files mappába. A filmek lejátszását a VLC motorja végzi a Filmora saját lejátszóablakában.
+2. Csomagold ki a teljes ZIP-et egy könyvtárba. A DLL-ek maradjanak a Filmora.exe mellett.
+3. Indítsd el a Filmora.exe fájlt. Add meg a Filmora-kiszolgáló helyi IPv4-címét. A szokásos port 8095, például `192.168.1.40:8095`. A fogaskerékkel később módosíthatod a címet. A gép a saját otthoni hálózatodon érje el a kiszolgálót.
+
+## Használat
+
+A **Ctrl+F** a keresőbe lép. Ékezet nélkül is kereshetsz cím, műfaj vagy év alapján. A szívvel jelölt filmeket és sorozatokat a Kedvencek lapon találod. Az **F5** újraolvassa a katalógust. Az **Esc** visszalép az adatlapról, vagy törli az aktuális keresést.
+
+A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelölés gomb átváltja a megnézettséget. A teljesen lejátszott videók automatikusan pipát kapnak. Az öt másodpercnél hosszabb lejátszást a program bezáráskor megjegyzi. A lejátszó a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, amennyiben a sávok jelölése alapján felismerhetők. A Hang és a Felirat menüvel módosíthatod a választást.
+
+| Billentyű | Lejátszás alatt |
+|---|---|
+| Szóköz | Szünet vagy folytatás |
+| Balra, jobbra | 10 másodperces ugrás |
+| F vagy F11 | Teljes képernyő vagy ablak |
+| Esc | Vissza az adatlapra vagy a katalógusba |
+
+## Összetevők
+
+A program a LibVLCSharp és a LibVLCSharp.WPF 3.10.2 különálló könyvtárakat használja. Licencük LGPL-2.1-or-later. [Forráskód](https://code.videolan.org/videolan/LibVLCSharp/-/tree/3082c09ca955131c705fc4767fde03e9c4a14999) és [licenc](https://licenses.nuget.org/LGPL-2.1-or-later). A VLC külön telepítendő.
