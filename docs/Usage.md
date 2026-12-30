@@ -1,6 +1,6 @@
 # A Filmora használata
 
-[Áttekintés](../README.md) · [Windows és billentyűparancsok](Desktop.md) · [Telepítés](A210.md)
+[Áttekintés](../README.hu.md) · [Windows és billentyűparancsok](Desktop.md) · [Telepítés](A210.md)
 
 ## A tévén
 

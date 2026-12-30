@@ -2,47 +2,230 @@
 
 # Filmora
 
-**Otthoni filmtár Windowsra, Samsung tévére és böngészőbe.** A Filmora a Popcorn Hour A-210 meglévő NMJ-adatbázisából olvassa a filmeket és a sorozatokat. A borítófalról nyithatod meg az adatlapot, választhatsz évadot, és ott folytathatod a filmet, ahol az adott eszközön abbahagytad.
+**English** · [Magyar](README.hu.md)
 
-A kiszolgáló a Popcornon fut. Ha a tévén vagy telefonon nézel filmet, a számítógépet kikapcsolhatod. A filmek és az előzmények a saját hálózatodon maradnak.
+A home movie and TV library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. The interface is currently in Hungarian.
 
-[Popcorn telepítése](docs/A210.md) · [Windows](docs/Desktop.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Fejlesztés](CONTRIBUTING.md) · [Változások](CHANGELOG.md)
+The A-210 serves the catalogue and streams the original files over your LAN. The phone, TV or PC decodes the video. You can turn off the development PC and leave the Popcorn disconnected from HDMI.
 
-## Első indítás
+[Start here](#start) · [Install the server](#install) · [Playback](#play) · [Architecture](#architecture) · [HTTP API](#api) · [Build and test](#build) · [Public source](#public) · [Troubleshooting](#help)
 
-Ha a Filmora szervere már fut, válassz egy klienst. Az alábbi példában a Popcorn címe `192.168.1.40`. Helyettesítsd a saját készüléked címével.
+<a id="start"></a>
+## Which package do I need?
 
-| Eszköz | Indítás | Lejátszás |
-| --- | --- | --- |
-| Böngésző, telefon | Nyisd meg a `http://192.168.1.40:8095/` címet, majd mentsd könyvjelzőként. | A böngésző videólejátszója. iPhone-on a külső VLC is választható. |
-| Samsung TV | A saját tévédhez aláírt Tizen-alkalmazást telepítsd az [útmutató](docs/A210.md) szerint. | Samsung AVPlay, távirányítós vezérlés |
-| Windows x64 | Csomagold ki a `Filmora-Desktop-win-x64.zip` fájlt. Indítsd el a `Filmora.exe` programot, majd add meg a kiszolgáló címét. | WPF és a telepített VLC 3 x64 motorja. A .NET 10 Desktop Runtime szükséges. |
-
-Új A-210 esetén a [telepítési útmutató](docs/A210.md) végigvezet a `Filmora-A210.zip` beállításán. Ehhez működő NMJ, a készülékhez illő rendszer és helyi rendszergazdai hozzáférés kell. A forrásból készíthető csomagokat a [fejlesztői útmutató](CONTRIBUTING.md) ismerteti.
-
-## Mit tud mindhárom kliens?
-
-- Az ékezet nélkül is használható kereső címre, műfajra és évre keres. A találatokat tovább szűrheted típus vagy műfaj alapján.
-- A **Kedvencek** közé filmeket és teljes sorozatokat vehetsz fel. A sorrend lehet cím szerinti, legújabb elöl vagy legjobb értékelés elöl.
-- Az évadok külön füleken jelennek meg. Minden epizódhoz külön megnézettség és folytatási pont tartozik. A pipát kézzel is módosíthatod.
-- A lejátszó a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, ha ezek felismerhetők. A választható sávok a fájltól és a lejátszótól függenek.
-
-**Egy közös katalógus, külön előzmények.** A kedvencek, a rendezés, az évad, a jelölések és a folytatási pontok az adott eszközön maradnak. A szerver csak olvassa az NMJ-t. A külső VLC lejátszási helyét a weboldal nem látja.
-
-## A projekt felépítése
-
-| Hely | Feladat |
+| Starting point | Next step |
 | --- | --- |
-| [apps/desktop](apps/desktop) és [Filmora.slnx](Filmora.slnx) | Windows-kliens és a .NET-projektek közös megoldása |
-| [apps/tizen](apps/tizen) · [apps/web](apps/web) | Távirányítós tévés és reszponzív webes felület |
-| [apps/shared](apps/shared) · [assets](assets) | Közös JavaScript-kód, ikon és helyettesítő képek |
-| [services/popcorn](services/popcorn) | C nyelvű HTTP-szerver, SQLite-nézetek, indítás |
-| [tools](tools) | Fordítás, helyi konfigurálás, csomagolás és telepítés |
-| [tests/clients](tests/clients) · [tests/desktop](tests/desktop) · [tests/server](tests/server) | Felület, lejátszás, adatkezelés és telepítés tesztjei |
-| [docs](docs) | Használati és telepítési útmutatók, rendszerterv és döntések |
+| The A-210 already runs Filmora | Open `http://192.168.1.40:8095/` in a browser on the same network. Replace the sample address throughout this guide with your player's IPv4 address. |
+| An A-210 with a working NMJ library | Use a built `Filmora-A210.zip`. It includes the server, web page, setup utility and unsigned TV template. Follow [installation](#install). |
+| Samsung TV | Use the configured `Filmora/tizen` project and sign it locally for your TV. |
+| Windows x64 | Extract all of `Filmora-Desktop-win-x64.zip` and run `Filmora.exe`. See [playback](#play) for prerequisites. |
+| A Git checkout or source ZIP | Start with [building from source](#build). The source contains neither the MIPS executable nor a signed TV app. |
 
-## Üzemeltetési korlátok
+> **Trusted home networks only.** The server accepts HTTP requests from the same IPv4 /24 without passwords or TLS. Any device in that range that can reach it can request media. Keep it off guest networks and do not forward its ports to the Internet.
 
-A kiszolgáló jelszó nélküli HTTP-t használ, és az azonos helyi `/24` alhálózatra korlátozza az elérést. Csak megbízható otthoni hálózaton használd. Ne állíts be internetes porttovábbítást. A videók eredeti formátumban érkeznek. A támogatott konténereket, kodekeket és hangsávokat a lejátszó határozza meg.
+<a id="install"></a>
+## Install the A-210 server
 
-Ha üres a borítófal vagy nem indul egy film, a [hibaelhárítás](docs/Usage.md) segít elkülöníteni a hálózati, katalógus- és lejátszási hibákat.
+### 1. Prepare the library
+
+Use a compatible A-210 with the original Linux environment, an existing `nmj_database/media.db` and media on the same drive. Filmora reads an NMJ index. Add or rescan films in NMJ first. Wait for indexing to finish and leave active database journals alone. Reserve a stable LAN address for the player because the TV project allows a specific host.
+
+You need Python 3.10+ on the setup computer and administrator shell access on your own player for installation. An SMB share is enough for the initial library checks. It does not give you a shell.
+
+### 2. Generate a local configuration
+
+Extract the entire A-210 ZIP. Run this in the extracted directory in PowerShell.
+
+```powershell
+python -X utf8 setup.py --share "\\192.168.1.40\share"
+```
+
+The utility infers the IP from the share, checks the database schema and inspects relative paths such as `Video/Films/Example.mkv`. If several top-level folders appear, add `--video "Video"` to choose one. Each instance serves one video tree. Setup writes a new local `Filmora` directory and leaves the share unchanged.
+
+Without SMB, run `python -X utf8 setup.py` and enter the IP. The default folder is `Video` and database validation is deferred to the player. Automatic discovery needs exactly one matching drive. To select a drive explicitly and write a separate configuration, use the actual mount point in place of this example.
+
+```powershell
+python -X utf8 setup.py --host 192.168.1.40 --root /opt/sybhttpd/localhost.drives/SATA_DISK --video Video --output Filmora2
+```
+
+The four LF-terminated lines of `server/filmora.conf` hold the host IP, drive root or `auto`, video folder and library ID. Keep the fourth line when upgrading the same library. Generate a different ID for a different collection to keep history separate.
+
+### 3. Start the service
+
+For a fresh install, copy the four files from `Filmora/server` in binary mode into a new, administrator-owned `/persistfs/pch-jukebox` directory on the player. Preserve LF line endings. For an upgrade, stop the old service and back up the directory and configuration first. Never overwrite a running executable.
+
+Run these commands in the **A-210 shell**. Check that the version command succeeds before enabling the service.
+
+```sh
+cd /persistfs/pch-jukebox || exit 1
+chmod 755 . pch-jukebox start.sh
+chmod 644 index.html
+chmod 600 filmora.conf
+./pch-jukebox --version
+touch enabled
+./start.sh start
+```
+
+Look for `STARTED`, then check `server.log` for `READY` and try [the API checks](#api). The primary port is 8095. Port 80 is optional. Run `./start.sh stop` in that directory to stop the service. Setup does not install a boot task. Start it again after a reboot unless you already have a startup hook.
+
+<a id="play"></a>
+## Browse and play
+
+**All clients.** Choose *Minden* (all), *Filmek* (movies), *Sorozatok* (series) or *Kedvencek* (favourites). Combine a genre with an accent-insensitive title, genre or year search. Sort by title A–Z, newest year or highest rating. The heart applies to a whole title. On a series page, choose a season and then an episode. The watched control applies to that video. Reaching the end marks it watched. Closing early saves a resume point when sufficiently far from either end.
+
+### Browser and iPhone
+
+Bookmark the server URL. **Popcorn** plays the original HTTP stream in the browser. Under *Beállítások* (settings), choose your audio and subtitle preferences. Filmora prefers Hungarian audio and forced Hungarian subtitles when the tracks can be identified and selected. You can change tracks or turn subtitles off. Browser support varies by container, codec and exposed tracks.
+
+On iPhone or iPad, **VLC** passes the same network URL to the installed VLC app. Try it if the browser reports an unsupported format or offers VLC after 12 seconds without a playable frame. External playback has its own controls and does not report completion or position to Filmora. Mark the episode manually when finished.
+
+### Samsung Tizen
+
+Use a Samsung TV compatible with the project's Tizen 6.5 target and AVPlay. Enable Developer Mode in Apps, set **Host PC IP** to the development computer's address, restart the TV and connect it in Tizen Studio. Import `Filmora/tizen` as a TV web project. Use Samsung Certificate Extension to create a local author certificate and a distributor certificate covering the TV's DUID. Sign and install from the IDE. When adding a second TV, include its DUID and sign again. Keep the same author identity and application ID for upgrades.
+
+| Action | Remote control |
+| --- | --- |
+| Search from the first poster under *Minden* | Up → Left → OK, enter text and select *Találatok* (results). |
+| Choose a genre from the same poster | Up → Left → Left → OK. |
+| Change sort order | Select *Cím A–Z* in the top menu. OK cycles through year, rating and title. Down returns to posters. |
+| Select a season | Left or Right on the season tabs, then OK or Down for episodes. |
+| Favourite or mark watched | Move up from the first play button, via the season tab if present, to the heart. On an episode, Right → OK toggles watched. |
+| During playback | Up opens audio, Down opens subtitles. Select with arrows and OK. Back closes the menu or leaves playback. |
+
+### Windows desktop
+
+Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Windows location. Keep the extracted files together. Enter `192.168.1.40:8095` at first launch. The default port is 8095. WPF uses LibVLCSharp to play inside the application. Ctrl+F focuses search, F5 refreshes, Space pauses, F or F11 toggles full screen, Left/Right seeks ten seconds and Esc backs out.
+
+<a id="architecture"></a>
+## Architecture
+
+```mermaid
+flowchart TB
+  B["Browser · HTML video / VLC"] -->|HTTP| S["A-210 · pch-jukebox"]
+  T["Samsung · AVPlay"] -->|HTTP| S
+  W["Windows · WPF / LibVLC"] -->|HTTP| S
+  S -->|SQLite| N["NMJ · media.db"]
+  S -->|Read| M["Video, artwork and subtitles"]
+```
+
+### From the poster wall to the first frame
+
+1. [start.sh](services/popcorn/start.sh) selects the configured drive or resolves a unique match. The [C service](services/popcorn/jukebox.c) drops root privileges to UID/GID 99 and limits concurrency to ten workers. This account needs read access to the library.
+2. SQLite opens `nmj_database/media.db` with `SQLITE_OPEN_READONLY`. [catalog.sql](services/popcorn/catalog.sql) joins shows, videos, episodes and metadata using temporary in-memory structures. The service enables `query_only` after preparing the views. Stale entries without a readable, non-empty video are filtered out without deleting NMJ records.
+3. Each client downloads a title list and filters it locally. Opening a title fetches details and available videos. A **title ID** identifies a movie or series. A **video ID** identifies the playable file, often one episode. Use the latter for playback, subtitles and resume state.
+4. The service resolves IDs to paths under the allowed media tree using `openat` and `O_NOFOLLOW`. Clients send IDs to request specific files. Players can request byte ranges for seeking. No server-side transcoding takes place, so a readable file may still require a different player.
+
+### Where state lives
+
+Sort order belongs to a library, favourites and season selection to a title, watched state and position to a video. Clients keep these locally. Nothing synchronises between devices or writes viewing history to NMJ.
+
+- Web and Tizen use separate `localStorage` stores. Keys start with `filmora.v2.<library>.` or `filmora.v1.` for legacy catalogues. A browser also separates origins by protocol, host and port. Use the same bookmark. If storage is unavailable, state lasts only for the session.
+- Windows keeps profiles by server and library in `%LOCALAPPDATA%\Filmora\history.json`.
+- Resume needs a seekable video with a known duration. Watch at least about five seconds and stop before the last three seconds. Finishing or manually changing watched status clears the saved position.
+
+### Source map
+
+| Location | Responsibility |
+| --- | --- |
+| [services/popcorn](services/popcorn) | Linux startup, HTTP worker processes, SQLite queries and file access |
+| [apps/shared/catalog.js](apps/shared/catalog.js) | Normalisation, filtering, sorting and storage keys shared by JS clients |
+| [apps/web](apps/web) · [apps/tizen](apps/tizen) | Browser controls and VLC handoff, TV focus navigation and AVPlay |
+| [apps/desktop](apps/desktop) · [Filmora.slnx](Filmora.slnx) | WPF views, C# catalogue model, profiles and LibVLC playback |
+| [tools](tools) · [assets](assets) | Packaging, setup, deployment, icon and artwork. [common.py](tools/common.py) embeds shared JS in both clients at build time. |
+| [tests/clients](tests/clients) · [tests/desktop](tests/desktop) · [tests/server](tests/server) | Browser fixtures, desktop checks and server integration tests |
+
+<a id="api"></a>
+## HTTP API
+
+Use `GET` for content or `HEAD` for headers. The following PowerShell example checks the process and looks up a title without downloading video.
+
+```powershell
+$baseUrl = 'http://192.168.1.40:8095'
+Invoke-RestMethod "$baseUrl/health"
+$catalog = Invoke-RestMethod "$baseUrl/api/catalog"
+$first = $catalog.titles | Select-Object -First 1
+if ($first) {
+    $detail = Invoke-RestMethod "$baseUrl/api/title/$($first.id)"
+    $detail.videos | Select-Object id, season, episode, format, codec
+}
+```
+
+| Path | Response |
+| --- | --- |
+| `/` or `/index.html` | Web app bundled as one HTML document |
+| `/health` | Process liveness. Use the catalogue endpoint to check the database. |
+| `/api/catalog` | `library` and `titles`. Type 1 is a movie, type 2 a series. |
+| `/api/title/{titleId}` | Synopsis, people and `videos` with IDs, season, episode, format, codec and availability |
+| `/poster/{titleId}` · `/wallpaper/{titleId}` | Poster and background artwork |
+| `/video/{videoId}` | Original file. Valid byte ranges receive `206 Partial Content`. |
+| `/api/subtitles/{videoId}` | External subtitle options with ID, label, language and forced flag |
+| `/subtitle/{videoId}/{index}` | Selected SRT or VTT sidecar delivered as WebVTT. Use the returned subtitle ID. |
+
+Missing resources return `404`, unsupported methods `405`, invalid byte ranges `416` and database or capacity issues can cause `503`.
+
+<a id="build"></a>
+## Build and test from source
+
+Run commands in PowerShell from the repository root. Start with Python 3.10+, Node.js 22.12+ with npm and an installed Edge browser for Puppeteer. The following setup preserves existing settings. Edit your local copy of [settings.example.json](settings.example.json) before targeting a device. `host` is the Popcorn, `tv` is the Samsung, `sdk` is the Tizen Studio directory and `zig` is the compiler command or path.
+
+```powershell
+if (!(Test-Path .local)) { New-Item -ItemType Directory .local }
+if (!(Test-Path .local/settings.json)) { Copy-Item settings.example.json .local/settings.json }
+npm.cmd ci --ignore-scripts
+npm.cmd run build:web
+npm.cmd run stage:tv
+node tests/clients/portable.cjs
+```
+
+The last command uses a simulated catalogue. It requires no player or signing identity. Edit source files under `apps` and `services`. Generated files under `dist` are replaceable.
+
+| Target | Build and deployment |
+| --- | --- |
+| Web | `npm.cmd run build:web` bundles `dist/web/index.html`. Serve it from the API origin. Opening it via `file://` will not provide a catalogue. |
+| TV | `npm.cmd run stage:tv` prepares `dist/Filmtar`. The internal application ID is `PchFilmTV1.Filmtar`. Signing locally with `python -X utf8 tools/build_tv.py --profile MySamsungTV` requires your own profile, Tizen Studio and the checksum-verified `vendor/sdk-web-cli-2.5.107.zip`. Append `--install --launch` only to deploy to the configured TV. |
+| Windows | Install .NET 10 SDK. Run `dotnet build Filmora.slnx -c Release` and `npm.cmd run build:desktop` for the separate desktop ZIP. The build script's `-Local` option adds private defaults to the local folder only. |
+| A-210 | `npm.cmd run build:server` creates `dist/popcorn/pch-jukebox` for local use. It can embed the host and local SQL. It does not replace a running service. |
+| Portable | `npm.cmd run build:portable` builds `dist/Filmora-A210.zip` with generic settings and an unsigned TV template. Run `npm.cmd run test:portable` on that ZIP. |
+
+**Cross-compilation requirements.** Both server builds use Zig 0.15.2 for little-endian MIPS32r2, soft-float, glibc 2.8. Supply `vendor/sqlite3.h` and the matching precompiled `vendor/sqlite3-mips.o` separately. [build_server.py](tools/build_server.py) checks their SHA-256 values. A fresh clone alone cannot build these targets. The TV CLI archive is also external.
+
+**Local overrides.** Optional `.local/catalog.sql` customises a local server build. `.local/artwork.json` maps title IDs to scene numbers 0–5. Keep these out of portable builds. [deploy_web.py](tools/deploy_web.py) compares by default. Applying a change with `--apply` requires local `ssh_alias` and `ssh_config` settings and a known copy in `.local/installed/web-current.html`. It checks the original, backs it up and verifies the replacement. Keep SSH private keys outside the repository.
+
+| Check | Scope |
+| --- | --- |
+| `npm.cmd run test:desktop` | .NET 10 SDK, search, seasons, persistence and profile isolation |
+| `npm.cmd run test:playback` | Edge and FFmpeg with libvpx, generated video, resume and completion |
+| `python3 tests/server/portable.py` | Linux as a regular user with a C compiler and SQLite development headers, HTTP, paths, ranges and subtitles |
+| `npm.cmd run test:portable` | A freshly built A-210 ZIP, setup and two synthetic libraries |
+| `npm.cmd test` · `npm.cmd run test:live` | Development library with specific IDs, or the deployed site's responsive layout. These require a live environment. |
+
+Browser tests simulate TV APIs and mobile views. Verify real device decoding, track changes, Back and resume on the target hardware.
+
+<a id="public"></a>
+## Preparing a public source release
+
+Keep private signing keys, certificates, passwords, Samsung profiles, device IDs and signed `.wgt` files outside version control. Back up the author identity securely and separately. Never publish the entire working directory. `.local`, `vendor` and `dist` may contain private configuration, binaries or logs. [The ignore rules](.gitignore) protect against ordinary accidental additions. They cannot remove already tracked files or previous revisions.
+
+Before releasing, review the staged diff, tracked paths and full history, including author emails. The third command below should print nothing. After committing reviewed changes, export the committed tree into a **new** ZIP path. Inspect the archive before sharing and check redistribution rights for artwork and dependencies.
+
+```powershell
+git status --short
+git diff --cached --check
+git ls-files -ci --exclude-standard
+git archive --format=zip --prefix=Filmora/ --output=../Filmora-source.zip 'HEAD^{tree}'
+```
+
+A tree archive omits Git history and untracked files. A push of the existing branch includes earlier commits. Use a separate, clean history if preserving contributor privacy requires it.
+
+<a id="help"></a>
+## Troubleshooting
+
+| Symptom | First checks |
+| --- | --- |
+| Server unreachable | Check the IP, the explicit `http://` scheme, port 8095, subnet and `server.log`. Check startup after power loss. |
+| Health responds but titles are missing | Check `/api/catalog`, the selected drive, the folder's spelling and case, relative NMJ paths and read permissions for UID 99. Wait for any NMJ update to finish. |
+| Picture missing or only audio plays | Try VLC on iOS. The original container and codecs must be supported by the selected player. |
+| History disappeared | Check browser origin, local storage, server address and the library ID retained on upgrade. |
+| TV installation rejected | Verify the developer computer's address, TV connection, DUID, author identity and distributor profile. |
+
+Further guides in Hungarian cover [installation](docs/A210.md), [desktop](docs/Desktop.md), [controls](docs/Usage.md), [architecture](docs/Architecture.md), [the NMJ decision](docs/decisions/001-portable-nmj.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md).

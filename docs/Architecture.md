@@ -1,6 +1,6 @@
 # A Filmora architektúrája
 
-[Áttekintés](../README.md) · [Fejlesztés](../CONTRIBUTING.md) · [Döntés az NMJ használatáról](decisions/001-portable-nmj.md)
+[Áttekintés](../README.hu.md) · [Fejlesztés](../CONTRIBUTING.md) · [Döntés az NMJ használatáról](decisions/001-portable-nmj.md)
 
 ## Felelősségek
 

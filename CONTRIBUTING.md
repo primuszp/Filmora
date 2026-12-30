@@ -1,6 +1,6 @@
 # A Filmora fejlesztése
 
-[Áttekintés](README.md) · [Architektúra](docs/Architecture.md) · [Használat](docs/Usage.md)
+[Áttekintés](README.hu.md) · [Architektúra](docs/Architecture.md) · [Használat](docs/Usage.md)
 
 A parancsokat a tároló gyökeréből futtasd. A `dist` könyvtár a fordítás eredménye. A forrásfájlokat az `apps` és a `services` alatt módosítsd. A TV és a böngésző közös viselkedését az `apps/shared/catalog.js` tartalmazza.
 
@@ -60,10 +60,10 @@ A kimenet a `dist/web/index.html`. A telepítő alaphelyzetben csak összehasonl
 
 ### Tizen
 
-A fejlesztői csomagoláshoz a `vendor/sdk-web-cli-2.5.107.zip` archívum szükséges. A program a csomag ellenőrzőösszegét is ellenőrzi. Frissítéskor őrizd meg a telepített alkalmazás azonosítóját és a szerzői tanúsítványt. A Filmtar a helyi profil neve.
+A fejlesztői csomagoláshoz a `vendor/sdk-web-cli-2.5.107.zip` archívum szükséges. A program a csomag ellenőrzőösszegét is ellenőrzi. Frissítéskor őrizd meg a telepített alkalmazás azonosítóját és a szerzői tanúsítványt. A MySamsungTV helyére a saját helyi aláíróprofilod nevét írd.
 
 ```powershell
-python.exe -X utf8 tools/build_tv.py --profile Filmtar
+python.exe -X utf8 tools/build_tv.py --profile MySamsungTV
 ```
 
 A `dist/signed/Filmora.wgt` telepítéséhez és indításához ugyanennél a parancsnál használd a `--install --launch` kapcsolókat. A tanúsítványok a Tizen saját tárolójában maradnak. Őrizd meg a szerzői tanúsítvány biztonsági másolatát.

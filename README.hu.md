@@ -1,0 +1,231 @@
+<img src="assets/icon.png" width="72" alt="Filmora">
+
+# Filmora
+
+[English](README.md) · **Magyar**
+
+**Otthoni filmtár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A kezelőfelület magyar nyelvű.
+
+Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a helyi hálózaton. A kép és a hang dekódolását a telefon, a tévé vagy a számítógép végzi. A tévés és telefonos használathoz kikapcsolhatod a fejlesztői számítógépet, és a Popcornt sem kell HDMI-kábellel a tévére kötnöd.
+
+[Első lépések](#start) · [Telepítés](#install) · [Használat](#play) · [Architektúra](#architecture) · [HTTP API](#api) · [Fordítás és tesztelés](#build) · [Nyilvános kiadás](#public) · [Hibaelhárítás](#help)
+
+<a id="start"></a>
+## Melyik csomagra van szükségem?
+
+| Kiindulási helyzet | Teendő |
+| --- | --- |
+| A Filmora már fut a Popcornon | Nyisd meg az azonos hálózaton lévő böngészőben a `http://192.168.1.40:8095/` címet. A példákban szereplő IP-címet mindenhol cseréld a saját lejátszód címére. |
+| Van egy A-210-em működő NMJ-adatbázissal | A `Filmora-A210.zip` tartalmazza a kiszolgálót, a weboldalt, a beállítóprogramot és az aláíratlan tévés sablont. Kövesd a [telepítési útmutatót](#install). |
+| Samsung tévén szeretném használni | A beállítás után létrejövő `Filmora/tizen` projektet helyben írd alá a saját tévédhez. |
+| Windows x64 gépen néznék filmet | Csomagold ki a teljes `Filmora-Desktop-win-x64.zip` fájlt, majd indítsd el a `Filmora.exe` programot. Az előfeltételeket a [használat](#play) ismerteti. |
+| A Git-tárolót vagy a forráscsomagot töltöttem le | Kezdd a [fordítással](#build). A forrásból hiányzik a kész MIPS-program és az aláírt tévés alkalmazás. |
+
+> **Csak megbízható otthoni hálózaton használd.** A kiszolgáló az azonos IPv4 /24 alhálózatból fogad HTTP-kéréseket, jelszó és TLS-titkosítás nélkül. Ebből a tartományból minden olyan eszköz lekérheti a médiát, amely eléri a kiszolgálót. A vendéghálózatot különítsd el, és ne továbbítsd a portokat az internet felé.
+
+<a id="install"></a>
+## A kiszolgáló telepítése az A-210-re
+
+### 1. A filmtár előkészítése
+
+A telepítéshez a gyári Linux-környezettel kompatibilis A-210, meglévő `nmj_database/media.db` és ugyanazon a meghajtón tárolt videók szükségesek. A Filmora az NMJ katalógusát olvassa. Az új filmeket először az NMJ-ben indexeld. Várd meg a frissítés végét, az aktív adatbázis-naplókat hagyd érintetlenül. Érdemes állandó helyi IP-címet fenntartani a Popcornnak, mert a tévés projekt egy adott kiszolgáló elérését engedélyezi.
+
+A beállítást végző számítógépen legalább Python 3.10 szükséges. A megosztás ellenőrzéséhez elég az SMB-hozzáférés. A kiszolgáló telepítéséhez a saját lejátszódon rendszergazdai parancssorra is szükséged lesz.
+
+### 2. A helyi beállítás létrehozása
+
+Csomagold ki a teljes A-210 ZIP-et. A kicsomagolt mappában futtasd PowerShellből az alábbi parancsot.
+
+```powershell
+python -X utf8 setup.py --share "\\192.168.1.40\share"
+```
+
+A segédprogram a megosztás címéből kiolvassa az IP-címet, ellenőrzi az adatbázis szerkezetét és a relatív útvonalakat, például a `Video/Filmek/Pelda.mkv` bejegyzést. Több felső szintű mappa esetén a `--video "Video"` kapcsolóval válassz egyet. Egy kiszolgálópéldány egy videómappát és annak almappáit kezeli. A beállítás helyben új `Filmora` könyvtárat készít. A megosztás tartalma változatlan marad.
+
+SMB nélkül futtasd a `python -X utf8 setup.py` parancsot, és add meg az IP-címet. Az alapértelmezett mappa a `Video`. Ilyenkor az adatbázist a lejátszó ellenőrzi. Az automatikus felismeréshez pontosan egy megfelelő meghajtó kell. Több találat esetén a tényleges csatolási pont megadásával külön beállítást készíthetsz.
+
+```powershell
+python -X utf8 setup.py --host 192.168.1.40 --root /opt/sybhttpd/localhost.drives/SATA_DISK --video Video --output Filmora2
+```
+
+A `server/filmora.conf` négy, LF sorvéggel lezárt sora rendre az IP-címet, a meghajtó gyökerét vagy az `auto` értéket, a videómappa nevét és a gyűjtemény azonosítóját tárolja. Ugyanazon filmtár frissítésekor őrizd meg a negyedik sort. Új gyűjteményhez használj új azonosítót, hogy az előzmények elkülönüljenek.
+
+### 3. A szolgáltatás indítása
+
+Első telepítéskor a `Filmora/server` négy fájlját bináris módban másold át a lejátszón létrehozott, üres, rendszergazdai tulajdonú `/persistfs/pch-jukebox` könyvtárba. Őrizd meg az LF sorvégeket. Frissítés előtt állítsd le a régi szolgáltatást, és mentsd el a könyvtárat a konfigurációval együtt. Futó programot ne írj felül.
+
+A következő parancsokat **az A-210 parancssorában** futtasd. Az engedélyezés előtt ellenőrizd, hogy a verzió lekérdezése sikerült-e.
+
+```sh
+cd /persistfs/pch-jukebox || exit 1
+chmod 755 . pch-jukebox start.sh
+chmod 644 index.html
+chmod 600 filmora.conf
+./pch-jukebox --version
+touch enabled
+./start.sh start
+```
+
+A `STARTED` üzenet után keresd meg a `server.log` fájlban a `READY` bejegyzést, majd végezd el az [API ellenőrzését](#api). Az elsődleges port a 8095, a 80-as opcionális. A leállításhoz ugyanebben a könyvtárban futtasd a `./start.sh stop` parancsot. A csomag nem állít be automatikus rendszerindítást. Ha nincs külön indítószkripted, újraindítás után indítsd el ismét a szolgáltatást.
+
+<a id="play"></a>
+## Böngészés és lejátszás
+
+**Mindhárom kliensben** a Minden, Filmek, Sorozatok és Kedvencek nézetet műfajjal és ékezetfüggetlen kereséssel kombinálhatod. A kereső címre, műfajra és évre keres. Rendezhetsz cím szerint ábécérendben, év vagy értékelés szerint csökkenő sorrendben. A szív a teljes címet jelöli kedvencnek. Sorozatnál válassz évadot, majd részt. A megnézettség az adott videóra vonatkozik. A végigjátszott részt az alkalmazás megnézettnek jelöli. Korábbi kilépéskor elmenti a folytatási pontot, ha már elég messze jársz a videó elejétől és végétől.
+
+### Böngésző és iPhone
+
+Mentsd könyvjelzőként a kiszolgáló címét. A **Popcorn** gomb a böngészőben indítja el az eredeti HTTP-adatfolyamot. A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A Filmora a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, ha a sávok azonosíthatók és kiválaszthatók. Lejátszás közben sávot válthatsz vagy kikapcsolhatod a feliratot. Az elérhető lehetőségek a böngészőtől, a fájlformátumtól és a kodekektől függnek.
+
+iPhone-on és iPaden a **VLC** ugyanazt a hálózati címet adja át a telepített VLC alkalmazásnak. Nem támogatott formátumnál vagy ha 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A külső lejátszó saját vezérlőket használ, és nem küldi vissza a pozíciót vagy a lejátszás végét. Visszatéréskor kézzel jelöld megnézettnek az epizódot.
+
+### Samsung Tizen
+
+A projekt Tizen 6.5-öt és Samsung AVPlay-t támogató tévére készült. Az Apps felületén kapcsold be a fejlesztői módot. A **Host PC IP** mezőbe a fejlesztői számítógép címét írd. Indítsd újra a tévét, majd csatlakozz hozzá a Tizen Studióban. A `Filmora/tizen` mappát tévés webprojektként importáld. A Samsung Certificate Extension segítségével készíts helyi szerzői tanúsítványt és a tévé DUID azonosítóját tartalmazó terjesztői tanúsítványt. Írd alá és telepítsd az alkalmazást a fejlesztőkörnyezetből. Második tévénél annak DUID-ját is vedd fel, és írd alá újra a csomagot. Frissítéskor őrizd meg a szerzői tanúsítványt és az alkalmazásazonosítót.
+
+| Művelet | Távirányító |
+| --- | --- |
+| Keresés a Minden nézet első borítójáról | Fel → Balra → OK. Írd be a keresést, majd válaszd a Találatok gombot. |
+| Műfaj kiválasztása ugyaninnen | Fel → Balra → Balra → OK. |
+| Rendezés | A felső menüben a Cím A–Z gombon az OK az év, az értékelés, majd ismét a cím szerinti sorrendre vált. A Le nyíllal térhetsz vissza a borítókhoz. |
+| Évad kiválasztása | Az évadfüleken Balra vagy Jobbra, majd OK vagy Le az epizódokhoz. |
+| Kedvencek és megnézettség | Az első lejátszógombról felfelé, szükség esetén az évadfülön át jutsz a szívhez. A részen a Jobbra → OK váltja a megnézettséget. |
+| Lejátszás | A Fel a hangsávokat, a Le a feliratokat nyitja. A nyilakkal és az OK-val válassz. A Vissza bezárja a választót vagy kilép a lejátszásból. |
+
+### Windows asztali alkalmazás
+
+Telepítsd a **.NET 10 Desktop Runtime x64** és a **VLC 3 x64** programot az alapértelmezett helyre. A kicsomagolt fájlokat tartsd együtt. Első indításkor add meg a kiszolgáló címét, például `192.168.1.40:8095`. Az alapértelmezett port 8095. A WPF-alkalmazás a LibVLCSharp könyvtárral saját ablakában játszik le. A Ctrl+F a keresőre ugrik, az F5 frissít, a szóköz szüneteltet, az F vagy F11 teljes képernyőre vált, a Balra és Jobbra tíz másodpercet ugrik, az Esc visszalép.
+
+<a id="architecture"></a>
+## Architektúra
+
+```mermaid
+flowchart TB
+  B["Böngésző · HTML-videó / VLC"] -->|HTTP| S["A-210 · pch-jukebox"]
+  T["Samsung · AVPlay"] -->|HTTP| S
+  W["Windows · WPF / LibVLC"] -->|HTTP| S
+  S -->|SQLite| N["NMJ · media.db"]
+  S -->|Olvasás| M["Videók, képek és feliratok"]
+```
+
+### A borítófaltól az első képkockáig
+
+1. A [start.sh](services/popcorn/start.sh) kiválasztja a beállított vagy az egyértelműen azonosítható meghajtót. A [C nyelvű kiszolgáló](services/popcorn/jukebox.c) rendszergazdai indítás után a 99-es felhasználó és csoport jogosultságaival fut tovább. Egyszerre legfeljebb tíz kiszolgálófolyamatot enged. A 99-es felhasználónak olvasnia kell a filmtárat.
+2. Az SQLite a `nmj_database/media.db` fájlt `SQLITE_OPEN_READONLY` módban nyitja meg. A [catalog.sql](services/popcorn/catalog.sql) ideiglenes, memóriában tárolt táblákkal és nézetekkel kapcsolja össze a címeket, videókat, epizódokat és metaadatokat. A nézetek elkészítése után a kiszolgáló bekapcsolja a `query_only` módot. Ha egy bejegyzéshez nincs olvasható, nem üres videó, az kimarad a kínálatból. Az NMJ eredeti rekordja megmarad.
+3. A kliens letölti a címlistát, és helyben szűri. Az adatlapot és az elérhető videókat a cím kiválasztásakor kéri le. A **címazonosító** egy filmet vagy teljes sorozatot jelöl. A **videóazonosító** egy lejátszható fájlt, például egy epizódot azonosít. Ez utóbbihoz tartozik a lejátszás, a felirat és a folytatási pont.
+4. A kliens azonosítót küld. A kiszolgáló az `openat` és az `O_NOFOLLOW` segítségével a megengedett könyvtárfán belül keresi meg a fájlt. A lejátszó tekeréskor bájttartományokat kérhet. A Popcorn nem végez átkódolást, ezért egy olvasható videóhoz is szükség lehet másik lejátszóra.
+
+### Hol tárolódnak az előzmények?
+
+A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a megnézettség és a pozíció a videóhoz tartozik. Az előzményeket a kliensek helyben tárolják. Az eszközök között nincs szinkronizálás, és az alkalmazás nem írja vissza a megtekintéseket az NMJ-be.
+
+- A web és a Tizen saját `localStorage` tárat használ. A kulcsok előtagja `filmora.v2.<library>.`, régi katalógusnál `filmora.v1.`. A böngésző a protokoll, a gépnév és a port alapján különíti el az adatokat. Használd ugyanazt a könyvjelzőt. Ha a tár nem írható, az állapot csak a munkamenet végéig marad meg.
+- Windowson a `%LOCALAPPDATA%\Filmora\history.json` fájl kiszolgálónként és gyűjteményenként külön profilt tárol.
+- A folytatáshoz ismert időtartamú, tekerhető videó kell. Körülbelül öt másodperc lejátszása után, az utolsó három másodperc előtt érdemes kilépni. A végigjátszás vagy a megnézettség kézi módosítása törli a mentett pozíciót.
+
+### A forráskód felépítése
+
+| Hely | Feladat |
+| --- | --- |
+| [services/popcorn](services/popcorn) | Linuxos indítás, HTTP-kiszolgálás, SQLite-lekérdezések és fájlkezelés |
+| [apps/shared/catalog.js](apps/shared/catalog.js) | A JavaScript-kliensek közös adatfeldolgozása, szűrése, rendezése és tárolókulcsai |
+| [apps/web](apps/web) · [apps/tizen](apps/tizen) | Böngészős vezérlés és átadás a VLC-nek, tévés fókuszkezelés és AVPlay |
+| [apps/desktop](apps/desktop) · [Filmora.slnx](Filmora.slnx) | WPF-nézetek, C#-os katalógusmodell, profilok és LibVLC-lejátszás |
+| [tools](tools) · [assets](assets) | Csomagolás, beállítás, telepítés, ikon és képek. A [common.py](tools/common.py) összeállításkor mindkét JavaScript-kliensbe beilleszti a közös modult. |
+| [tests/clients](tests/clients) · [tests/desktop](tests/desktop) · [tests/server](tests/server) | Böngészős próbák, asztali ellenőrzések és kiszolgálói integrációs tesztek |
+
+<a id="api"></a>
+## HTTP API
+
+A `GET` a tartalmat, a `HEAD` a fejléceket kéri le. Az alábbi PowerShell-példa ellenőrzi a folyamatot, majd videó letöltése nélkül lekéri az első cím adatlapját.
+
+```powershell
+$baseUrl = 'http://192.168.1.40:8095'
+Invoke-RestMethod "$baseUrl/health"
+$catalog = Invoke-RestMethod "$baseUrl/api/catalog"
+$first = $catalog.titles | Select-Object -First 1
+if ($first) {
+    $detail = Invoke-RestMethod "$baseUrl/api/title/$($first.id)"
+    $detail.videos | Select-Object id, season, episode, format, codec
+}
+```
+
+| Útvonal | Válasz |
+| --- | --- |
+| `/` vagy `/index.html` | Egyetlen HTML-fájlba csomagolt webalkalmazás |
+| `/health` | A folyamat elérhetősége. Az adatbázist a katalógus lekérésével ellenőrizd. |
+| `/api/catalog` | `library` és `titles`. Az 1-es típus film, a 2-es sorozat. |
+| `/api/title/{titleId}` | Tartalomismertető, közreműködők és a `videos` lista az azonosítóval, évaddal, epizóddal, formátummal, kodekkel és elérhetőséggel |
+| `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
+| `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` érkezik. |
+| `/api/subtitles/{videoId}` | Külső feliratok azonosítóval, megnevezéssel, nyelvvel és a kényszerített felirat jelzésével |
+| `/subtitle/{videoId}/{index}` | A kiválasztott külső SRT vagy VTT felirat WebVTT formátumban. Az előző válaszban kapott feliratazonosítót használd. |
+
+Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartománynál `416`, adatbázis- vagy terhelési problémánál `503` érkezhet.
+
+<a id="build"></a>
+## Fordítás és tesztelés forrásból
+
+A parancsokat a tároló gyökeréből, PowerShellben futtasd. A kezdéshez Python 3.10+, Node.js 22.12+, npm és a Puppeteerhez telepített Edge szükséges. A következő parancsok megőrzik a meglévő beállításokat. Készülék használata előtt szerkeszd a [settings.example.json](settings.example.json) helyi másolatát. A `host` a Popcorn címe, a `tv` a Samsungé, az `sdk` a Tizen Studio könyvtára, a `zig` a fordító neve vagy útvonala.
+
+```powershell
+if (!(Test-Path .local)) { New-Item -ItemType Directory .local }
+if (!(Test-Path .local/settings.json)) { Copy-Item settings.example.json .local/settings.json }
+npm.cmd ci --ignore-scripts
+npm.cmd run build:web
+npm.cmd run stage:tv
+node tests/clients/portable.cjs
+```
+
+Az utolsó parancs mintakatalógust használ, lejátszó és aláíróprofil nélkül is fut. A forrást az `apps` és a `services` alatt módosítsd. A `dist` tartalma újra előállítható.
+
+| Cél | Fordítás és telepítés |
+| --- | --- |
+| Web | Az `npm.cmd run build:web` a `dist/web/index.html` fájlt készíti el. Az API-val azonos címről és portról szolgáld ki. A `file://` megnyitásból hiányzik a katalógus. |
+| Tévé | Az `npm.cmd run stage:tv` előkészíti a `dist/Filmtar` projektet. A belső alkalmazásazonosító `PchFilmTV1.Filmtar`. A `python -X utf8 tools/build_tv.py --profile MySamsungTV` parancsban a saját profilod nevét használd. Szükséges a Tizen Studio és az ellenőrzött `vendor/sdk-web-cli-2.5.107.zip`. A `--install --launch` kapcsolókat csak a beállított tévére történő telepítéshez add meg. |
+| Windows | Telepítsd a .NET 10 SDK-t. A `dotnet build Filmora.slnx -c Release` lefordítja a megoldást, az `npm.cmd run build:desktop` elkészíti a külön asztali ZIP-et. A fordítószkript `-Local` kapcsolója csak a helyi mappába másol személyes alapbeállításokat. |
+| A-210 | Az `npm.cmd run build:server` helyi használatra elkészíti a `dist/popcorn/pch-jukebox` fájlt. A programba bekerülhet a helyi cím és SQL. A fordítás a futó szolgáltatást változatlanul hagyja. |
+| Hordozható kiadás | Az `npm.cmd run build:portable` általános beállításokkal és aláíratlan tévés sablonnal elkészíti a `dist/Filmora-A210.zip` csomagot. Az `npm.cmd run test:portable` ezt a ZIP-et ellenőrzi. |
+
+**Keresztfordítás.** Mindkét kiszolgálóváltozathoz Zig 0.15.2 szükséges. A célrendszer MIPS32r2, little-endian, soft-float, glibc 2.8. A `vendor/sqlite3.h` fejlécet és a hozzá tartozó előre fordított `vendor/sqlite3-mips.o` fájlt külön kell biztosítani. A [build_server.py](tools/build_server.py) ellenőrzi az SHA-256 értéküket. Egy friss klón önmagában kevés a kiszolgáló fordításához. A tévés CLI archívuma szintén külső függőség.
+
+**Helyi kiegészítések.** Az opcionális `.local/catalog.sql` a helyi szerverváltozat lekérdezéseit módosítja. A `.local/artwork.json` címazonosítókhoz rendel képsorszámot 0 és 5 között. Ezeket hagyd ki a hordozható kiadásból. A [deploy_web.py](tools/deploy_web.py) alaphelyzetben csak összehasonlít. A `--apply` kapcsolóhoz helyi `ssh_alias` és `ssh_config` beállítás, valamint a korábbi oldal ellenőrzött másolata kell a `.local/installed/web-current.html` fájlban. A telepítő ellenőrzi az eredetit, mentést készít, majd ellenőrzi a cserét. Az SSH-kulcsokat a tárolón kívül őrizd.
+
+| Ellenőrzés | Mit vizsgál? |
+| --- | --- |
+| `npm.cmd run test:desktop` | .NET 10 SDK-val a keresést, évadokat, mentést és a profilok elkülönítését |
+| `npm.cmd run test:playback` | Edge és libvpx-et támogató FFmpeg segítségével egy helyben előállított videó folytatását és befejezését |
+| `python3 tests/server/portable.py` | Linuxon normál felhasználóként, C-fordítóval és SQLite fejlesztői csomaggal a HTTP-kéréseket, útvonalakat, bájttartományokat és feliratokat |
+| `npm.cmd run test:portable` | A friss A-210 ZIP-et, a beállítást és két mesterséges gyűjteményt |
+| `npm.cmd test` · `npm.cmd run test:live` | Konkrét azonosítókat tartalmazó fejlesztői filmtárat, illetve a telepített oldal elrendezését különböző szélességeken. Élő környezet kell hozzájuk. |
+
+A böngészős próbák szimulálják a tévés API-t és a mobilnézetet. A dekódolást, a sávváltást, a visszalépést és a folytatást a célkészüléken is próbáld ki.
+
+<a id="public"></a>
+## Felkészülés a nyilvános forráskiadásra
+
+Az aláírókulcsokat, tanúsítványokat, jelszavakat, Samsung-profilokat, eszközazonosítókat és aláírt `.wgt` csomagokat tartsd a verziókezelésen kívül. A szerzői tanúsítványt és kulcsát külön, biztonságos helyen mentsd el. A teljes munkakönyvtárat ne oszd meg. A `.local`, `vendor` és `dist` személyes beállításokat, binárisokat vagy naplókat tartalmazhat. A [kizárási szabályok](.gitignore) a véletlen hozzáadás ellen védenek. A már követett fájlokat és a korábbi verziókat nem távolítják el.
+
+Kiadás előtt nézd át a hozzáadásra kijelölt módosításokat, a követett fájlokat és a teljes előzményt, benne a szerzői e-mail-címekkel. Az alábbi harmadik parancsnak üres eredményt kell adnia. Az ellenőrzött módosítások véglegesítése után a negyedik paranccsal **új** ZIP-fájlba exportálhatod a legutóbbi állapotot. Megosztás előtt ellenőrizd a csomag tartalmát, valamint a képek és függőségek terjesztési jogait.
+
+```powershell
+git status --short
+git diff --cached --check
+git ls-files -ci --exclude-standard
+git archive --format=zip --prefix=Filmora/ --output=../Filmora-source.zip 'HEAD^{tree}'
+```
+
+A forrásarchívumból kimaradnak a Git-előzmények és a nem követett fájlok. A meglévő ág feltöltésével a korábbi commitok is megjelennek. Ha a szerzők adatainak védelme ezt igényli, külön, tiszta előzményekkel induló tárolót használj.
+
+<a id="help"></a>
+## Hibaelhárítás
+
+| Jelenség | Mit ellenőrizz először? |
+| --- | --- |
+| A kiszolgáló nem érhető el | IP-cím, kifejezetten `http://` kezdetű cím, 8095-ös port, alhálózat és `server.log`. Áramkimaradás után ellenőrizd az indítást. |
+| A folyamat válaszol, de hiányoznak a címek | Az `/api/catalog` válasza, kiválasztott meghajtó, kis- és nagybetűk a mappanévben, relatív NMJ-útvonalak, a 99-es felhasználó olvasási jogai. Várd meg az NMJ-frissítés végét. |
+| Nincs kép vagy csak hang van | iOS-en próbáld meg a VLC-t. A kiválasztott lejátszónak támogatnia kell az eredeti fájlformátumot és a kodekeket. |
+| Eltűntek az előzmények | Ellenőrizd a böngészőben a címet és a portot, a helyi tárat, valamint a frissítéskor megtartott gyűjteményazonosítót. |
+| A tévé elutasítja a telepítést | Ellenőrizd a fejlesztői gép címét, a tévé kapcsolatát, a DUID-t, a szerzői tanúsítványt és a terjesztői profilt. |
+
+További útmutatók · [A-210](docs/A210.md) · [Windows](docs/Desktop.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Az NMJ választása](docs/decisions/001-portable-nmj.md) · [Fejlesztés](CONTRIBUTING.md) · [Változásnapló](CHANGELOG.md)
