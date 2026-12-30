@@ -36,6 +36,12 @@ const edge = [
           console.log('REQ_FAIL', r.url(), r.failure());
       });
       if (ios) {
+        await page.evaluateOnNewDocument(() => {
+          const canPlayType = HTMLMediaElement.prototype.canPlayType;
+          HTMLMediaElement.prototype.canPlayType = function (type) {
+            return type === 'video/x-matroska' ? '' : canPlayType.call(this, type);
+          };
+        });
         await page.setUserAgent(
           'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
         );
@@ -111,7 +117,13 @@ const edge = [
         assert.equal(await page.$eval('.mark', (b) => b.getAttribute('aria-pressed')), 'false');
         assert.match(await page.$eval('.browser-play', (b) => b.textContent), /Popcorn/);
         assert.match(await page.$eval('.browser-play', (b) => b.getAttribute('aria-label')), /böngésző/);
+        assert.match(await page.$eval('.vlc-label', el => el.textContent), /VLC.*ajánlott/i);
         await page.click('.browser-play');
+        await page.waitForSelector('.compatibility', { visible: true });
+        assert.match(await page.$eval('.compatibility', el => el.textContent), /MKV/);
+        assert.equal(await page.$eval('.compatibility a', el => el.href), link);
+        assert.equal(await page.$eval('#video', el => el.getAttribute('src')), null);
+        await page.click('.compatibility button');
         await page.waitForSelector('#player:not([hidden])');
         assert.equal(await page.$eval('#video', (v) => v.src), base + '/video/3537');
         assert.equal(await page.$eval('#stream-url', (e) => e.value), base + '/video/3537');

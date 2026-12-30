@@ -524,6 +524,7 @@ public partial class MainWindow : Window
             {
                 state.LastVideo[m.Id] = v.Id; state.Positions[v.Id] = window.Position; Save();
             }
+            else if (window.Restarted && state.Positions.Remove(v.Id)) Save();
             if (detail != null) ListParts(); else Render();
         }
         catch (Exception ex) { Tell("A lejátszót nem sikerült elindítani. " + ex.Message); }

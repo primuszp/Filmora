@@ -1,5 +1,12 @@
 # Változásnapló
 
+## 0.6.0 · 2026. december 30.
+
+- Új lejátszósáv, Elölről gomb, szünet, időugrás és sebességváltás mindhárom kliensben.
+- A webes és Windows-lejátszó 0,75×–2× sebességet, a Samsung 2× és 4× gyorskeresést kínál a támogatott videóknál.
+- Az iOS kliens betöltés előtt jelzi az AVI és MKV várható lejátszási gondjait, és felkínálja a VLC-t.
+- Az A-210 kiszolgálóprogramja és az NMJ-adatbázis változatlan. A webes felület frissítéséhez elég az új HTML-fájl.
+
 ## 0.5.0 · 2026. december 30.
 
 ### Felhasználói változások

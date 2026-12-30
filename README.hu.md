@@ -73,6 +73,14 @@ A `STARTED` üzenet után keresd meg a `server.log` fájlban a `READY` bejegyzé
 
 **Mindhárom kliensben** a Minden, Filmek, Sorozatok és Kedvencek nézetet műfajjal és ékezetfüggetlen kereséssel kombinálhatod. A kereső címre, műfajra és évre keres. Rendezhetsz cím szerint ábécérendben, év vagy értékelés szerint csökkenő sorrendben. A szív a teljes címet jelöli kedvencnek. Sorozatnál válassz évadot, majd részt. A megnézettség az adott videóra vonatkozik. A végigjátszott részt az alkalmazás megnézettnek jelöli. Korábbi kilépéskor elmenti a folytatási pontot, ha már elég messze jársz a videó elejétől és végétől.
 
+### A lejátszó vezérlése
+
+A folytatás automatikus. Az **Elölről** a lejátszást szünetből is a videó elejéről indítja, és csak ennek a videónak a korábbi folytatási pontját törli. Weben és Windowson a középső gombbal vagy a szóközzel szüneteltethetsz. A videón állva a Home az elejére ugrik. Az ugrógombok tíz másodpercet lépnek. Az idősávon közvetlenül kiválaszthatod a kívánt pontot.
+
+- **Weben és Windowson** a választható sebesség a lejátszó támogatásától függően 0,75×, 1×, 1,25×, 1,5×, 1,75× vagy 2×. Az új videók 1× sebességgel indulnak.
+- **Samsung tévén** induláskor a szünetgomb van kijelölve. Innen a Balra → Balra → OK elölről indít. A Jobbra → Jobbra → OK a sebességet váltja 1× → 2× → 4× → 1× sorrendben. A szomszédos gombok 30 másodpercet ugranak. Az AVPlay HTTP-n ismételt ugrásokkal gyorsít, ezért ilyenkor kimaradhat a hang. Ugráskor és újrakezdéskor visszaáll az 1× sebesség. Ha eltűnt a vezérlősáv, előbb nyomj OK-t.
+- **A külső VLC és az iOS rendszerlejátszója** saját vezérlőket használ. A Filmora kezelősávját a beépített webes lejátszóban találod. Ha az iOS böngészője nem jelez AVI- vagy MKV-támogatást, a Filmora azonnal felkínálja a VLC-t. A böngészős próba ilyenkor is választható. A kompatibilis MP4 közvetlenül indul.
+
 ### Böngésző és iPhone
 
 Mentsd könyvjelzőként a kiszolgáló címét. A **Popcorn** gomb a böngészőben indítja el az eredeti HTTP-adatfolyamot. A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A Filmora a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, ha a sávok azonosíthatók és kiválaszthatók. Lejátszás közben sávot válthatsz vagy kikapcsolhatod a feliratot. Az elérhető lehetőségek a böngészőtől, a fájlformátumtól és a kodekektől függnek.

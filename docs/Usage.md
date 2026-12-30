@@ -26,6 +26,14 @@ Az adatlap jobb felső sarkában a szív a teljes címet jelöli. A rész mellet
 
 A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a **▶ Popcorn** gomb közvetlenül a böngészőben indítja az eredeti videót. A **VLC** gomb ugyanazt a Popcornról érkező adatfolyamot nyitja meg a külső alkalmazásban. Ha a böngészőben 12 másodperc után sincs lejátszható képkocka, a Filmora felajánlja a VLC-t. A döntés a tiéd, a lassú betöltést tovább várhatod. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
 
+## Újrakezdés, tekerés és sebesség
+
+A lejátszósáv **Elölről** gombja a kiválasztott epizódot vagy filmet nulláról indítja. A megtekintési jelölést nem változtatja meg. A korábbi folytatási pont helyett a következő megállításkor már az új pozíció számít.
+
+- Tévén az OK megjeleníti a rejtett vezérlőket. A középső lejátszógombról két Balra után az Elölről, két Jobbra után a sebesség érhető el. Az OK 1×, 2× és támogatott fájlnál 4× között vált. Gyorskereséskor kimaradhat a hang. A 30 másodperces ugrás visszaállítja a normál sebességet.
+- Böngészőben és Windowson az idősáv mellett tíz másodperces ugrás, szünet és 0,75×–2× közötti sebességválasztó van. A videón állva Home-mal is újrakezdhetsz.
+- iPhone-on ha a böngésző nem jelez támogatást, a Filmora már betöltés előtt VLC-t ajánl az AVI- és MKV-fájlokhoz. A **Próba mégis** az eredeti fájlt próbálja lejátszani. A formátumot a kiszolgáló nem változtatja meg.
+
 ## Folytatás
 
 Indítsd el ugyanazt a filmet vagy epizódot azon az eszközön, ahol abbahagytad. A beépített lejátszók körülbelül öt másodperc után tárolnak használható pozíciót. A videó utolsó három másodpercében már nem érdemes folytatást várni. Az automatikus ugrás feltétele, hogy a lejátszó ismerje az időtartamot és tudjon tekerni. A kézi jelölés és a végigjátszás törli a mentett pozíciót.

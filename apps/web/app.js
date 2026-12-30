@@ -323,10 +323,6 @@
       } catch (e) {
         nativePending = false;
       }
-    } else if (v.webkitEnterFullscreen) {
-      try {
-        v.webkitEnterFullscreen();
-      } catch (e) {}
     }
   }
   function nativeChange() {
@@ -361,7 +357,8 @@
         p.classList.contains('cinema') &&
         $('player-drawer').hidden &&
         !$('video').paused &&
-        !$('playerbar').contains(document.activeElement)
+        !$('playerbar').contains(document.activeElement) &&
+        !$('transport').matches(':focus-within') && !scrubbing
       )
         p.classList.add('chrome-hidden');
     }, 4500);
@@ -506,6 +503,9 @@
   }
   function episodeRow(x, v) {
     const unit = make('div', 'episode-row' + (iosDevice ? ' ios-episode' : ''));
+    const ext = String(v.format || '').toLowerCase();
+    const mime = { avi: 'video/x-msvideo', mkv: 'video/x-matroska' }[ext];
+    const preferVlc = iosDevice && mime && !playerVideo.canPlayType(mime);
     const b = make(
       iosDevice ? 'a' : 'button',
       'episode' + (x.type !== '2' && x.videos.length === 1 ? ' watch' : ''),
@@ -528,7 +528,7 @@
     b.setAttribute('aria-label', label + (iosDevice ? ' – lejátszás a VLC-ben' : ' – ' + fmt));
     if (iosDevice) {
       b.href = vlcUrl(v);
-      b.appendChild(make('span', 'vlc-label', 'VLC'));
+      b.appendChild(make('span', 'vlc-label', preferVlc ? 'VLC · ajánlott' : 'VLC'));
       b.onclick = () => prepareVlc(v);
     } else {
       b.title = 'Közvetlen lejátszás a Popcornról';
@@ -542,10 +542,26 @@
       const browser = make('button', 'action browser-play', '▶ Popcorn');
       browser.title = 'Közvetlen lejátszás a böngészőben';
       browser.setAttribute('aria-label', label + ' – Popcorn közvetlenül a böngészőben');
-      browser.onclick = () => {
+      const openBrowser = () => {
         previousPlay = browser;
         play(v);
       };
+      browser.onclick = preferVlc ? () => {
+        const previous = $('episode-list').querySelector('.compatibility');
+        if (previous) previous.remove();
+        const panel = make('div', 'compatibility');
+        panel.setAttribute('role', 'status');
+        panel.appendChild(make('p', '', ext.toUpperCase() +
+          ' fájl. A böngésződ nem jelez támogatást ehhez a formátumhoz. A VLC közvetlenül a Popcornról játszik le.'));
+        const link = make('a', 'action', 'VLC megnyitása');
+        link.href = vlcUrl(v);
+        link.onclick = () => prepareVlc(v);
+        const attempt = make('button', 'action', 'Próba mégis');
+        attempt.onclick = openBrowser;
+        panel.append(link, attempt);
+        unit.appendChild(panel);
+        panel.scrollIntoView({ block: 'nearest' });
+      } : openBrowser;
       unit.appendChild(browser);
     }
     const mark = make('button', 'mark');
@@ -883,7 +899,12 @@
     }
     var el = $('video'),
       uri = '/video/' + v.id;
+    scrubbing = false;
+    el.defaultPlaybackRate = 1;
+    el.playbackRate = 1;
+    $('rate').value = '1';
     el.src = uri;
+    paintTransport();
     $('stream-url').value = mediaUrl(v);
     $('vlc-open').hidden = !iosDevice;
     if (iosDevice) $('vlc-open').href = vlcUrl(v);
@@ -938,6 +959,96 @@
       });
   }
   var playerVideo = $('video');
+  let scrubbing = false;
+  function clock(seconds) {
+    const n = Math.floor(seconds || 0);
+    const two = (x) => String(x).padStart(2, '0');
+    return (n >= 3600 ? Math.floor(n / 3600) + ':' : '') +
+      two(Math.floor(n / 60) % 60) + ':' + two(n % 60);
+  }
+  function paintTransport() {
+    const v = playerVideo, slider = $('seek');
+    const duration = Number.isFinite(v.duration) ? v.duration : 0;
+    slider.disabled = !duration;
+    slider.max = duration || 1;
+    if (!scrubbing) slider.value = v.currentTime || 0;
+    const value = Number(slider.value);
+    slider.style.setProperty('--progress', (duration ? value * 100 / duration : 0) + '%');
+    $('elapsed').textContent = clock(value);
+    $('duration').textContent = clock(duration);
+    slider.setAttribute('aria-valuetext', clock(value) + ' / ' + clock(duration));
+    const label = v.paused ? 'Folytatás' : 'Szünet';
+    $('toggle-play').setAttribute('aria-label', label);
+    $('toggle-play').title = label + ' (szóköz)';
+    $('play-symbol').setAttribute('d', v.paused ? 'M6 3L21 12L6 21Z' : 'M5 4H10V20H5ZM14 4H19V20H14Z');
+  }
+  function resumePlayback() {
+    const token = playToken;
+    const result = playerVideo.play();
+    if (result) result.catch(() => {
+      if (token === playToken && playerVideo.paused && !playerVideo.error)
+        $('playstatus').textContent = 'A folytatáshoz nyomd meg a lejátszás gombot.';
+    });
+  }
+  function togglePlay() {
+    if (playerVideo.paused) resumePlayback();
+    else playerVideo.pause();
+    revealChrome();
+  }
+  function seekTo(seconds, restart = false) {
+    const v = playerVideo;
+    if (!activeVideo || !Number.isFinite(v.duration) || v.duration <= 0) return;
+    try {
+      v.currentTime = Math.max(0, Math.min(v.duration - 0.1, seconds));
+      if (restart) {
+        saveLocal(catalog.resumeKey(activeTitleId, activeVideo), '0');
+        lastSaved = 0;
+        resumePlayback();
+      }
+    } catch {
+      $('playstatus').textContent = 'A tekerés nem érhető el ennél a videónál.';
+    }
+    revealChrome();
+  }
+  $('restart').onclick = () => seekTo(0, true);
+  $('toggle-play').onclick = togglePlay;
+  $('jump-back').onclick = () => seekTo(playerVideo.currentTime - 10);
+  $('jump-forward').onclick = () => seekTo(playerVideo.currentTime + 10);
+  $('seek').oninput = () => { scrubbing = true; paintTransport(); };
+  $('seek').onchange = () => { scrubbing = false; seekTo(Number($('seek').value)); };
+  $('seek').onpointercancel = () => { scrubbing = false; paintTransport(); };
+  $('rate').onchange = () => {
+    try { playerVideo.playbackRate = Number($('rate').value); }
+    catch { $('playstatus').textContent = 'Ez a sebesség nem támogatott.'; }
+    $('rate').value = String(playerVideo.playbackRate);
+    playerVideo.focus({ preventScroll: true });
+  };
+  $('volume').oninput = () => {
+    playerVideo.muted = false;
+    playerVideo.volume = Number($('volume').value);
+  };
+  if (iosDevice) {
+    $('volume').parentElement.hidden = true;
+    if (playerVideo.webkitEnterFullscreen) {
+      $('native-player').hidden = false;
+      $('native-player').onclick = () => {
+        optionsOpen(false);
+        try { playerVideo.webkitEnterFullscreen(); }
+        catch { $('playstatus').textContent = 'A rendszerszintű lejátszó nem elérhető.'; }
+      };
+    }
+  }
+  playerVideo.onclick = () => {
+    playerVideo.focus({ preventScroll: true });
+    if (!iosDevice) togglePlay();
+    else revealChrome();
+  };
+  $('transport').addEventListener('click', (event) => {
+    if (event.detail && event.target.closest('button')) playerVideo.focus({ preventScroll: true });
+  });
+  ['timeupdate', 'durationchange', 'play', 'pause', 'seeked'].forEach((name) =>
+    playerVideo.addEventListener(name, paintTransport),
+  );
   playerVideo.addEventListener('ended', function () {
     if (
       !currentTitle ||
@@ -1135,7 +1246,7 @@
     var cur = document.activeElement,
       scope = $('player').classList.contains('cinema') ? $('player') : document,
       items = Array.prototype.filter.call(
-        scope.querySelectorAll('button,input,select,video[controls],a[href]'),
+        scope.querySelectorAll('button,input,select,video[tabindex],a[href]'),
         visible,
       );
     if (!items.length) return;
@@ -1172,6 +1283,17 @@
       code = e.keyCode;
     if (activeVideo) {
       revealChrome();
+      const target = document.activeElement;
+      if (target === playerVideo || target === document.body) {
+        if ([' ', 'Home', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(key)) {
+          e.preventDefault();
+          if (key === 'Home') seekTo(0, true);
+          else if (key === 'ArrowLeft' || key === 'ArrowRight')
+            seekTo(playerVideo.currentTime + (key === 'ArrowLeft' ? -10 : 10));
+          else if (!e.repeat) togglePlay();
+          return;
+        }
+      }
       if (
         (key === 'Escape' || key === 'Backspace' || code === 10009) &&
         document.activeElement.tagName !== 'INPUT'
@@ -1185,7 +1307,7 @@
       }
       if ($('player').classList.contains('cinema') && e.key === 'Tab') {
         var items = Array.prototype.filter.call(
-          $('player').querySelectorAll('button,input,select,video[controls]'),
+          $('player').querySelectorAll('button,input,select,video[tabindex]'),
           visible,
         );
         if (

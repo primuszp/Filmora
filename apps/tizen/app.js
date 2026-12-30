@@ -18,6 +18,8 @@
     ready = false,
     paused = false,
     control = 0,
+    speed = 1,
+    maxSpeed = 4,
     position = 0,
     duration = 0;
   let audio = [],
@@ -869,7 +871,8 @@
   }
   function progress() {
     $('bar').style.width = (duration ? Math.min(100, (position * 100) / duration) : 0) + '%';
-    $('now').textContent = playing.title + '      ' + time(position) + ' / ' + time(duration);
+    $('now').textContent = playing.title || list[idx].title;
+    $('clock').textContent = time(position) + '  /  ' + time(duration);
   }
   function hud() {
     if (!ready || picker) return;
@@ -879,54 +882,90 @@
     progress();
     let a = $('actions');
     a.textContent = '';
-    let names = [
-      '−30 mp',
-      paused ? '▶ Folytatás' : 'Ⅱ Szünet',
-      '+30 mp',
-      'Hangsáv · ' + (ai < 0 ? 'Alapértelmezett' : ai + 1 + ' ' + audio[ai].label),
-      'Felirat · ' + (si < 0 ? 'Ki' : si + 1 + ' ' + subs[si].label),
-      'Bezárás',
+    const items = [
+      ['restart', 'Elölről'],
+      ['back', '−30 mp'],
+      ['pause', paused ? 'Folytatás' : 'Szünet'],
+      ['forward', '+30 mp'],
+      ['speed', speed + '×'],
+      ['audio', 'Hangsáv · ' + (ai < 0 ? 'Alapértelmezett' : ai + 1 + ' ' + audio[ai].label)],
+      ['sub', 'Felirat · ' + (si < 0 ? 'Ki' : si + 1 + ' ' + subs[si].label)],
+      ['close', 'Bezárás'],
     ];
-    names.forEach((s, i) => a.appendChild(btn('', s, () => act(i))));
+    items.forEach(([action, label], i) => {
+      const button = btn('', label, () => act(i));
+      button.dataset.action = action;
+      if (action === 'pause') button.className = paused ? 'start' : 'pause';
+      if (action === 'speed') {
+        button.setAttribute('aria-label', 'Sebesség ' + label);
+        button.classList.toggle('fast', speed !== 1);
+      }
+      a.appendChild(button);
+    });
     a.children[control].focus();
-    if (!paused) hudTimer = setTimeout(hideHud, 5500);
+    if (!paused && speed === 1) hudTimer = setTimeout(hideHud, 5500);
+  }
+  function changeSpeed(next) {
+    if (speed === next) return true;
+    try {
+      api.setSpeed(next);
+      speed = next;
+      return true;
+    } catch {
+      if (next === 4) maxSpeed = 2;
+      note('Ez a sebesség ennél a videónál nem érhető el.');
+      return false;
+    }
+  }
+  function jump(target, restart) {
+    if (seekBusy || duration <= 0) return;
+    if (!changeSpeed(1)) return;
+    const token = req;
+    seekBusy = true;
+    const failed = () => {
+      if (token !== req) return;
+      seekBusy = false;
+      note('A tekerés nem sikerült.');
+    };
+    try {
+      api.seekTo(target, () => {
+        if (token !== req || !playing) return;
+        seekBusy = false;
+        position = target;
+        if (restart) {
+          lastSaved = 0;
+          saveState(catalog.resumeKey(titleId, playing), '0');
+          if (paused) {
+            try { api.play(); paused = false; }
+            catch { note('Nyomd meg a Folytatás gombot.'); }
+          }
+          control = 2;
+        }
+        caption();
+        hud();
+      }, failed);
+    } catch { failed(); }
   }
   function act(i) {
     if (!ready) return;
     control = i;
+    const action = $('actions').children[i].dataset.action;
     try {
-      if (i === 5) {
-        close();
-        return;
-      }
-      if (i === 1) {
+      if (action === 'close') return close();
+      if (action === 'audio' || action === 'sub') return pick(action);
+      if (action === 'pause') {
         if (paused) api.play();
         else api.pause();
         paused = !paused;
+      } else if (action === 'speed' && !seekBusy) {
+        changeSpeed(speed >= maxSpeed ? 1 : speed * 2);
+      } else if (action === 'restart') {
+        jump(0, true);
+      } else if (action === 'back' || action === 'forward') {
+        const next = position + (action === 'back' ? -30000 : 30000);
+        jump(Math.max(0, Math.min(duration - 1000, next)), false);
       }
-      if ((i === 0 || i === 2) && !seekBusy && duration > 0) {
-        seekBusy = true;
-        api.seekTo(
-          Math.min(Math.max(0, duration - 1000), Math.max(0, position + (i === 0 ? -30000 : 30000))),
-          () => {
-            seekBusy = false;
-          },
-          () => {
-            seekBusy = false;
-            note('A tekerés nem sikerült.');
-          },
-        );
-      }
-      if (i === 3) {
-        pick('audio');
-        return;
-      }
-      if (i === 4) {
-        pick('sub');
-        return;
-      }
-    } catch (e) {
-      seekBusy = false;
+    } catch {
       note('A művelet nem érhető el.');
     }
     hud();
@@ -972,7 +1011,9 @@
     subManual = extLoaded = false;
     mode = 'play';
     playing = videos[ep];
-    control = 1;
+    control = 2;
+    speed = 1;
+    maxSpeed = 4;
     lastSaved = position = duration = 0;
     paused = ready = seekBusy = false;
     ai = si = -1;
@@ -1159,11 +1200,11 @@
       }
       if (!ready) return;
       if (k === 10252 || (k === 415 && paused) || (k === 19 && !paused)) {
-        act(1);
+        act(2);
         return;
       }
       if (k === 412 || k === 417) {
-        act(k === 412 ? 0 : 2);
+        act(k === 412 ? 1 : 3);
         return;
       }
       if (picker) {
@@ -1171,12 +1212,12 @@
         return;
       }
       if (k === 38 || k === 40) {
-        control = k === 38 ? 3 : 4;
+        control = k === 38 ? 5 : 6;
         act(control);
         return;
       }
       if ($('hud').hidden) {
-        control = 1;
+        control = 2;
         hud();
         return;
       }
@@ -1184,7 +1225,10 @@
         act(control);
         return;
       }
-      if (k === 37 || k === 39) control = (control + (k === 37 ? 5 : 1)) % 6;
+      if (k === 37 || k === 39) {
+        const count = $('actions').children.length;
+        control = (control + count + (k === 37 ? -1 : 1)) % count;
+      }
       hud();
       return;
     }

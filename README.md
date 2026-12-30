@@ -73,6 +73,14 @@ Look for `STARTED`, then check `server.log` for `READY` and try [the API checks]
 
 **All clients.** Choose *Minden* (all), *Filmek* (movies), *Sorozatok* (series) or *Kedvencek* (favourites). Combine a genre with an accent-insensitive title, genre or year search. Sort by title A–Z, newest year or highest rating. The heart applies to a whole title. On a series page, choose a season and then an episode. The watched control applies to that video. Reaching the end marks it watched. Closing early saves a resume point when sufficiently far from either end.
 
+### Playback controls
+
+Resume is automatic. **Elölről** (start over) jumps to zero and plays, even from pause. It clears the previous resume point for that video only. Use the orange play/pause button or Space in the web and Windows players. Home starts over with focus on the video. The skip buttons move ten seconds and the timeline seeks to a specific point.
+
+- **Web and Windows** support 0.75×, 1×, 1.25×, 1.5×, 1.75× and 2× when the decoder permits. New videos start at 1×.
+- **Samsung** starts with play/pause selected. Press Left twice and OK for *Elölről*, or Right twice and OK to cycle 1× → 2× → 4× → 1×. The adjacent buttons skip 30 seconds. AVPlay uses repeated seeks for fast playback over HTTP. Sound may drop out. A jump or restart restores 1×. If controls are hidden, press OK to reveal them first.
+- **External VLC and the iOS system player** use their own controls. In Safari, use Filmora’s built-in player for the Filmora controls. If iOS reports no support for AVI or MKV, Filmora offers VLC immediately. You can still try playback in Safari. A compatible MP4 opens directly.
+
 ### Browser and iPhone
 
 Bookmark the server URL. **Popcorn** plays the original HTTP stream in the browser. Under *Beállítások* (settings), choose your audio and subtitle preferences. Filmora prefers Hungarian audio and forced Hungarian subtitles when the tracks can be identified and selected. You can change tracks or turn subtitles off. Browser support varies by container, codec and exposed tracks.

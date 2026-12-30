@@ -101,7 +101,36 @@
               ><button id="close-player" class="action close-action">✕ Bezárás</button>
             </div>
           </div>
-          <video id="video" controls playsinline preload="metadata" tabindex="0"></video>
+          <video id="video" playsinline preload="metadata" tabindex="0" aria-label="Videó"></video>
+          <div id="transport" role="group" aria-label="Lejátszás vezérlése">
+            <div class="timeline">
+              <span id="elapsed">0:00</span>
+              <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Lejátszási pozíció">
+              <span id="duration">0:00</span>
+            </div>
+            <div class="transport-row">
+              <button id="restart" title="Elölről (Home)" aria-label="Elölről">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+                <span>Elölről</span>
+              </button>
+              <div class="shuttle">
+                <button id="jump-back" aria-label="10 másodperccel vissza" title="Vissza 10 mp (←)">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 5a12 12 0 1 1-7 7M12 5l4-4M12 5l4 4"/></svg>10
+                </button>
+                <button id="toggle-play" aria-label="Lejátszás">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-symbol" d="M6 3L21 12L6 21Z"/></svg>
+                </button>
+                <button id="jump-forward" aria-label="10 másodperccel előre" title="Előre 10 mp (→)">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 5a12 12 0 1 1-7 7M12 5l4-4M12 5l4 4"/></svg>10
+                </button>
+              </div>
+              <select id="rate" aria-label="Lejátszási sebesség" title="Lejátszási sebesség">
+                <option value="0.75">0,75×</option><option value="1" selected>1×</option>
+                <option value="1.25">1,25×</option><option value="1.5">1,5×</option>
+                <option value="1.75">1,75×</option><option value="2">2×</option>
+              </select>
+            </div>
+          </div>
           <div id="player-drawer" class="player-drawer" hidden>
             <h4>Lejátszási beállítások</h4>
             <div class="track-controls">
@@ -116,6 +145,8 @@
               >
             </div>
             <p class="track-note" id="track-note" aria-live="polite"></p>
+            <button id="native-player" class="action" hidden>iPhone-lejátszó és AirPlay</button>
+            <label class="volume-row">Hangerő <input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
             <div class="drawer-actions">
               <button id="mute" class="action" aria-pressed="false">Hang kikapcsolása</button
               ><button

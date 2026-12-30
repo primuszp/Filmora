@@ -4,32 +4,90 @@
  Background="Black" Foreground="White" Width="1150" Height="775" MinWidth="860" MinHeight="480"
  WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
  Loaded="Start" Closed="ExitPlayer" PreviewKeyDown="KeyPressed" PreviewMouseMove="Wake" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Button" x:Key="Round" BasedOn="{StaticResource Btn}">
+   <Setter Property="Width" Value="50"/>
+   <Setter Property="Height" Value="50"/>
+   <Setter Property="Padding" Value="0"/>
+   <Setter Property="FontSize" Value="15"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border Name="Ring" Background="{TemplateBinding Background}" CornerRadius="32">
+       <ContentPresenter Name="Icon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Background" Value="#405470"/><Setter TargetName="Icon" Property="TextElement.Foreground" Value="White"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Background" Value="#FFCF8F"/><Setter TargetName="Icon" Property="TextElement.Foreground" Value="#101923"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Ring" Property="Opacity" Value=".72"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="RepeatButton" x:Key="Segment">
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="RepeatButton">
+     <Border Background="{TemplateBinding Background}" Height="5" CornerRadius="2"/>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Name="TopBar" Background="#0A111C" Height="56">
    <Button DockPanel.Dock="Left" Content="←   Vissza" Click="Leave" Margin="14,8"/>
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,18,0">
+    <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Hang" Foreground="{StaticResource Muted}"/>
+    <ComboBox Name="Audio" Width="174" SelectionChanged="AudioChanged" AutomationProperties.Name="Hangsáv"/>
+    <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="Felirat" Foreground="{StaticResource Muted}"/>
+    <ComboBox Name="Subs" Width="174" SelectionChanged="SubChanged" AutomationProperties.Name="Felirat"/>
+   </StackPanel>
    <TextBlock Name="Caption" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
   </DockPanel>
   <vlc:VideoView Grid.Row="1" Name="Surface" Focusable="False"/>
-  <StackPanel Grid.Row="2" Name="Controls" Background="#0F1A2A">
-   <DockPanel Margin="16,8,16,0">
+  <StackPanel Grid.Row="2" Name="Controls" Background="#0A111C">
+   <DockPanel Margin="24,10,24,0" Height="28">
     <TextBlock Name="Feedback" DockPanel.Dock="Left" Foreground="#FFBC61" VerticalAlignment="Center" Margin="0,0,12,0"/>
-    <TextBlock Name="TimeText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"/>
-    <Slider Name="Seek" Maximum="1" IsMoveToPointEnabled="True" PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd"/>
+    <TextBlock Name="TimeText" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" Margin="16,0,0,0"/>
+    <Slider Name="Seek" Maximum="1" IsMoveToPointEnabled="True" Cursor="Hand" AutomationProperties.Name="Lejátszási pozíció"
+            PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd">
+     <Slider.Template>
+      <ControlTemplate TargetType="Slider">
+       <Grid Background="Transparent">
+        <Border Background="#39495C" Height="5" CornerRadius="2"/>
+        <Track x:Name="PART_Track">
+         <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Segment}" Background="{StaticResource Orange}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+         <Track.Thumb><Thumb Width="16" Height="16">
+          <Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{StaticResource Orange}"/></ControlTemplate></Thumb.Template>
+         </Thumb></Track.Thumb>
+         <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Segment}" Background="Transparent" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+        </Track>
+       </Grid>
+      </ControlTemplate>
+     </Slider.Template>
+    </Slider>
    </DockPanel>
-   <Grid Margin="14,6,14,14">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel Orientation="Horizontal">
-     <Button Content="−10" Click="Rewind" ToolTip="10 másodperccel vissza"/>
-     <Button Name="Pause" Click="PausePlay" Width="86" Style="{StaticResource Primary}" Margin="6,0" Content="Szünet"/>
-     <Button Content="+10" Click="Forward" ToolTip="10 másodperccel előre"/>
+   <Grid Margin="20,6,20,16">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Button Name="Restart" Click="RestartPlay" ToolTip="Lejátszás elölről   Home" AutomationProperties.Name="Elölről" Padding="12,9">
+      <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" Margin="0,3,7,0"/><TextBlock Text="Elölről"/></StackPanel>
+     </Button>
+     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" Margin="8,0,0,0" ToolTip="Némítás"/>
+     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="84" VerticalAlignment="Center" ValueChanged="VolumeChanged" AutomationProperties.Name="Hangerő"/>
     </StackPanel>
-    <DockPanel Grid.Column="1" Margin="14,0,0,0"><TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Hang"/><ComboBox Name="Audio" SelectionChanged="AudioChanged" AutomationProperties.Name="Hangsáv"/></DockPanel>
-    <DockPanel Grid.Column="2" Margin="14,0,0,0"><TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Felirat"/><ComboBox Name="Subs" SelectionChanged="SubChanged" AutomationProperties.Name="Felirat"/></DockPanel>
-    <StackPanel Orientation="Horizontal" Grid.Column="3" Margin="8,0,0,0">
-     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" ToolTip="Némítás"/>
-     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="88" VerticalAlignment="Center" ValueChanged="VolumeChanged"/>
-     <Button Style="{StaticResource Glyph}" Content="&#xE740;" Click="Fullscreen" Margin="6,0,0,0" ToolTip="Teljes képernyő   F"/>
+    <StackPanel Grid.Column="1" Orientation="Horizontal">
+     <Button Content="−10" Style="{StaticResource Round}" Click="Rewind" ToolTip="10 másodperccel vissza   ←"/>
+     <Button Name="Pause" Click="PausePlay" Style="{StaticResource Round}" Background="{StaticResource Orange}" Foreground="#111B29"
+             Width="58" Height="58" Margin="16,0" FontFamily="Segoe MDL2 Assets" FontSize="23" ToolTip="Szünet" Content="&#xE769;"/>
+     <Button Name="ForwardButton" Content="+10" Style="{StaticResource Round}" Click="Forward" ToolTip="10 másodperccel előre   →"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+     <TextBlock Text="Sebesség" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+     <ComboBox Name="Speed" Width="95" SelectionChanged="RateChanged" AutomationProperties.Name="Sebesség"/>
+     <Button Style="{StaticResource Glyph}" Content="&#xE740;" Click="Fullscreen" Margin="12,0,0,0" ToolTip="Teljes képernyő   F"/>
     </StackPanel>
    </Grid>
   </StackPanel>

@@ -103,7 +103,15 @@ public partial class MainWindow
                 player.Subs.SelectedIndex = 0;
                 player.Pause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(600);
-                Check((string)player.Pause.Content == "Indítás", "pause");
+                Check(player.Pause.ToolTip.ToString()!.Contains("Folytatás"), "pause");
+                player.Speed.SelectedIndex = 3;
+                Check(player.PlaybackRate == 1.5f, "1.5x");
+                player.ForwardButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(650);
+                Check(player.Position > 9500, "jump forward");
+                player.Restart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(750);
+                Check(player.Restarted && player.Position < 4000 && player.Pause.ToolTip.ToString()!.Contains("Szünet"), "restart");
             }
             finally { player.Close(); }
             File.AppendAllText(log, "PASS\n");

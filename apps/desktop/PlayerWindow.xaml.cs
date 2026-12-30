@@ -21,12 +21,17 @@ public partial class PlayerWindow : Window
     DateTime wake = DateTime.UtcNow;
     Point mouse;
     public long Position { get; private set; }
+    static readonly float[] Rates = [0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f];
+    public bool Restarted { get; private set; }
+    public float PlaybackRate => player?.Rate ?? 1f;
     public bool Finished { get; private set; }
     public string? TestFile { get; init; }
     public PlayerWindow(Library library, Video video, string title, long position)
     {
         lib = library; item = video; resume = position;
         InitializeComponent();
+        Speed.ItemsSource = Rates.Select(r => r.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("hu-HU")) + "×").ToArray();
+        Speed.SelectedIndex = 1;
         Title = Caption.Text = title + (video.Episode > 0 ? $"    •    {video.Season}. évad   {video.Episode}. rész" : "");
     }
     async void Start(object sender, RoutedEventArgs e)
@@ -115,7 +120,9 @@ public partial class PlayerWindow : Window
         if (player == null || closed || failed) return;
         if (!player.IsPlaying && player.State != VLCState.Paused) return;
         Feedback.Text = "";
-        Pause.Content = player.IsPlaying ? "Szünet" : "Indítás";
+        Pause.Content = player.IsPlaying ? "\uE769" : "\uE768";
+        Pause.ToolTip = player.IsPlaying ? "Szünet   Space" : "Folytatás   Space";
+        System.Windows.Automation.AutomationProperties.SetName(Pause, (string)Pause.ToolTip);
         Tracks();
         var length = player.Length;
         if (!resumed && length > 0 && player.IsSeekable)
@@ -130,7 +137,7 @@ public partial class PlayerWindow : Window
         var now = Mouse.GetPosition(this);
         if (now != mouse) { mouse = now; ShowBar(); }
         if (!player.IsPlaying) ShowBar();
-        else if (WindowState == WindowState.Maximized && !seeking && !Audio.IsDropDownOpen && !Subs.IsDropDownOpen &&
+        else if (WindowState == WindowState.Maximized && !seeking && !Audio.IsDropDownOpen && !Subs.IsDropDownOpen && !Speed.IsDropDownOpen &&
             !Controls.IsMouseOver && !TopBar.IsMouseOver && (DateTime.UtcNow - wake).TotalSeconds > 3)
             TopBar.Visibility = Controls.Visibility = Visibility.Collapsed;
     }
@@ -155,6 +162,28 @@ public partial class PlayerWindow : Window
         if (player is { IsSeekable: true, Length: > 0 }) player.Time = Math.Clamp(player.Time + delta, 0, player.Length - 1);
         ShowBar();
     }
+    void RestartPlay(object s, RoutedEventArgs e)
+    {
+        if (player is not { IsSeekable: true } || failed) return;
+        resumed = Restarted = true;
+        Position = player.Time = 0;
+        Seek.Value = 0;
+        if (player.State == VLCState.Paused) player.SetPause(false);
+        ShowBar();
+    }
+    void RateChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (changing || player == null || Speed.SelectedIndex < 0) return;
+        int previous = Array.IndexOf(Rates, PlaybackRate);
+        if (player.SetRate(Rates[Speed.SelectedIndex]) != 0)
+        {
+            changing = true;
+            Speed.SelectedIndex = previous < 0 ? 1 : previous;
+            changing = false;
+            Feedback.Text = "Ez a sebesség nem érhető el.";
+        }
+        ShowBar();
+    }
     void Rewind(object s, RoutedEventArgs e) => Jump(-10000);
     void Forward(object s, RoutedEventArgs e) => Jump(10000);
     void SeekStart(object s, MouseButtonEventArgs e) => seeking = true;
@@ -176,11 +205,12 @@ public partial class PlayerWindow : Window
     }
     void KeyPressed(object s, KeyEventArgs e)
     {
-        if (Audio.IsDropDownOpen || Subs.IsDropDownOpen) return;
+        if (Audio.IsDropDownOpen || Subs.IsDropDownOpen || Speed.IsDropDownOpen) return;
         ShowBar();
         switch (e.Key)
         {
             case Key.Escape: Close(); break;
+            case Key.Home: RestartPlay(s, e); break;
             case Key.Space: PausePlay(s, e); break;
             case Key.F: case Key.F11: Fullscreen(s, e); break;
             case Key.Left: Jump(-10000); break;

@@ -99,6 +99,28 @@ const server = http.createServer((req, res) => {
     await open();
     const t = await page.$eval('#video', (v) => v.currentTime);
     assert(t >= 7.8 && t < 10, 'resume at ' + t);
+    const click = (id) => page.$eval('#' + id, (el) => el.click());
+    await click('toggle-play');
+    assert(await page.$eval('#video', (v) => v.paused));
+    await page.select('#rate', '1.5');
+    assert.equal(await page.$eval('#video', (v) => v.playbackRate), 1.5);
+    await click('jump-back');
+    await page.waitForFunction(() => document.querySelector('#video').currentTime < 1);
+    await click('jump-forward');
+    await page.waitForFunction(() => document.querySelector('#video').currentTime >= 10);
+    await click('restart');
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video');
+      return !v.paused && !v.seeking && v.currentTime < 2;
+    });
+    await click('close-player');
+    assert.doesNotMatch(await page.$eval('.episode', (el) => el.textContent), /Folytatás/);
+    await open();
+    assert.equal(await page.$eval('#video', (v) => v.playbackRate), 1);
+    for (const [width, height] of [[320, 568], [844, 390], [1280, 720]]) {
+      await page.setViewport({ width, height });
+      assert(await page.$eval('#transport', (el) => el.scrollWidth <= el.clientWidth + 1));
+    }
     await page.$eval('#video', (v) => {
       v.currentTime = 17;
     });

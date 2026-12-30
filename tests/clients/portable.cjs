@@ -30,6 +30,17 @@ const titles = [
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       let library = 'alpha';
+      if (tv) await page.evaluateOnNewDocument(() => {
+        window.ops = [];
+        window.webapis = { avplay: {
+          open() {}, setDisplayRect() {}, play() { ops.push('play'); }, pause() { ops.push('pause'); },
+          setListener(events) { window.events = events; }, prepareAsync(done) { done(); },
+          getDuration: () => 180000, getTotalTrackInfo: () => [], getCurrentStreamInfo: () => [],
+          seekTo(ms, done) { ops.push(ms); done(); },
+          setSpeed(n) { if (n === 4) throw Error('unsupported'); ops.push('x' + n); },
+          stop() {}, close() {},
+        }};
+      });
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const file = new URL(req.url()).pathname.slice(1);
@@ -75,6 +86,25 @@ const titles = [
         return page.$eval('.mark', (e) => e.getAttribute('aria-pressed'));
       };
       assert.equal(await open(), 'false');
+      if (tv) {
+        await page.click('.episode');
+        await page.waitForSelector('#hud:not([hidden])');
+        await page.evaluate(() => events.oncurrentplaytime(68000));
+        await key('Escape');
+        await key('Enter');
+        assert(await page.evaluate(() => ops.includes(68000)));
+        const action = (id) => page.click('#actions [data-action="' + id + '"]');
+        await action('speed');
+        await action('speed');
+        assert.match(await page.$eval('[data-action=speed]', el => el.innerText), /2×/);
+        await action('pause');
+        await action('restart');
+        const ops = await page.evaluate(() => window.ops);
+        assert(ops.includes('x2') && ops.includes('x1') && ops.includes(0) && ops.includes('pause'));
+        assert.equal(ops.at(-1), 'play');
+        await key('Escape');
+        assert.doesNotMatch(await page.$eval('.episode', el => el.innerText), /Folytatás/);
+      }
       await page.click('.mark');
       assert.equal(await open(), 'true');
       const pressed = () => page.$eval('#favorite', (b) => b.getAttribute('aria-pressed'));

@@ -16,10 +16,13 @@ A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelöl
 
 | Billentyű | Lejátszás alatt |
 |---|---|
+| Home | Lejátszás elölről, a korábbi folytatási pont törlésével |
 | Szóköz | Szünet vagy folytatás |
 | Balra, jobbra | 10 másodperces ugrás |
 | F vagy F11 | Teljes képernyő vagy ablak |
 | Esc | Vissza az adatlapra vagy a katalógusba |
+
+A Sebesség menüben 0,75×, 1×, 1,25×, 1,5×, 1,75× és 2× közül választhatsz. A következő videó ismét normál sebességgel indul.
 
 ## Összetevők
 
