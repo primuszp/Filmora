@@ -2,8 +2,8 @@ const fs = require('fs'),
   path = require('path'),
   assert = require('assert');
 const puppeteer = require('puppeteer');
-const base = 'http://' + require('../.local/settings.json').host + ':8095';
-const file = fs.readFileSync(path.join(__dirname, '../dist/web/index.html'), 'utf8');
+const base = 'http://' + require('../../.local/settings.json').host + ':8095';
+const file = fs.readFileSync(path.join(__dirname, '../../dist/web/index.html'), 'utf8');
 const edge = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -68,7 +68,7 @@ const edge = [
             .respond({
               status: 200,
               contentType: 'image/png',
-              body: fs.readFileSync(path.join(__dirname, '../assets/icon.png')),
+              body: fs.readFileSync(path.join(__dirname, '../../assets/icon.png')),
             })
             .catch(() => {});
         else if (req.resourceType() === 'media') req.respond({ status: 204, body: '' }).catch(() => {});
@@ -122,7 +122,27 @@ const edge = [
         await page.waitForSelector('#player:not([hidden])');
         assert.equal(await page.$eval('#video', (e) => e.getAttribute('src')), '/video/3537');
         assert.equal(await page.$eval('#vlc-open', (e) => e.hidden), true);
+        await page.$eval('#video', (v) => {
+          Object.defineProperties(v, {
+            duration: { value: 3600 },
+            currentTime: { value: 72, writable: true },
+          });
+          v.dispatchEvent(new Event('loadedmetadata'));
+          v.dispatchEvent(new Event('timeupdate'));
+        });
+        await page.$eval('#close-player', (b) => b.click());
+        assert.match(await page.$eval('.episode', (b) => b.textContent), /0:01:12/);
+        await page.click('.episode');
+        assert.equal(
+          await page.$eval('#video', (v) => {
+            v.currentTime = 0;
+            v.dispatchEvent(new Event('loadedmetadata'));
+            return v.currentTime;
+          }),
+          72,
+        );
         await page.evaluate(() => document.querySelector('#video').dispatchEvent(new Event('ended')));
+        assert.doesNotMatch(await page.$eval('.episode', (b) => b.textContent), /Folytatás/);
         assert.equal(await page.$eval('.mark', (b) => b.getAttribute('aria-pressed')), 'true');
         console.log('DESKTOP_UI_OK', count, 'browser player unchanged');
       }

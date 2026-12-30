@@ -956,11 +956,16 @@ a:focus-visible {
 .in-detail .foot {
   display: none;
 }
-.back {
+.detail-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   position: absolute;
   right: 5%;
   top: 29px;
   z-index: 2;
+}
+.detail-tools .action {
   background: #101b2cda;
 }
 #detail-body {
@@ -1242,9 +1247,11 @@ a:focus-visible {
   .in-detail header {
     top: 16px;
   }
-  .back {
+  .detail-tools {
     right: 16px;
     top: 15px;
+  }
+  .detail-tools .action {
     min-height: 40px;
     padding: 8px 13px;
   }
@@ -1373,5 +1380,76 @@ a:focus-visible {
   .controls .find {
     order: 4;
     flex: 1 0 100%;
+  }
+}
+
+.heart,
+#favorite[aria-pressed='true'] {
+  color: var(--accent);
+}
+#favorite {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 25px;
+  line-height: 1;
+}
+.detail-tools .action:focus-visible,
+#favorite:focus-visible {
+  background: var(--accent);
+  color: #101923;
+}
+.resume {
+  display: block;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-size: 0.8em;
+  margin-top: 3px;
+}
+#sort {
+  width: auto;
+  cursor: pointer;
+}
+@media (min-width: 721px) and (max-width: 1249px) {
+  .controls .tabs {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .controls #genres {
+    min-width: 0;
+    flex: 1;
+  }
+  .controls .find {
+    min-width: 140px;
+  }
+}
+@media (max-width: 720px) {
+  .controls .tab {
+    padding-inline: 3px;
+    font-size: clamp(12px, 3.8vw, 15px);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 42%);
+  }
+  .controls .tabs {
+    grid-column: 1 / -1;
+  }
+  .controls #sort {
+    order: 2;
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .controls .settings-toggle {
+    order: 5;
+  }
+  .controls .find {
+    width: 100%;
+  }
+}
+@media (max-width: 400px) {
+  .in-detail .brand {
+    display: none;
   }
 }

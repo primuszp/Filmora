@@ -138,7 +138,8 @@ public partial class MainWindow : Window
             Search.Clear();
             Genres.ItemsSource = new[] { "Minden műfaj" }.Concat(movies.SelectMany(t => t.Genres).Distinct()
                 .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)).ToArray();
-            Genres.SelectedIndex = Sort.SelectedIndex = 0;
+            Genres.SelectedIndex = 0;
+            Sort.SelectedIndex = state.SortIndex is 1 or 2 ? state.SortIndex : 0;
             updating = false;
             Preferences.Visibility = Visibility.Collapsed;
             Shell.IsEnabled = true;
@@ -166,7 +167,13 @@ public partial class MainWindow : Window
     }
     void FilterChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!updating && IsLoaded) Render();
+        if (updating || !IsLoaded || server == null) return;
+        if (sender == Sort && Sort.SelectedIndex >= 0)
+        {
+            state.SortIndex = Sort.SelectedIndex;
+            Save();
+        }
+        Render();
     }
     void Render(bool restore = false)
     {

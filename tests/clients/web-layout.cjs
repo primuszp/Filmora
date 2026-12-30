@@ -2,8 +2,10 @@ const fs = require('node:fs'),
   path = require('node:path'),
   assert = require('node:assert/strict'),
   puppeteer = require('puppeteer');
-const base = 'http://' + require('../.local/settings.json').host + ':8095';
-const out = path.join(__dirname, '../dist');
+const shots = path.join(__dirname, '../../dist/screenshots');
+fs.mkdirSync(shots, { recursive: true });
+const base = 'http://' + require('../../.local/settings.json').host + ':8095';
+const out = path.join(__dirname, '../../dist');
 const edge = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -64,10 +66,21 @@ const edge = [
       assert(await fits());
       assert.equal(await page.title(), 'Filmora');
       const heights = await page.evaluate(() =>
-        ['genres', 'search', 'settings-toggle'].map((id) => document.getElementById(id).offsetHeight),
+        ['genres', 'sort', 'search', 'settings-toggle'].map(
+          (id) => document.getElementById(id).offsetHeight,
+        ),
       );
       console.log('Toolbar heights', width, heights);
-      assert.deepEqual(heights, [44, 44, 44]);
+      assert.deepEqual(heights, [44, 44, 44, 44]);
+      const controls = await page.$$eval(
+        '.controls > select,.controls > input,.controls > button',
+        (els) => els.map((e) => [e.offsetWidth, e.offsetTop]),
+      );
+      assert(
+        controls.every(([w]) => w >= 105),
+        JSON.stringify(controls),
+      );
+      assert.equal(new Set(controls.map(([, top]) => top)).size, width <= 720 ? 2 : 1);
       await page.waitForFunction(
         () => document.querySelector('.card[data-id="3606"] img')?.naturalWidth >= 200,
       );
@@ -86,14 +99,13 @@ const edge = [
         }),
         'single orange poster focus',
       );
-      if (width > 320)
-        await page.screenshot({ path: path.join(out, 'web-grid-' + width + '.jpg'), quality: 80 });
+      await page.screenshot({ path: path.join(shots, 'web-grid-' + width + '.jpg'), quality: 80 });
       await page.click('[data-id="3606"]');
       await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 1000);
       await page.waitForSelector('.watch');
       assert(await fits());
       if (width < 720) assert((await page.$eval('.watch', (e) => e.href)).startsWith('vlc-x-callback:'));
-      await page.screenshot({ path: path.join(out, 'web-detail-' + width + '.jpg'), quality: 80 });
+      await page.screenshot({ path: path.join(shots, 'web-detail-' + width + '.jpg'), quality: 80 });
       await page.click('#back');
       await page.click('.tab[data-filter="2"]');
       await page.click('.card[data-id="910002"]');
@@ -134,7 +146,7 @@ const edge = [
           s.boxShadow === 'none'
         );
       });
-      await page.screenshot({ path: path.join(out, 'web-seasons-' + width + '.jpg'), quality: 80 });
+      await page.screenshot({ path: path.join(shots, 'web-seasons-' + width + '.jpg'), quality: 80 });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await openSeries();
       assert.equal(await page.$eval('#season-2', (t) => t.getAttribute('aria-selected')), 'true');

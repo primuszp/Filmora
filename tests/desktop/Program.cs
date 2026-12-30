@@ -23,10 +23,14 @@ try
     var a = history.For("alpha");
     a.Favorites.Add(2);
     a.Mark(8, true);
+    a.SortIndex = 2;
     a.Positions[6] = 12000;
     history.Save();
     var next = new History(path);
     Check(next.For("alpha").Seen.Contains(8) && next.For("alpha").Favorites.Contains(2) && next.For("alpha").Positions[6] == 12000, "persist viewing state");
+    Check(next.For("alpha").SortIndex == 2 && next.For("beta").SortIndex == 0, "library sort order");
+    next.For("alpha").Mark(6, true);
+    Check(!next.For("alpha").Positions.ContainsKey(6), "mark clears resume point");
     Check(!next.For("beta").Seen.Contains(8), "separate libraries");
 }
 finally { if (Directory.Exists(path)) Directory.Delete(path, true); }

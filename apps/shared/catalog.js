@@ -35,11 +35,48 @@ const catalog = (() => {
       for (const item of items) for (const name of genres(item)) unique.set(name.toLowerCase(), name);
       return Array.from(unique.values()).sort((a, b) => a.localeCompare(b, 'hu'));
     },
+    favorite(id) {
+      return this.read('fav.' + id) === 'yes';
+    },
+    order() {
+      const key = this.read('sort');
+      return key === 'year' || key === 'rating' ? key : 'title';
+    },
+    sorted(items) {
+      const key = this.order();
+      // The NMJ catalog already supplies title order. Keep it as the tie-breaker.
+      if (key === 'title') return items;
+      return items.slice().sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0));
+    },
+    resumeKey(title, v) {
+      return 'ms.' + this.watchKey(title, v);
+    },
+    resume(title, v, duration = Infinity) {
+      const ms = Number(this.read(this.resumeKey(title, v)));
+      return Number.isSafeInteger(ms) && ms >= 5000 && ms <= duration - 3000 ? ms : 0;
+    },
+    saveProgress(save, title, v, ms, duration) {
+      if (!Number.isFinite(ms) || ms < 5000 || !Number.isFinite(duration) || duration <= 0) return;
+      save(this.resumeKey(title, v), String(ms <= duration - 3000 ? Math.floor(ms) : 0));
+    },
+    resumeLabel(title, v) {
+      const seconds = Math.floor(this.resume(title, v) / 1000);
+      if (!seconds) return '';
+      const two = (n) => String(n).padStart(2, '0');
+      return (
+        'Folytatás ' +
+        Math.floor(seconds / 3600) +
+        ':' +
+        two(Math.floor(seconds / 60) % 60) +
+        ':' +
+        two(seconds % 60)
+      );
+    },
     filter(items, type, genre, query) {
       const needle = fold(query);
       return items.filter(
         (t) =>
-          (!type || type === 'all' || t.type === String(type)) &&
+          (type === 'fav' ? this.favorite(t.id) : !type || type === 'all' || t.type === String(type)) &&
           (!genre || genres(t).some((g) => g.toLowerCase() === genre.toLowerCase())) &&
           (!needle || fold([t.title, t.genre, t.year].join(' ')).includes(needle)),
       );

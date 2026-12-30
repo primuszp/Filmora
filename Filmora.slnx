@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/desktop/">
+    <Project Path="apps/desktop/Filmora.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/desktop/">
+    <Project Path="tests/desktop/Checks.csproj" />
+  </Folder>
+</Solution>

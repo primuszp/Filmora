@@ -10,7 +10,7 @@ A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes v�
 
 ## Használat
 
-A **Ctrl+F** a keresőbe lép. Ékezet nélkül is kereshetsz cím, műfaj vagy év alapján. A szívvel jelölt filmeket és sorozatokat a Kedvencek lapon találod. Az **F5** újraolvassa a katalógust. Az **Esc** visszalép az adatlapról, vagy törli az aktuális keresést.
+A **Ctrl+F** a keresőbe lép. Ékezet nélkül is kereshetsz cím, műfaj vagy év alapján. A szívvel jelölt filmeket és sorozatokat a Kedvencek lapon találod. A rendezésnél választhatsz cím, értékelés vagy megjelenési év szerint. A program filmtáranként megjegyzi a sorrendet. Az **F5** újraolvassa a katalógust. Az **Esc** visszalép az adatlapról, vagy törli az aktuális keresést.
 
 A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelölés gomb átváltja a megnézettséget. A teljesen lejátszott videók automatikusan pipát kapnak. Az öt másodpercnél hosszabb lejátszást a program bezáráskor megjegyzi. A lejátszó a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, amennyiben a sávok jelölése alapján felismerhetők. A Hang és a Felirat menüvel módosíthatod a választást.
 

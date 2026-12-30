@@ -2,8 +2,10 @@ const fs = require('fs'),
   path = require('path'),
   assert = require('node:assert/strict'),
   puppeteer = require('puppeteer');
-const root = path.join(__dirname, '../dist/Filmtar'),
-  base = 'http://' + require('../.local/settings.json').host + ':8095';
+const shots = path.join(__dirname, '../../dist/screenshots');
+fs.mkdirSync(shots, { recursive: true });
+const root = path.join(__dirname, '../../dist/Filmtar'),
+  base = 'http://' + require('../../.local/settings.json').host + ':8095';
 (async () => {
   const edge = [
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -127,7 +129,7 @@ const root = path.join(__dirname, '../dist/Filmtar'),
     console.log('catalog', await page.$eval('#count', (n) => n.textContent));
 
     const snap = async (n) => {
-      await page.screenshot({ path: path.join(__dirname, '../dist', n + '.jpg'), quality: 83 });
+      await page.screenshot({ path: path.join(shots, n + '.jpg'), quality: 83 });
     };
     const keys = async (...aa) => {
       for (let k of aa) await key(k);
@@ -196,6 +198,15 @@ const root = path.join(__dirname, '../dist/Filmtar'),
       'close',
     ])
       assert(calls.includes(s), s);
+    await key('Enter');
+    await page.waitForSelector('#hud:not([hidden])');
+    await page.evaluate(() => listener.oncurrentplaytime(72000));
+    await key('Escape');
+    assert.match(await page.$eval('.episode', (b) => b.textContent), /0:01:12/);
+    await key('Enter');
+    await page.waitForFunction(() => window.calls.includes('seek72000'));
+    await page.evaluate(() => listener.onstreamcompleted());
+    assert.doesNotMatch(await page.$eval('.episode', (b) => b.textContent), /Folytatás/);
     await keys('Escape', 'ArrowUp', 'ArrowRight', 'Enter');
     assert((await page.$eval('#count', (n) => n.textContent)).includes('53 cím'));
     await keys('ArrowDown', 'ArrowDown');

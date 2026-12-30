@@ -1,0 +1,43 @@
+# A Filmora használata
+
+[Áttekintés](../README.md) · [Windows és billentyűparancsok](Desktop.md) · [Telepítés](A210.md)
+
+## A tévén
+
+A borítók között a nyilakkal mozoghatsz. A felső sorból a **Fel** nyíl a menübe visz. A menü két vége összeér, így a Minden fülről gyorsan elérhető a kereső.
+
+| Művelet | Távirányító |
+| --- | --- |
+| Keresés az első borítóról a Minden nézetben | Fel → Balra → OK. Írd be a keresett szöveget, majd válaszd a Találatok gombot. |
+| Műfaj kiválasztása ugyaninnen | Fel → Balra → Balra → OK |
+| Rendezés | A felső menüben válaszd a Cím A–Z gombot. Az OK az év, az értékelés, majd újra a cím szerinti sorrendre vált. A Le nyíllal térhetsz vissza a borítókhoz. |
+| Adatlap | A borítón nyomj OK-t. |
+| Kedvencek | A film első lejátszógombjáról lépj felfelé. Sorozatnál az első epizódról az évadfülre, majd onnan még egyet felfelé. A szívnél az OK hozzáadja vagy eltávolítja a címet. |
+| Évad és epizód | Az évadok között a bal és jobb nyíl vált. Az OK vagy a Le nyíl az epizódokra lép. Egy évad esetén rögtön a részeket látod. |
+| Megnézettség | A részen Jobbra → OK. Balra visszalépsz a lejátszógombra. |
+| Hangsáv és felirat | Lejátszás közben a Fel a hangsávokat, a Le a feliratokat nyitja. A nyilakkal válassz, majd nyomj OK-t. |
+| Vissza | Bezárja a választót, leállítja a lejátszást vagy visszalép az előző nézetre. A szűrt katalógusban először a szöveg és a műfaj szerinti szűrést törli. |
+
+## Böngészőben és telefonon
+
+A Minden, Filmek, Sorozatok és Kedvencek fülek mellett a műfaj, a rendezés és a keresés együtt használható. Próbáld ki az `elo` vagy `tudomany` részletet. Ékezet nélkül is találatot kapsz, ha a katalógusban van megfelelő cím vagy műfaj.
+
+Az adatlap jobb felső sarkában a szív a teljes címet jelöli. A rész mellett a **Jelölés** csak arra az epizódra vonatkozik. A számláló az aktuális évadot, a borítón látható jelzés az egész sorozatot összesíti.
+
+A **Beállítások** alatt választhatsz elsődleges hangot és feliratot. A beépített lejátszóban azok a sávok kapcsolhatók, amelyeket a böngésző hozzáférhetővé tesz. iPhone-on a VLC külön alkalmazásként nyílik meg. Ha ott nézted végig a filmet, visszatéréskor kézzel jelöld megnézettnek.
+
+## Folytatás
+
+Indítsd el ugyanazt a filmet vagy epizódot azon az eszközön, ahol abbahagytad. A beépített lejátszók körülbelül öt másodperc után tárolnak használható pozíciót. A videó utolsó három másodpercében már nem érdemes folytatást várni. Az automatikus ugrás feltétele, hogy a lejátszó ismerje az időtartamot és tudjon tekerni. A kézi jelölés és a végigjátszás törli a mentett pozíciót.
+
+A böngésző a protokoll, gépnév és port együttese alapján tárolja az adatokat. Maradj ugyanannál a könyvjelzőnél. A 80-as és a 8095-ös porton megnyitott oldal külön előzményeket láthat. Az alkalmazás adatainak vagy a böngésző helyi tárának törlése elveszítheti a jelöléseket.
+
+## Hibaelhárítás
+
+| Jelenség | Első ellenőrzés |
+| --- | --- |
+| A szerver nem érhető el | Nyisd meg az adott Popcorn `http://<IP>:8095/health` címét a helyi hálózatról. Ha nincs válasz, ellenőrizd a címet, a szolgáltatást és az alhálózatot. |
+| A szerver válaszol, mégis üres a lista | Ellenőrizd az `/api/catalog` választ. Ha vannak címek, töröld a keresést, válaszd a Minden műfaj és a Minden nézetet. Kiszolgálóhiba esetén ellenőrizd az NMJ-t és a videómappát. |
+| Hiányzik egy film | Ellenőrizd a fájl tényleges helyét és NMJ-bejegyzését. A Filmora elrejti az elérhető videó nélküli címeket. |
+| Van adatlap, de a böngésző nem játssza le a fájlt | Próbáld meg ugyanazt a címet a Windows-kliensben vagy mobilon VLC-vel. A kiszolgáló nem kódolja át a fájlt. |
+| Eltűntek az előzmények | Ellenőrizd a böngészőprofilt, a címet, a portot és a gyűjtemény azonosítóját. Új telepítésnél a `filmora.conf` negyedik sora azonosítja a gyűjteményt. |

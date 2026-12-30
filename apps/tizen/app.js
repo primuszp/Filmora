@@ -138,10 +138,14 @@
   let genre = '',
     query = '',
     draft = '';
+  const categories = ['Minden', 'Filmek', 'Sorozatok', 'Kedvencek'];
+  function selection() {
+    return tab === 3 ? 'fav' : tab;
+  }
   function tabs() {
     const bar = $('filters');
     bar.textContent = '';
-    ['Minden', 'Filmek', 'Sorozatok'].forEach((label, i) => {
+    categories.forEach((label, i) => {
       const b = btn(i === tab ? 'chosen' : '', label, () => filter(i));
       b.setAttribute('aria-pressed', String(i === tab));
       bar.appendChild(b);
@@ -151,13 +155,24 @@
       b.id = id;
       bar.appendChild(b);
     }
+    const sortNames = { title: 'Cím A–Z', year: 'Év ↓', rating: 'Értékelés ↓' };
+    const order = catalog.order();
+    const sort = btn('', sortNames[order], () => {
+      saveState('sort', { title: 'year', year: 'rating', rating: 'title' }[order]);
+      filter(tab);
+      focusTab();
+      $('sort').focus();
+      hint('OK  Rendezés váltása      •      ↓  Filmek');
+    });
+    sort.id = 'sort';
+    bar.appendChild(sort);
     tool('genres', genre || 'Műfajok', genre);
     tool('find', query ? '„' + query + '”' : 'Keresés', query);
   }
   function filter(i) {
     tab = i;
     idx = 0;
-    list = catalog.filter(titles, tab, genre, query);
+    list = catalog.sorted(catalog.filter(titles, selection(), genre, query));
     tabs();
     grid();
   }
@@ -171,7 +186,7 @@
     pad.className = id;
     $('query').hidden = id !== 'find';
     $('browse-info').textContent =
-      ['Minden', 'Filmek', 'Sorozatok'][tab] +
+      categories[tab] +
       (id === 'find' ? (genre ? '  /  ' + genre : '') : query ? '  /  „' + query + '”' : '');
     function add(label, fn, name) {
       const b = btn('', label, fn);
@@ -194,7 +209,7 @@
       );
       edit(draft);
     } else {
-      const eligible = catalog.filter(titles, tab, '', query);
+      const eligible = catalog.filter(titles, selection(), '', query);
       for (const name of ['', ...catalog.genres(eligible)]) {
         const n = catalog.filter(eligible, 0, name, '').length;
         const b = add(name || 'Minden műfaj', () => {
@@ -213,7 +228,7 @@
     $('query').textContent = draft || 'Cím, műfaj vagy évszám';
     $('query').classList.toggle('empty', !draft);
     $('apply-search').textContent =
-      'Találatok (' + catalog.filter(titles, tab, genre, draft).length + ')';
+      'Találatok (' + catalog.filter(titles, selection(), genre, draft).length + ')';
   }
   function applyBrowse() {
     $('browse').hidden = true;
@@ -271,7 +286,9 @@
         openTitle();
       });
       b.appendChild(cover(x));
-      b.appendChild(make('div', 'label', x.title));
+      const label = make('div', 'label', x.title);
+      if (catalog.favorite(x.id)) label.prepend(make('span', 'heart', '♥ '));
+      b.appendChild(label);
       b.appendChild(
         make(
           'div',
@@ -370,6 +387,19 @@
         if (x.summary) col.appendChild(make('p', 'summary', clean(x.summary)));
         if (x.people && x.people.length)
           col.appendChild(make('div', 'cast ell', x.people.slice(0, 4).map(clean).join('   •   ')));
+        const favorite = btn('', '', () => {
+          const on = catalog.favorite(x.id);
+          saveState('fav.' + x.id, on ? 'no' : 'yes');
+          showFavorite();
+        });
+        function showFavorite() {
+          const on = catalog.favorite(x.id);
+          favorite.textContent = on ? '♥  Kedvenc' : '♡  Kedvencekhez';
+          favorite.setAttribute('aria-pressed', String(on));
+        }
+        favorite.id = 'favorite';
+        showFavorite();
+        d.appendChild(favorite);
         prepareList(x, col);
       })
       .catch(() => {
@@ -402,6 +432,7 @@
   function toggle(i) {
     ep = i;
     const v = videos[i];
+    saveState(catalog.resumeKey(titleId, v), '0');
     saveState(watchKey(v), seen(v) ? 'no' : 'yes');
     part = 'mark';
     episodes();
@@ -482,7 +513,12 @@
       });
       b.appendChild(make('span', 'ell', '▶   ' + label));
       b.appendChild(
-        make('small', '', [(v.format || '').toUpperCase(), v.codec].filter(Boolean).join('   ')),
+        make(
+          'small',
+          '',
+          catalog.resumeLabel(titleId, v) ||
+            [(v.format || '').toUpperCase(), v.codec].filter(Boolean).join('   '),
+        ),
       );
       row.appendChild(b);
       let w = btn('mark', watched ? '✓  Megnézve' : '○  Jelölés', () => toggle(i));
@@ -502,7 +538,9 @@
         '      •      '
       : '';
     if (part === 'tab')
-      hint('← →  Évad kiválasztása      •      OK vagy ↓  Epizódok      •      Vissza  Katalógus');
+      hint(
+        '↑  Kedvencek      •      ← →  Évad      •      OK vagy ↓  Epizódok      •      Vissza  Katalógus',
+      );
     else if (part === 'mark')
       hint(
         head +
@@ -513,12 +551,26 @@
     else
       hint(
         head +
-          (isSeries ? '↑ ↓  Epizódok      •      ' : '') +
+          (isSeries ? '↑ ↓  Epizódok      •      ' : '↑  Kedvencek      •      ') +
           'OK  Lejátszás      •      →  Jelölés      •      Vissza  ' +
           (isSeries && seasons.length > 1 ? 'Évadok' : 'Katalógus'),
       );
   }
   function detailKey(k) {
+    if (part === 'favorite') {
+      if (k === 13) $('favorite').click();
+      if (k === 40) {
+        part = isSeries ? 'tab' : 'row';
+        episodes();
+      }
+      return;
+    }
+    if (k === 38 && (part === 'tab' || (!isSeries && ep === 0))) {
+      part = 'favorite';
+      $('favorite').focus();
+      hint('OK  Kedvenc jelölése vagy törlése      •      ↓  Vissza a listához');
+      return;
+    }
     if (part === 'tab') {
       if (k === 37 || k === 39)
         chooseSeason(
@@ -879,7 +931,14 @@
     }
     hud();
   }
+  let lastSaved = 0;
+  function checkpoint() {
+    if (!playing || !ready || seekBusy) return;
+    catalog.saveProgress(saveState, titleId, playing, position, duration);
+    lastSaved = position;
+  }
   function close(msg) {
+    checkpoint();
     ++req;
     clearTimeout(loadTimer);
     clearTimeout(hudTimer);
@@ -914,7 +973,7 @@
     mode = 'play';
     playing = videos[ep];
     control = 1;
-    position = duration = 0;
+    lastSaved = position = duration = 0;
     paused = ready = seekBusy = false;
     ai = si = -1;
     audio = [];
@@ -936,6 +995,8 @@
       api.setListener({
         onstreamcompleted: () => {
           if (token === req && playing) {
+            ready = false;
+            saveState(catalog.resumeKey(titleId, playing), '0');
             saveState(watchKey(playing), 'yes');
             close();
           }
@@ -944,6 +1005,7 @@
         oncurrentplaytime: (t) => {
           if (token === req && ready) {
             position = t;
+            if (Math.abs(position - lastSaved) >= 10000) checkpoint();
             if (cues.length) caption();
             if (!$('hud').hidden) progress();
           }
@@ -963,6 +1025,28 @@
           api.play();
           ready = true;
           note('');
+          const start = catalog.resume(titleId, playing, duration);
+          if (start) {
+            seekBusy = true;
+            const failed = () => {
+              if (token !== req) return;
+              seekBusy = false;
+              note('A folytatás nem sikerült. Lejátszás az elejétől.');
+            };
+            try {
+              api.seekTo(
+                start,
+                () => {
+                  if (token !== req) return;
+                  position = lastSaved = start;
+                  seekBusy = false;
+                },
+                failed,
+              );
+            } catch {
+              failed();
+            }
+          }
           try {
             tracks();
           } catch (e) {
@@ -1021,6 +1105,10 @@
     if (mode === 'detail' || mode === 'tabs' || (mode === 'loading' && titles.length)) {
       ++req;
       note('');
+      if (tab === 3) {
+        list = list.filter((t) => catalog.favorite(t.id));
+        idx = Math.min(idx, Math.max(0, list.length - 1));
+      }
       grid();
       return;
     }

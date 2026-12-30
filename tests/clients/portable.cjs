@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
-const dir = path.join(__dirname, '../dist');
+const shots = path.join(__dirname, '../../dist/screenshots');
+fs.mkdirSync(shots, { recursive: true });
+const dir = path.join(__dirname, '../../dist');
 const installed = process.argv[2];
 const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
   .map((x) => x + '\\Microsoft\\Edge\\Application\\msedge.exe')
@@ -11,7 +13,7 @@ const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
 const titles = [
   { id: 910003, type: '1', title: 'Álom', genre: 'Dráma, Sci-Fi', year: '2000' },
   { id: 32, type: '2', title: 'Második', genre: 'Sci-Fi', year: '2021' },
-  { id: 33, type: '1', title: 'Alma', genre: 'Kaland', year: '1999' },
+  { id: 33, type: '1', title: 'Alma', genre: 'Kaland', year: '1999', rating: 9 },
 ];
 (async () => {
   const browser = await puppeteer.launch({
@@ -50,7 +52,11 @@ const titles = [
         if (!type || (!tv && file !== 'index.html')) return req.abort();
         return req.respond({
           contentType: type,
-          body: fs.readFileSync(installed ? path.join(installed, tv ? 'tizen' : 'server', file) : path.join(dir, tv ? 'Filmtar' : 'web', file)),
+          body: fs.readFileSync(
+            installed
+              ? path.join(installed, tv ? 'tizen' : 'server', file)
+              : path.join(dir, tv ? 'Filmtar' : 'web', file),
+          ),
         });
       });
       const key = (k) => page.keyboard.press(k);
@@ -65,20 +71,56 @@ const titles = [
           'no private fallback',
         );
         await page.click('.card');
-        await page.waitForSelector('.mark');
+        await page.waitForSelector('.mark', { visible: true });
         return page.$eval('.mark', (e) => e.getAttribute('aria-pressed'));
       };
       assert.equal(await open(), 'false');
       await page.click('.mark');
       assert.equal(await open(), 'true');
+      const pressed = () => page.$eval('#favorite', (b) => b.getAttribute('aria-pressed'));
+      assert.equal(await pressed(), 'false');
+      if (tv) {
+        await key('ArrowUp');
+        await key('Enter');
+      } else await page.click('#favorite');
+      assert.equal(await pressed(), 'true');
+      await open();
+      assert.equal(await pressed(), 'true');
+      await key('Escape');
+      await page.click(tv ? '#filters button:nth-child(4)' : '.tab[data-filter="fav"]');
+      assert.equal(await count(), 1);
+      await page.click('.card');
+      await page.waitForSelector('.mark', { visible: true });
+      await page.click('#favorite');
+      await key('Escape');
+      assert.equal(await count(), 0, 'removing the only favorite empties the favorites list');
+      await page.click(tv ? '#filters button:first-child' : '.tab[data-filter="all"]');
+      const first = () => page.$eval('.card', (c) => c.textContent);
+      const sort = async (value) => (tv ? page.click('#sort') : page.select('#sort', value));
+      await sort('year');
+      assert.match(await first(), /Második/);
+      await sort('rating');
+      assert.match(await first(), /Alma/);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.card');
+      assert.match(await first(), /Alma/);
+      await page.click(tv ? '#filters button:nth-child(4)' : '.tab[data-filter="fav"]');
+      assert.equal(await count(), 0);
+      await page.click(tv ? '#filters button:first-child' : '.tab[data-filter="all"]');
+      await sort('title');
+      await page.click('.card');
+      await page.waitForSelector('.mark', { visible: true });
+      await page.click('#favorite');
+      assert.equal(await pressed(), 'true');
       library = 'beta';
       assert.equal(await open(), 'false');
+      assert.equal(await pressed(), 'false');
       await key('Escape');
       if (tv) {
         for (const k of ['ArrowUp', 'ArrowLeft', 'Enter']) await key(k);
         await page.waitForSelector('#browse:not([hidden])');
         await key('Enter'); // A
-        await page.screenshot({ path: path.join(dir, 'tv-search.jpg'), quality: 80 });
+        await page.screenshot({ path: path.join(shots, 'tv-search.jpg'), quality: 80 });
         await key('ArrowUp'); // first column of last row
         await key('ArrowLeft'); // apply
         await key('Enter');
@@ -91,7 +133,7 @@ const titles = [
         await page.click('#clear-search');
         await page.click('#apply-search');
         await page.click('#genres');
-        await page.screenshot({ path: path.join(dir, 'tv-genres.jpg'), quality: 80 });
+        await page.screenshot({ path: path.join(shots, 'tv-genres.jpg'), quality: 80 });
         await page.click('[data-genre="Sci-Fi"]');
       } else {
         await page.type('#search', 'alom');

@@ -7,7 +7,7 @@ import sys
 import zipfile
 import xml.etree.ElementTree as ET
 
-project = Path(__file__).resolve().parents[1]
+project = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     with zipfile.ZipFile(project / 'dist/Filmora-A210.zip') as archive:
@@ -50,4 +50,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert origin in (out/'tizen/app.js').read_text(encoding='utf-8')
     assert db.read_bytes()==before
     assert setup(ip).returncode and config.read_text().splitlines()==lines
+    subprocess.run(['node', project/'tests/clients/portable.cjs', out], check=True)
     print('OK: clean ZIP, read-only NMJ, custom video folder, private LAN, TV origin, no overwrite')

@@ -120,6 +120,7 @@ public sealed record SubtitleList(Subtitle[] Subtitles);
 public sealed class Viewing
 {
     public HashSet<int> Seen { get; set; } = [];
+    public int SortIndex { get; set; }
     public HashSet<int> Favorites { get; set; } = [];
     public Dictionary<int, int> Seasons { get; set; } = [];
     public Dictionary<int, long> Positions { get; set; } = [];

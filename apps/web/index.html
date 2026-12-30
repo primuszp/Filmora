@@ -23,16 +23,22 @@
             <button class="tab" data-filter="all" aria-pressed="true">Minden</button
             ><button class="tab" data-filter="1" aria-pressed="false">Filmek</button
             ><button class="tab" data-filter="2" aria-pressed="false">Sorozatok</button>
+            <button class="tab" data-filter="fav" aria-pressed="false">Kedvencek</button>
           </div>
           <select id="genres" aria-label="Műfajok" class="action">
             <option value="">Minden műfaj</option>
+          </select>
+          <select id="sort" aria-label="Rendezés" class="action">
+            <option value="title">Cím A–Z</option>
+            <option value="year">Év ↓</option>
+            <option value="rating">Értékelés ↓</option>
           </select>
           <input
             id="search"
             class="find"
             type="search"
-            placeholder="Keresés cím vagy műfaj szerint"
-            aria-label="Keresés cím vagy műfaj szerint"
+            placeholder="Keresés…"
+            aria-label="Keresés cím, műfaj vagy év alapján"
           /><button
             type="button"
             class="action settings-toggle"
@@ -70,7 +76,12 @@
         <p id="status" class="blank" role="status">A Filmora betöltése…</p>
       </section>
       <section id="detail" hidden>
-        <button id="back" class="action back">← Katalógus</button>
+        <div class="detail-tools">
+          <button id="favorite" class="action" aria-label="Kedvenc" aria-pressed="false" hidden>
+            ♡
+          </button>
+          <button id="back" class="action back">← Katalógus</button>
+        </div>
         <div id="detail-body"></div>
         <p id="storage-note" role="status" hidden>
           A jelölések csak ebben a munkamenetben maradnak meg.

@@ -17,12 +17,34 @@
      <Button Content="Minden" Click="SelectTab" Tag="all"/><Button Content="Filmek" Click="SelectTab" Tag="1"/>
      <Button Content="Sorozatok" Click="SelectTab" Tag="2"/><Button Content="Kedvencek" Click="SelectTab" Tag="fav"/>
     </StackPanel>
-    <Border Grid.Column="2" MaxWidth="310" Height="38" Margin="16,0,10,0" Background="#152131" BorderThickness="1" BorderBrush="#2C3C4F" CornerRadius="9">
+    <Border x:Name="SearchBox" Grid.Column="2" MaxWidth="330" Height="40" Margin="16,0,10,0" BorderThickness="1" CornerRadius="10">
+     <Border.Style>
+      <Style TargetType="Border">
+       <Setter Property="Background" Value="#152131"/>
+       <Setter Property="BorderBrush" Value="#31445A"/>
+       <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#647C95"/></Trigger>
+        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+         <Setter Property="BorderBrush" Value="{StaticResource Orange}"/>
+         <Setter Property="Background" Value="#19293B"/>
+        </Trigger>
+       </Style.Triggers>
+      </Style>
+     </Border.Style>
      <Grid>
-      <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" VerticalAlignment="Center" Margin="12,0" Foreground="{StaticResource Muted}"/>
-      <TextBlock x:Name="Placeholder" Text="Keresés címre, műfajra, évre" VerticalAlignment="Center" Foreground="#93A7BC" Margin="36,0,6,0" TextTrimming="CharacterEllipsis"/>
-      <TextBox Name="Search" Margin="32,0,29,0" Padding="4,0" BorderThickness="0" Background="Transparent" Foreground="White" VerticalContentAlignment="Center" TextChanged="SearchChanged" ToolTip="Keresés   Ctrl+F" AutomationProperties.Name="Keresés"/>
-      <Button x:Name="Clear" HorizontalAlignment="Right" Style="{StaticResource Glyph}" Content="&#xE711;" FontSize="12" Width="28" Height="28" Visibility="Collapsed" Click="ClearQuery" ToolTip="Keresés törlése"/>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
+      <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE721;" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#C3D2E0" IsHitTestVisible="False"/>
+      <TextBlock Grid.Column="1" Name="Placeholder" Margin="6,0,0,0" Text="Keresés cím, műfaj vagy év alapján" VerticalAlignment="Center" Foreground="#AFBFD1" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      <TextBox Grid.Column="1" Name="Search" Padding="0" Foreground="#F6F8FC" CaretBrush="{StaticResource Orange}" SelectionBrush="#486786" FocusVisualStyle="{x:Null}" VerticalContentAlignment="Center" TextChanged="SearchChanged" ToolTip="Keresés   Ctrl+F" AutomationProperties.Name="Keresés">
+       <TextBox.Template>
+        <ControlTemplate TargetType="TextBox">
+         <Border Background="Transparent">
+          <ScrollViewer Name="PART_ContentHost" Focusable="False" VerticalAlignment="Center" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+         </Border>
+        </ControlTemplate>
+       </TextBox.Template>
+      </TextBox>
+      <Button Grid.Column="2" x:Name="Clear" Style="{StaticResource Glyph}" Content="&#xE711;" FontSize="12" Width="26" Height="26" Margin="0,0,5,0" Visibility="Collapsed" Click="ClearQuery" ToolTip="Keresés törlése"/>
      </Grid>
     </Border>
     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">

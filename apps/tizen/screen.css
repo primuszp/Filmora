@@ -630,7 +630,8 @@ body.controls #caption {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-inline: 20px;
+  padding-inline: 14px;
+  font-size: 25px;
 }
 #find:before {
   content: '';
@@ -757,4 +758,35 @@ body.controls #caption {
   margin-top: 32px;
   text-align: center;
   font-size: 23px;
+}
+
+#filters {
+  min-width: 0;
+}
+#filters button {
+  flex-shrink: 0;
+}
+#filters #genres,
+#filters #find {
+  flex-shrink: 1;
+  min-width: 120px;
+}
+#favorite {
+  position: absolute;
+  top: -100px;
+  right: 0;
+  background: #101b2cda;
+  font-size: 26px;
+}
+#favorite[aria-pressed='true'],
+.heart {
+  color: #ffbc61;
+}
+#favorite:focus {
+  background: #ffbc61;
+  color: #101923;
+}
+.episode small {
+  white-space: nowrap;
+  flex-shrink: 0;
 }

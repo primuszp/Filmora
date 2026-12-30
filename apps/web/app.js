@@ -223,7 +223,7 @@
   function render() {
     if (observer) observer.disconnect();
     artQueue = [];
-    const f = catalog.filter(all, filter, $('genres').value, $('search').value);
+    const f = catalog.sorted(catalog.filter(all, filter, $('genres').value, $('search').value));
     var grid = $('grid'),
       fragment = document.createDocumentFragment();
     grid.textContent = '';
@@ -237,7 +237,9 @@
       badge.hidden = !badge.textContent;
       b.appendChild(badge);
       if (x.type === '2') b.appendChild(make('span', 'card-kind', 'Sorozat'));
-      b.appendChild(make('span', 'card-title', x.title));
+      const name = make('span', 'card-title', x.title);
+      if (catalog.favorite(x.id)) name.prepend(make('span', 'heart', '♥ '));
+      b.appendChild(name);
       var meta = x.type === '2' ? (x.playable || x.count) + ' epizód' : x.year || 'Film';
       if (x.rating > 0) meta += ' · ★ ' + x.rating.toFixed(1);
       b.appendChild(make('span', 'card-meta', meta));
@@ -363,7 +365,26 @@
         p.classList.add('chrome-hidden');
     }, 4500);
   }
+  let lastSaved = 0;
+  function checkpoint() {
+    if (
+      !activeVideo ||
+      !currentTitle ||
+      activeTitleId !== currentTitle.id ||
+      playerVideo.ended ||
+      playerVideo.seeking
+    )
+      return;
+    const ms = playerVideo.currentTime * 1000;
+    catalog.saveProgress(saveLocal, activeTitleId, activeVideo, ms, playerVideo.duration * 1000);
+    lastSaved = ms;
+  }
   function stopPlayer() {
+    if (activeVideo) {
+      checkpoint();
+      updateWatchUI();
+    }
+    lastSaved = 0;
     playToken++;
     activeVideo = null;
     manualAudio = null;
@@ -399,6 +420,7 @@
     currentTitle = null;
     $('detail').hidden = true;
     $('catalog').hidden = false;
+    if (filter === 'fav' && !catalog.favorite(lastCard)) render();
     var b = lastCard && $('grid').querySelector('[data-id="' + lastCard + '"]');
     if (b) {
       b.focus({ preventScroll: true });
@@ -435,6 +457,9 @@
       if (on) total++;
       const b = $('mark-' + v.id);
       if (!b) return;
+      const resume = $('resume-' + v.id);
+      resume.textContent = catalog.resumeLabel(x.id, v);
+      resume.hidden = !resume.textContent;
       b.setAttribute('aria-pressed', String(on));
       b.setAttribute(
         'aria-label',
@@ -492,6 +517,9 @@
           ? 'Lejátszás'
           : name;
     const text = make('span', 'ep-title', label);
+    const resume = make('small', 'resume');
+    resume.id = 'resume-' + v.id;
+    text.appendChild(resume);
     b.appendChild(text);
     const fmt = [String(v.format || '').toUpperCase(), v.codec].filter(Boolean).join('  ·  ');
     b.appendChild(make('span', 'ep-meta', fmt));
@@ -518,6 +546,7 @@
     const mark = make('button', 'mark');
     mark.id = 'mark-' + v.id;
     mark.onclick = () => {
+      saveLocal(catalog.resumeKey(x.id, v), '0');
       saveLocal(watchKey(x, v), seen(x, v) ? 'no' : 'yes');
       updateWatchUI();
     };
@@ -612,7 +641,27 @@
     drawSeason(x, chosen, false);
   }
 
+  function showFavorite(id) {
+    const on = catalog.favorite(id),
+      button = $('favorite');
+    button.hidden = false;
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? '♥' : '♡';
+    button.title = on ? 'Eltávolítás a kedvencek közül' : 'Hozzáadás a kedvencekhez';
+  }
+  $('favorite').onclick = () => {
+    if (!currentTitle) return;
+    const id = currentTitle.id;
+    saveLocal('fav.' + id, catalog.favorite(id) ? 'no' : 'yes');
+    showFavorite(id);
+    const name = $('grid').querySelector('[data-id="' + id + '"] .card-title');
+    if (name) {
+      name.textContent = currentTitle.title;
+      if (catalog.favorite(id)) name.prepend(make('span', 'heart', '♥ '));
+    }
+  };
   function openTitle(id) {
+    $('favorite').hidden = true;
     $('detail').appendChild($('episodes'));
     document.body.classList.add('in-detail');
     $('storage-note').hidden = !storageFailed;
@@ -633,6 +682,7 @@
         $('detail-body').textContent = '';
         $('detail-body').appendChild(hero(x));
         renderEpisodes(x);
+        showFavorite(id);
         const first =
           x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
         if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
@@ -885,7 +935,9 @@
       playerVideo.getAttribute('src') !== '/video/' + activeVideo.id
     )
       return;
+    saveLocal(catalog.resumeKey(activeTitleId, activeVideo), '0');
     saveLocal(watchKey(currentTitle, activeVideo), 'yes');
+    activeVideo = null;
     updateWatchUI();
     closePlayer();
   });
@@ -918,7 +970,24 @@
   ['pointermove', 'pointerdown', 'touchstart', 'focusin', 'mousemove'].forEach(function (ev) {
     $('player').addEventListener(ev, revealChrome);
   });
-  playerVideo.addEventListener('loadedmetadata', renderTracks);
+  playerVideo.addEventListener('loadedmetadata', () => {
+    if (activeVideo && Number.isFinite(playerVideo.duration)) {
+      const ms = catalog.resume(activeTitleId, activeVideo, playerVideo.duration * 1000);
+      if (ms) {
+        try {
+          playerVideo.currentTime = ms / 1000;
+        } catch {
+          $('playstatus').textContent = 'A videó csak az elejétől játszható le.';
+        }
+      }
+    }
+    renderTracks();
+  });
+  playerVideo.addEventListener('timeupdate', () => {
+    if (Math.abs(playerVideo.currentTime * 1000 - lastSaved) >= 10000) checkpoint();
+  });
+  playerVideo.addEventListener('pause', checkpoint);
+  window.addEventListener('pagehide', checkpoint);
   if (playerVideo.audioTracks && playerVideo.audioTracks.addEventListener) {
     playerVideo.audioTracks.addEventListener('addtrack', renderTracks);
     playerVideo.audioTracks.addEventListener('removetrack', renderTracks);
@@ -1030,6 +1099,10 @@
     };
   });
   $('search').addEventListener('input', render);
+  $('sort').onchange = () => {
+    saveLocal('sort', $('sort').value);
+    render();
+  };
   $('genres').addEventListener('change', render);
   function visible(e) {
     return !e.disabled && e.getClientRects().length && !e.closest('[hidden]');
@@ -1137,6 +1210,7 @@
   json('/api/catalog')
     .then(function (d) {
       all = catalog.load(d);
+      $('sort').value = catalog.order();
       for (const genre of catalog.genres(all)) $('genres').add(new Option(genre, genre));
       render();
       var first = $('grid').querySelector('button');

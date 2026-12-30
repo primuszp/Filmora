@@ -1,19 +1,23 @@
 {
   "name": "filmora-lan",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "Popcorn Hour A-210 local web and Samsung TV clients",
+  "description": "Local NMJ media library for Windows, Samsung Tizen and web browsers",
   "scripts": {
     "build:web": "python -X utf8 tools/build_web.py",
     "stage:tv": "python -X utf8 tools/common.py",
     "build:tv": "python -X utf8 tools/build_tv.py",
     "build:server": "python -X utf8 tools/build_server.py",
     "build:portable": "python -X utf8 tools/release.py",
-    "test:portable": "node tests/portable.cjs && python -X utf8 tests/setup_test.py",
-    "test:tv": "node tests/tv.cjs",
-    "test:web": "node tests/web.cjs && node tests/web-layout.cjs",
-    "test:live": "node tests/web-layout.cjs --live",
-    "test": "npm run build:web && npm run stage:tv && node tests/portable.cjs && npm run test:tv && npm run test:web"
+    "test:portable": "python -X utf8 tests/server/setup_test.py",
+    "test:tv": "node tests/clients/tv.cjs",
+    "test:web": "node tests/clients/web.cjs && node tests/clients/web-layout.cjs",
+    "test:live": "node tests/clients/web-layout.cjs --live",
+    "test": "npm run build:web && npm run stage:tv && node tests/clients/portable.cjs && npm run test:tv && npm run test:web",
+    "build:desktop": "powershell.exe -NoProfile -File tools/build_desktop.ps1",
+    "test:playback": "npm run build:web && node tests/clients/playback.cjs",
+    "test:desktop": "dotnet run --project tests/desktop/Checks.csproj",
+    "test:server": "python3 tests/server/portable.py"
   },
   "devDependencies": {
     "puppeteer": "25.12.0"

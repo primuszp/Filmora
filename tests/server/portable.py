@@ -6,7 +6,7 @@ import sqlite3
 import subprocess
 import tempfile
 
-src = Path(__file__).resolve().parents[1] / 'services/popcorn'
+src = Path(__file__).resolve().parents[2] / 'services/popcorn'
 
 def fixture(root):
     folder = root / 'My Films'

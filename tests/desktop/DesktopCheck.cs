@@ -55,6 +55,13 @@ public partial class MainWindow
             Genres.SelectedItem = "Sci-fi"; await Task.Delay(250);
             Check(Shelf.Children.Count > 0 && Shelf.Children.Count < movies.Count, "Sci-fi filter");
             Genres.SelectedIndex = 0;
+            Sort.SelectedIndex = 2;
+            Check(state.SortIndex == 2, "save sort order");
+            Sort.SelectedIndex = 0;
+            Search.Focus();
+            UpdateLayout();
+            Check(SearchBox.BorderBrush == Orange && Search.Template.FindName("PART_ContentHost", Search) is ScrollViewer, "focused search");
+            Snap("desktop-search");
             Search.Text = "tudomany"; await Task.Delay(450);
             Check(Shelf.Children.Count > 0 && Shelf.Children.Count < movies.Count, "accentless search");
             Search.Clear(); await Task.Delay(300);

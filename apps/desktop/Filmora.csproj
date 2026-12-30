@@ -7,11 +7,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Filmora.ico</ApplicationIcon>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Product>Filmora</Product>
     <Description>Filmora • Popcorn Hour médiatár</Description>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../tests/desktop/DesktopCheck.cs" Link="DesktopCheck.cs" Condition="'$(Configuration)' == 'Debug'" />
     <Resource Include="../../assets/icon.png" Link="logo.png" />
     <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
   </ItemGroup>
