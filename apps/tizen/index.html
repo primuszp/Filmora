@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1920" />
+    <title>Filmora</title>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="screen.css" />
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+  </head>
+  <body>
+    <object type="application/avplayer" id="movie" hidden></object>
+    <main id="library">
+      <div id="scenery" hidden></div>
+      <header>
+        <div class="brand"><img src="icon.png" alt="" />Filmora</div>
+        <nav id="filters"></nav>
+        <div id="count"></div>
+      </header>
+      <section id="shelf"></section>
+      <section id="details" hidden></section>
+      <footer id="hint"></footer>
+    </main>
+    <div id="caption" hidden></div>
+    <div id="hud" hidden>
+      <div id="now"></div>
+      <div id="progress"><div id="bar"></div></div>
+      <div id="actions"></div>
+    </div>
+    <aside id="chooser" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden>
+      <h2 id="pickTitle"></h2>
+      <div id="choices"></div>
+      <div class="help">
+        ↑ ↓ &nbsp; Választás &nbsp; · &nbsp; OK &nbsp; Beállítás &nbsp; · &nbsp; Vissza
+      </div>
+    </aside>
+    <div id="leave" role="dialog" aria-modal="true" aria-labelledby="question" hidden>
+      <section>
+        <img src="icon.png" alt="" />
+        <h2 id="question">Kilépsz a Filmorából?</h2>
+        <div><button id="cancel">Mégse</button><button id="confirm">Kilépés</button></div>
+      </section>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>

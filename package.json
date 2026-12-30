@@ -1,0 +1,19 @@
+{
+  "name": "filmora-lan",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Popcorn Hour A-210 local web and Samsung TV clients",
+  "scripts": {
+    "build:web": "python -X utf8 tools/build_web.py",
+    "stage:tv": "python -X utf8 tools/common.py",
+    "build:tv": "python -X utf8 tools/build_tv.py",
+    "build:server": "python -X utf8 tools/build_server.py",
+    "test:tv": "node tests/tv.cjs",
+    "test:web": "node tests/web.cjs && node tests/web-layout.cjs",
+    "test:live": "node tests/web-layout.cjs --live",
+    "test": "npm run build:web && npm run stage:tv && npm run test:tv && npm run test:web"
+  },
+  "devDependencies": {
+    "puppeteer": "25.12.0"
+  }
+}

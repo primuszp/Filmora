@@ -1,0 +1,96 @@
+const fs = require('node:fs'),
+  path = require('node:path'),
+  assert = require('node:assert/strict'),
+  puppeteer = require('puppeteer');
+const base = 'http://' + require('../.local/settings.json').host + ':8095';
+const out = path.join(__dirname, '../dist');
+const edge = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+].find(fs.existsSync);
+(async () => {
+  const browser = await puppeteer.launch({
+    headless: true,
+    executablePath: edge,
+    args: ['--disable-gpu', '--no-first-run'],
+  });
+  try {
+    for (const width of [1440, 390, 320]) {
+      const page = await browser.newPage(),
+        errs = [];
+      page.on('pageerror', (e) => errs.push(e.message));
+      page.setDefaultTimeout(12000);
+      page.on('requestfailed', (r) => console.log(r.url().slice(0, 75), r.failure()?.errorText));
+      page.on('console', (m) => {
+        if (m.type() === 'error') console.log(m.text().slice(0, 120));
+      });
+      if (width < 720)
+        await page.setUserAgent(
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        );
+      await page.setViewport({
+        width,
+        height: width >= 720 ? 900 : 844,
+        isMobile: width < 720,
+        hasTouch: width < 720,
+      });
+      if (!process.argv.includes('--live')) {
+        await page.setRequestInterception(true);
+        page.on('request', async (req) => {
+          if (req.url() === base + '/')
+            return req.respond({
+              status: 200,
+              body: fs.readFileSync(path.join(out, 'web/index.html')),
+              contentType: 'text/html; charset=utf-8',
+            });
+          if (!req.url().startsWith(base + '/')) return req.continue();
+          try {
+            const r = await fetch(req.url());
+            await req.respond({
+              status: r.status,
+              body: Buffer.from(await r.arrayBuffer()),
+              contentType: r.headers.get('content-type'),
+            });
+          } catch (e) {
+            await req.abort().catch(() => {});
+          }
+        });
+      }
+      await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.card[data-id="3606"]');
+      const fits = () =>
+        page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+      assert(await fits());
+      assert.equal(await page.title(), 'Filmora');
+      await page.waitForFunction(
+        () => document.querySelector('.card[data-id="3606"] img')?.naturalWidth >= 200,
+      );
+      await page.waitForFunction(
+        () => document.querySelector('.card[data-id="910002"] img')?.naturalWidth >= 400,
+      );
+      if (width > 320)
+        await page.screenshot({ path: path.join(out, 'web-grid-' + width + '.jpg'), quality: 80 });
+      await page.click('[data-id="3606"]');
+      await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 1000);
+      await page.waitForSelector('.watch');
+      assert(await fits());
+      if (width < 720) assert((await page.$eval('.watch', (e) => e.href)).startsWith('vlc-x-callback:'));
+      await page.screenshot({ path: path.join(out, 'web-detail-' + width + '.jpg'), quality: 80 });
+      await page.click('#back');
+      await page.click('.tab[data-filter="2"]');
+      await page.click('.card[data-id="910002"]');
+      await page.waitForSelector('#episodes .episode');
+      assert.equal(await page.$$eval('#episodes .episode', (els) => els.length), 6);
+      await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 400);
+      assert(await fits());
+      assert.deepEqual(errs, []);
+      console.log('Verified', width, await page.$eval('#total', (e) => e.innerText));
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

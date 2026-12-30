@@ -1,0 +1,1012 @@
+(function () {
+  'use strict';
+  var all = [],
+    filter = 'all',
+    lastCard = null,
+    requestId = 0,
+    previousPlay = null,
+    playToken = 0,
+    activeVideo = null,
+    manualAudio = null,
+    manualSub = null,
+    subtitleDone = false,
+    loadingTracks = false,
+    sidecarInfo = [],
+    chromeTimer = null,
+    nativeOwn = false,
+    nativePending = false;
+  var pref = { audio: 'hu', sub: 'forced' };
+  try {
+    var stored = JSON.parse(localStorage.getItem('pch-language-v1') || '{}');
+    if (['hu', 'en', 'auto', 'de', 'fr'].indexOf(stored.audio) >= 0) pref.audio = stored.audio;
+    if (['forced', 'off', 'hu', 'en', 'de', 'fr'].indexOf(stored.sub) >= 0) pref.sub = stored.sub;
+  } catch (e) {}
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+  var iosDevice =
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function mediaUrl(v) {
+    return location.origin + '/video/' + v.id;
+  }
+  function vlcUrl(v) {
+    return 'vlc-x-callback://x-callback-url/stream?url=' + encodeURIComponent(mediaUrl(v));
+  }
+  function makeIosHelp() {
+    var panel = make('div', 'ios-vlc-note'),
+      p = make(
+        'p',
+        '',
+        'iPhone / iPad: a VLC kezeli az MKV-fájlokat és a hangsávokat. A Böngésző gombbal a Safari lejátszója is használható.',
+      );
+    panel.appendChild(p);
+    var app = make('a', '', 'VLC letöltése az App Store-ból');
+    app.href = 'https://apps.apple.com/hu/app/vlc-media-player/id650377962';
+    app.target = '_blank';
+    app.rel = 'noopener noreferrer';
+    panel.appendChild(app);
+    var info = make('p');
+    info.id = 'ios-vlc-status';
+    info.setAttribute('aria-live', 'polite');
+    panel.appendChild(info);
+    var row = make('div', 'stream-row');
+    row.id = 'ios-vlc-copy';
+    row.hidden = true;
+    var input = make('input');
+    input.id = 'ios-vlc-url';
+    input.readOnly = true;
+    input.setAttribute('aria-label', 'A kiválasztott film hálózati címe');
+    row.appendChild(input);
+    var copy = make('button', 'action', 'Cím másolása');
+    copy.type = 'button';
+    copy.onclick = function () {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, input.value.length);
+      try {
+        if (document.execCommand('copy')) {
+          info.textContent = 'A cím másolva. VLC → Hálózat → Hálózati adatfolyam megnyitása.';
+          return;
+        }
+      } catch (e) {}
+      info.textContent = 'A cím ki van jelölve; másold a készülék másolás parancsával.';
+    };
+    row.appendChild(copy);
+    panel.appendChild(row);
+    return panel;
+  }
+  function prepareVlc(v) {
+    stopPlayer();
+    var input = $('ios-vlc-url'),
+      info = $('ios-vlc-status'),
+      row = $('ios-vlc-copy');
+    if (input && info && row) {
+      input.value = mediaUrl(v);
+      row.hidden = false;
+      info.textContent =
+        'Kiválasztva: ' +
+        v.title +
+        '. Ha a VLC nem nyílik meg, telepítsd, vagy másold a címet a VLC hálózati lejátszójába.';
+    }
+  }
+  var make = function (tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  function json(url) {
+    return fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  var scenes = window.filmoraScenes;
+  var artworkMap = { 910002: 0, 910001: 1, 3600: 2, 3636: 3, 3637: 3, 910004: 4, 910003: 5 };
+  function clean(t) {
+    return String(t || '')
+      .replace(/&apos;|&#39;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&nbsp;/g, ' ')
+      .trim();
+  }
+  var artQueue = [],
+    artBusy = 0;
+  function pumpArt() {
+    while (artQueue.length && artBusy < 3) {
+      let image = artQueue.shift();
+      if (!image.isConnected) continue;
+      artBusy++;
+      const done = () => {
+        image.onload = image.onerror = null;
+        artBusy--;
+        pumpArt();
+      };
+      image.onload = done;
+      image.onerror = () => {
+        image.remove();
+        done();
+      };
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+    }
+  }
+  var observer = window.IntersectionObserver
+    ? new IntersectionObserver(
+        function (entries) {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.target.dataset.src) {
+              observer.unobserve(entry.target);
+              artQueue.push(entry.target);
+            }
+          });
+          pumpArt();
+        },
+        { rootMargin: '160px' },
+      )
+    : null;
+  function artwork(item) {
+    var a = make('div', 'art', item.title),
+      url = item.poster ? '/poster/' + Number(item.id) + '?large=2' : scenes[artworkMap[item.id]];
+    if (!url) return a;
+    var img = make('img');
+    img.alt = '';
+    img.decoding = 'async';
+    if (observer && item.poster) {
+      img.dataset.src = url;
+      observer.observe(img);
+    } else {
+      img.src = url;
+      img.onerror = function () {
+        img.remove();
+      };
+    }
+    a.appendChild(img);
+    if (!item.poster) {
+      a.classList.add('original');
+      a.dataset.caption = item.title;
+    }
+    return a;
+  }
+  function hero(x) {
+    var main = make('div', 'detail-main');
+    var url = x.wallpaper ? '/wallpaper/' + Number(x.id) : scenes[artworkMap[x.id]];
+    if (url) {
+      var bg = make('img', 'panorama');
+      bg.alt = '';
+      bg.src = url;
+      bg.onerror = function () {
+        bg.remove();
+      };
+      main.appendChild(bg);
+    }
+    main.appendChild(artwork(x));
+    var col = make('div', 'detail-copy');
+    col.appendChild(make('h2', '', clean(x.title)));
+    var m = [
+      x.type === '2' ? 'Sorozat' : 'Film',
+      x.year,
+      x.genre,
+      x.type === '2' ? x.videos.length + ' epizód' : '',
+      x.rating > 0 ? '★ ' + Number(x.rating).toFixed(1) : '',
+    ];
+    col.appendChild(make('p', 'detail-meta', m.filter(Boolean).join('  ·  ')));
+    if (x.summary) {
+      var summary = make('p', 'summary short', clean(x.summary));
+      col.appendChild(summary);
+      var more = make('button', 'expand', 'Bővebben');
+      more.type = 'button';
+      more.setAttribute('aria-expanded', 'false');
+      more.onclick = function () {
+        var short = summary.classList.toggle('short');
+        more.textContent = short ? 'Bővebben' : 'Kevesebb';
+        more.setAttribute('aria-expanded', String(!short));
+      };
+      col.appendChild(more);
+      function fit() {
+        if (summary.classList.contains('short'))
+          more.hidden = summary.scrollHeight <= summary.clientHeight + 1;
+      }
+      if (window.ResizeObserver) {
+        new ResizeObserver(fit).observe(summary);
+      } else requestAnimationFrame(fit);
+    }
+    if (x.people && x.people.length)
+      col.appendChild(make('p', 'people', x.people.slice(0, 4).map(clean).join('   ·   ')));
+    var v = x.videos[0];
+    if (v) {
+      var series = x.videos.length > 1;
+      var watch = make(
+        iosDevice && !series ? 'a' : 'button',
+        'watch',
+        series ? 'Epizódok  ↓' : iosDevice ? '▶   Megnyitás VLC-ben' : '▶   Lejátszás',
+      );
+      if (series)
+        watch.onclick = function () {
+          var e = $('episodes').querySelector('.episode');
+          if (e) {
+            e.focus();
+            e.scrollIntoView({ block: 'center' });
+          }
+        };
+      else if (iosDevice) {
+        watch.href = vlcUrl(v);
+        watch.onclick = function () {
+          prepareVlc(v);
+        };
+      } else
+        watch.onclick = function () {
+          previousPlay = watch;
+          play(v);
+        };
+      col.appendChild(watch);
+    }
+    main.appendChild(col);
+    return main;
+  }
+  function normalize(t) {
+    return String(t || '')
+      .toLocaleLowerCase('hu')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+  function render() {
+    if (observer) observer.disconnect();
+    artQueue = [];
+    var needle = normalize($('search').value),
+      f = all.filter(function (x) {
+        return (
+          (filter === 'all' || x.type === filter) &&
+          normalize(x.title + ' ' + x.genre + ' ' + x.year).indexOf(needle) >= 0
+        );
+      });
+    var grid = $('grid'),
+      fragment = document.createDocumentFragment();
+    grid.textContent = '';
+    f.forEach(function (x) {
+      var b = make('button', 'card');
+      b.type = 'button';
+      b.dataset.id = x.id;
+      b.setAttribute('aria-label', x.title + (x.type === '2' ? ', sorozat' : ', film'));
+      b.appendChild(artwork(x));
+      if (x.type === '2') b.appendChild(make('span', 'card-kind', 'Sorozat'));
+      b.appendChild(make('span', 'card-title', x.title));
+      var meta = x.type === '2' ? (x.playable || x.count) + ' epizód' : x.year || 'Film';
+      if (x.rating > 0) meta += ' · ★ ' + x.rating.toFixed(1);
+      b.appendChild(make('span', 'card-meta', meta));
+      b.onclick = function () {
+        openTitle(x.id);
+      };
+      fragment.appendChild(b);
+    });
+    grid.appendChild(fragment);
+    $('total').textContent =
+      all.filter(function (x) {
+        return x.type === '1';
+      }).length +
+      ' film · ' +
+      all.filter(function (x) {
+        return x.type === '2';
+      }).length +
+      ' sorozat';
+    $('status').textContent = f.length ? '' : 'Nincs találat.';
+    $('status').hidden = !!f.length;
+  }
+  function nativeElement() {
+    return (
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.webkitCurrentFullScreenElement ||
+      null
+    );
+  }
+  function optionsOpen(open) {
+    $('player-drawer').hidden = !open;
+    $('player-options').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open) {
+      $('external-panel').hidden = true;
+      $('external-toggle').setAttribute('aria-expanded', 'false');
+    }
+    revealChrome();
+  }
+  function setCinema(on) {
+    var p = $('player');
+    p.classList.toggle('cinema', !!on);
+    document.body.classList.toggle('cinema-open', !!on);
+    $('fullscreen-toggle').textContent = on ? 'Ablakos nézet' : 'Teljes képernyő';
+    p.classList.remove('chrome-hidden');
+    revealChrome();
+  }
+  function leaveNative() {
+    var e = nativeElement(),
+      v = $('video');
+    try {
+      if (e && (e === $('player') || e === v)) {
+        var exit =
+          document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+        if (exit) {
+          var p = exit.call(document);
+          if (p && p.catch) p.catch(function () {});
+        }
+      } else if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen();
+    } catch (e) {}
+  }
+  function enterCinema() {
+    setCinema(true);
+    var p = $('player'),
+      v = $('video'),
+      request = p.requestFullscreen || p.webkitRequestFullscreen || p.webkitRequestFullScreen;
+    if (nativeElement() === p) return;
+    if (request) {
+      try {
+        nativePending = true;
+        var token = playToken,
+          r = request.call(p);
+        if (r && r.then)
+          r.then(function () {
+            nativePending = false;
+            if (token !== playToken || !activeVideo || !p.classList.contains('cinema')) leaveNative();
+          }).catch(function () {
+            nativePending = false;
+          });
+        else nativePending = false;
+      } catch (e) {
+        nativePending = false;
+      }
+    } else if (v.webkitEnterFullscreen) {
+      try {
+        v.webkitEnterFullscreen();
+      } catch (e) {}
+    }
+  }
+  function nativeChange() {
+    var e = nativeElement(),
+      own = e === $('player') || e === $('video');
+    if (own) {
+      nativeOwn = true;
+      if (activeVideo) setCinema(true);
+      else leaveNative();
+    } else if (nativeOwn) {
+      nativeOwn = false;
+      if (activeVideo) setCinema(false);
+    }
+  }
+  document.addEventListener('fullscreenchange', nativeChange);
+  document.addEventListener('webkitfullscreenchange', nativeChange);
+  function revealChrome() {
+    var p = $('player');
+    if (chromeTimer) clearTimeout(chromeTimer);
+    p.classList.remove('chrome-hidden');
+    if (
+      !activeVideo ||
+      !p.classList.contains('cinema') ||
+      !$('player-drawer').hidden ||
+      $('video').paused ||
+      $('playstatus').classList.contains('warning')
+    )
+      return;
+    chromeTimer = setTimeout(function () {
+      if (
+        activeVideo &&
+        p.classList.contains('cinema') &&
+        $('player-drawer').hidden &&
+        !$('video').paused &&
+        !$('playerbar').contains(document.activeElement)
+      )
+        p.classList.add('chrome-hidden');
+    }, 4500);
+  }
+  function stopPlayer() {
+    playToken++;
+    activeVideo = null;
+    manualAudio = null;
+    manualSub = null;
+    subtitleDone = false;
+    sidecarInfo = [];
+    var v = $('video');
+    v.pause();
+    leaveNative();
+    setCinema(false);
+    optionsOpen(false);
+    if (chromeTimer) clearTimeout(chromeTimer);
+    Array.prototype.forEach.call(v.querySelectorAll('track'), function (t) {
+      t.remove();
+    });
+    v.removeAttribute('src');
+    v.load();
+    $('player').hidden = true;
+    $('playstatus').textContent = '';
+    $('playstatus').classList.remove('warning');
+    $('external-panel').hidden = true;
+    $('external-toggle').setAttribute('aria-expanded', 'false');
+    $('copy-status').textContent = '';
+  }
+  function closePlayer() {
+    stopPlayer();
+    if (previousPlay && document.body.contains(previousPlay)) previousPlay.focus();
+  }
+  function back() {
+    requestId++;
+    stopPlayer();
+    $('detail').hidden = true;
+    $('catalog').hidden = false;
+    var b = lastCard && $('grid').querySelector('[data-id="' + lastCard + '"]');
+    if (b) b.focus();
+    else {
+      var first = $('grid').querySelector('button');
+      if (first) first.focus();
+    }
+  }
+  function openTitle(id) {
+    lastCard = id;
+    var token = ++requestId;
+    $('catalog').hidden = true;
+    $('detail').hidden = false;
+    $('detail-body').textContent = 'Betöltés…';
+    $('episodes').textContent = '';
+    stopPlayer();
+    $('back').focus();
+    window.scrollTo(0, 0);
+    json('/api/title/' + id)
+      .then(function (x) {
+        if (token !== requestId) return;
+        x.title = clean(x.title);
+        x.videos = x.videos.filter(function (v) {
+          return v.available && Number.isSafeInteger(v.id) && v.id > 0;
+        });
+        $('detail-body').textContent = '';
+        $('detail-body').appendChild(hero(x));
+        if (
+          iosDevice &&
+          x.videos.some(function (v) {
+            return v.available;
+          })
+        )
+          $('episodes').appendChild(makeIosHelp());
+        var lastSeason = null;
+        x.videos.forEach(function (v) {
+          if (x.type === '2' && lastSeason !== v.season) {
+            lastSeason = v.season;
+            $('episodes').appendChild(
+              make('h3', 'season', v.season ? v.season + '. évad' : 'Egyéb epizódok'),
+            );
+          }
+          var useVlc = iosDevice && v.available;
+          var b = make(useVlc ? 'a' : 'button', 'episode');
+          if (useVlc) {
+            b.href = vlcUrl(v);
+          } else {
+            b.type = 'button';
+            b.disabled = !v.available;
+          }
+          var label = (x.type === '2' && v.episode ? v.episode + '. ' : '') + clean(v.title);
+          b.appendChild(make('span', 'ep-title', label));
+          b.appendChild(
+            make('span', 'ep-meta', [v.format.toUpperCase(), v.codec].filter(Boolean).join(' · ')),
+          );
+          b.appendChild(
+            make('span', 'play-icon', v.available ? (useVlc ? '▶ VLC' : '▶ Lejátszás') : 'Nem elérhető'),
+          );
+          if (useVlc) {
+            var row = make('div', 'ios-episode');
+            b.onclick = function () {
+              prepareVlc(v);
+            };
+            row.appendChild(b);
+            var browser = make('button', 'action browser-play', 'Böngésző');
+            browser.type = 'button';
+            browser.setAttribute('aria-label', v.title + ' – lejátszás a böngészőben');
+            browser.onclick = function () {
+              previousPlay = browser;
+              play(v);
+            };
+            row.appendChild(browser);
+            $('episodes').appendChild(row);
+          } else {
+            b.onclick = function () {
+              previousPlay = b;
+              play(v);
+            };
+            $('episodes').appendChild(b);
+          }
+        });
+        if (!x.videos.length)
+          $('episodes').appendChild(make('p', 'blank', 'Nincs a címhez elérhető videófájl.'));
+      })
+      .catch(function () {
+        if (token === requestId)
+          $('detail-body').textContent = 'Nem sikerült betölteni az adatokat. Próbáld újra.';
+      });
+  }
+  var langs = {
+    hu: 'Magyar',
+    en: 'Angol',
+    de: 'Német',
+    fr: 'Francia',
+    es: 'Spanyol',
+    it: 'Olasz',
+    ja: 'Japán',
+    cs: 'Cseh',
+    pl: 'Lengyel',
+    sk: 'Szlovák',
+    ru: 'Orosz',
+    ko: 'Koreai',
+    zh: 'Kínai',
+  };
+  function lang(t) {
+    var side = sidecarInfo.find(function (s) {
+      return s.track === t;
+    });
+    if (side) return side.lang;
+    var x = (String(t.language || '') + ' ' + String(t.label || ''))
+      .toLowerCase()
+      .split(/[^a-záéíóöőúüű]+/);
+    var codes = {
+      hu: ['hu', 'hun', 'hungarian', 'magyar'],
+      en: ['en', 'eng', 'english', 'angol'],
+      de: ['de', 'deu', 'ger', 'german', 'német'],
+      fr: ['fr', 'fra', 'fre', 'french', 'francia'],
+      es: ['es', 'spa', 'spanish'],
+      it: ['it', 'ita', 'italian'],
+      ja: ['ja', 'jpn', 'japanese'],
+      cs: ['cs', 'ces', 'cze'],
+      pl: ['pl', 'pol'],
+      sk: ['sk', 'slk', 'slo'],
+      ru: ['ru', 'rus'],
+      ko: ['ko', 'kor'],
+      zh: ['zh', 'chi', 'zho'],
+    };
+    for (var k in codes)
+      if (
+        x.some(function (w) {
+          return codes[k].indexOf(w) >= 0;
+        })
+      )
+        return k;
+    return '';
+  }
+  function forced(t) {
+    var side = sidecarInfo.find(function (s) {
+      return s.track === t;
+    });
+    if (side) return side.forced;
+    return (
+      /(^|[^a-z])(forced|forc|kényszerített|kenyszeritett)([^a-z]|$)/i.test(String(t.label || '')) ||
+      t.kind === 'forced'
+    );
+  }
+  function arrayTracks(t) {
+    var a = [];
+    if (t) for (var i = 0; i < t.length; i++) a.push(t[i]);
+    return a;
+  }
+  function trackLabel(t, i, sub) {
+    var l = lang(t),
+      f = forced(t),
+      name = langs[l] || t.label || 'Ismeretlen nyelv';
+    if (sub && f) name += ' · kényszerített';
+    return (
+      i +
+      1 +
+      '. ' +
+      name +
+      (t.label && langs[l] && t.label !== langs[l] && !forced(t) ? ' · ' + t.label : '')
+    );
+  }
+  function option(s, value, label) {
+    var o = make('option', '', label);
+    o.value = value;
+    s.appendChild(o);
+  }
+  function renderTracks() {
+    if (!activeVideo || loadingTracks) return;
+    loadingTracks = true;
+    try {
+      var v = $('video'),
+        a = arrayTracks(v.audioTracks),
+        t = arrayTracks(v.textTracks).filter(function (x) {
+          return x.kind === 'subtitles' || x.kind === 'captions' || x.kind === 'forced';
+        });
+      var as = $('audio-track'),
+        ss = $('subtitle-track'),
+        aPick = null,
+        subPick = null,
+        notes = [];
+      as.textContent = '';
+      if (a.length) {
+        a.forEach(function (x, i) {
+          option(as, String(i), trackLabel(x, i, false));
+        });
+        if (manualAudio && a.indexOf(manualAudio) >= 0) aPick = manualAudio;
+        else if (pref.audio !== 'auto')
+          aPick = a.find(function (x) {
+            return lang(x) === pref.audio;
+          });
+        if (!aPick)
+          aPick =
+            a.find(function (x) {
+              return x.enabled;
+            }) || a[0];
+        try {
+          a.forEach(function (x) {
+            x.enabled = x === aPick;
+          });
+          as.value = String(a.indexOf(aPick));
+        } catch (e) {
+          notes.push('A hangsávváltást a böngésző nem engedi.');
+        }
+        as.disabled = a.length < 2;
+        if (
+          pref.audio !== 'auto' &&
+          !a.some(function (x) {
+            return lang(x) === pref.audio;
+          })
+        )
+          notes.push('A kért nyelv nincs az azonosított hangsávok között.');
+      } else {
+        option(as, '', 'Böngésző alapértelmezése');
+        as.disabled = true;
+        notes.push(
+          v.audioTracks
+            ? 'A hangsávok még nem azonosíthatók.'
+            : 'Ez a böngésző nem teszi elérhetővé a hangsávválasztást. A VLC-ben átállítható.',
+        );
+      }
+      ss.textContent = '';
+      option(ss, 'off', 'Kikapcsolva');
+      t.forEach(function (x, i) {
+        option(ss, String(i), trackLabel(x, i, true));
+      });
+      if (manualSub === 'off') subPick = null;
+      else if (manualSub && t.indexOf(manualSub) >= 0) subPick = manualSub;
+      else if (pref.sub === 'forced') {
+        subPick = t.find(function (x) {
+          return forced(x) && lang(x) === 'hu';
+        });
+      } else if (pref.sub !== 'off')
+        subPick =
+          t.find(function (x) {
+            return lang(x) === pref.sub && !forced(x);
+          }) ||
+          t.find(function (x) {
+            return lang(x) === pref.sub;
+          });
+      t.forEach(function (x) {
+        x.mode = x === subPick ? 'showing' : 'disabled';
+      });
+      ss.value = subPick ? String(t.indexOf(subPick)) : 'off';
+      ss.disabled = false;
+      if (!subtitleDone) notes.push('Feliratok keresése…');
+      else if (!t.length) notes.push('Nem található böngészőben használható felirat.');
+      else if (!manualSub && pref.sub === 'forced' && !subPick)
+        notes.push('Nincs azonosított magyar kényszerített felirat; a felirat kikapcsolva marad.');
+      else if (!manualSub && pref.sub !== 'off' && pref.sub !== 'forced' && !subPick)
+        notes.push('A kért feliratnyelv nem található.');
+      $('track-note').textContent = notes.join(' ');
+    } finally {
+      loadingTracks = false;
+    }
+  }
+  function play(v) {
+    if (!v.available) return;
+    stopPlayer();
+    activeVideo = v;
+    var token = playToken;
+    $('player').hidden = false;
+    $('playing').textContent = v.title;
+    $('playstatus').textContent = 'Betöltés…';
+    var el = $('video'),
+      uri = '/video/' + v.id;
+    el.src = uri;
+    $('stream-url').value = mediaUrl(v);
+    $('vlc-open').hidden = !iosDevice;
+    if (iosDevice) $('vlc-open').href = vlcUrl(v);
+    el.load();
+    var p = el.play();
+    enterCinema();
+    try {
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      el.focus();
+    }
+    renderTracks();
+    revealChrome();
+    if (p && p.catch)
+      p.catch(function () {
+        if (token === playToken && !$('playstatus').classList.contains('warning')) {
+          $('playstatus').textContent = 'Nyomd meg a videó lejátszás gombját.';
+          revealChrome();
+        }
+      });
+    json('/api/subtitles/' + v.id)
+      .then(function (d) {
+        if (token !== playToken) return;
+        (d.subtitles || []).forEach(function (s) {
+          var tr = make('track');
+          tr.kind = 'subtitles';
+          tr.srclang = s.lang || 'und';
+          tr.label =
+            (langs[s.lang] || s.label || 'Külső felirat') +
+            (s.forced ? ' · forced' : '') +
+            (s.lang ? ' · ' + s.label : '');
+          tr.src = '/subtitle/' + v.id + '/' + s.id;
+          tr.addEventListener('error', function () {
+            if (token === playToken) {
+              tr.remove();
+              renderTracks();
+              $('track-note').textContent += ' Egy felirat nem tölthető be.';
+            }
+          });
+          el.appendChild(tr);
+          sidecarInfo.push({ track: tr.track, lang: s.lang || '', forced: !!s.forced });
+        });
+        subtitleDone = true;
+        renderTracks();
+      })
+      .catch(function () {
+        if (token === playToken) {
+          subtitleDone = true;
+          renderTracks();
+          $('track-note').textContent += ' A külső feliratok lekérése sikertelen.';
+        }
+      });
+  }
+  var playerVideo = $('video');
+  $('player-options').onclick = function () {
+    var open = $('player-drawer').hidden;
+    optionsOpen(open);
+    if (open) {
+      var target = $('audio-track').disabled ? $('subtitle-track') : $('audio-track');
+      target.focus();
+    } else playerVideo.focus();
+  };
+  $('fullscreen-toggle').onclick = function () {
+    if ($('player').classList.contains('cinema')) {
+      setCinema(false);
+      leaveNative();
+      $('player').scrollIntoView({ block: 'start' });
+    } else enterCinema();
+  };
+  playerVideo.addEventListener('webkitbeginfullscreen', function () {
+    nativeOwn = true;
+  });
+  playerVideo.addEventListener('webkitendfullscreen', function () {
+    nativeOwn = false;
+    if (activeVideo) setCinema(false);
+  });
+  playerVideo.addEventListener('pause', revealChrome);
+  ['pointermove', 'pointerdown', 'touchstart', 'focusin', 'mousemove'].forEach(function (ev) {
+    $('player').addEventListener(ev, revealChrome);
+  });
+  playerVideo.addEventListener('loadedmetadata', renderTracks);
+  if (playerVideo.audioTracks && playerVideo.audioTracks.addEventListener) {
+    playerVideo.audioTracks.addEventListener('addtrack', renderTracks);
+    playerVideo.audioTracks.addEventListener('removetrack', renderTracks);
+  }
+  if (playerVideo.textTracks && playerVideo.textTracks.addEventListener) {
+    playerVideo.textTracks.addEventListener('addtrack', renderTracks);
+    playerVideo.textTracks.addEventListener('removetrack', renderTracks);
+  }
+  $('audio-track').onchange = function () {
+    var a = arrayTracks(playerVideo.audioTracks);
+    manualAudio = a[Number(this.value)] || null;
+    renderTracks();
+  };
+  $('subtitle-track').onchange = function () {
+    var t = arrayTracks(playerVideo.textTracks).filter(function (x) {
+      return x.kind === 'subtitles' || x.kind === 'captions' || x.kind === 'forced';
+    });
+    manualSub = this.value === 'off' ? 'off' : t[Number(this.value)] || 'off';
+    renderTracks();
+  };
+  function muteText() {
+    $('mute').textContent = playerVideo.muted ? 'Hang bekapcsolása' : 'Hang kikapcsolása';
+    $('mute').setAttribute('aria-pressed', playerVideo.muted ? 'true' : 'false');
+  }
+  $('mute').onclick = function () {
+    playerVideo.muted = !playerVideo.muted;
+    muteText();
+  };
+  playerVideo.addEventListener('volumechange', muteText);
+  $('settings-toggle').onclick = function () {
+    var open = $('prefs').hidden;
+    $('prefs').hidden = !open;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) $('pref-audio').focus();
+  };
+  $('pref-audio').value = pref.audio;
+  $('pref-sub').value = pref.sub;
+  function savePrefs() {
+    pref.audio = $('pref-audio').value;
+    pref.sub = $('pref-sub').value;
+    try {
+      localStorage.setItem('pch-language-v1', JSON.stringify(pref));
+      $('pref-note').textContent = 'Mentve ezen az eszközön.';
+    } catch (e) {
+      $('pref-note').textContent = 'Beállítva az aktuális munkamenetre.';
+    }
+    manualAudio = null;
+    manualSub = null;
+    renderTracks();
+  }
+  $('pref-audio').onchange = savePrefs;
+  $('pref-sub').onchange = savePrefs;
+  $('external-toggle').onclick = function () {
+    var open = $('external-panel').hidden;
+    $('external-panel').hidden = !open;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) $('copy-stream').focus();
+  };
+  $('copy-stream').onclick = function () {
+    var input = $('stream-url');
+    input.focus();
+    input.select();
+    input.setSelectionRange(0, input.value.length);
+    try {
+      if (document.execCommand('copy')) {
+        $('copy-status').textContent = 'Cím másolva.';
+        return;
+      }
+    } catch (e) {}
+    $('copy-status').textContent = 'A cím ki van jelölve; másold a készülék másolás parancsával.';
+  };
+  playerVideo.addEventListener('error', function () {
+    if (activeVideo && !$('player').hidden) {
+      $('playstatus').textContent = iosDevice
+        ? 'A Safari nem tudja lejátszani ezt a fájlt. Nyisd meg VLC-ben.'
+        : 'Ez a videóformátum nem támogatott ebben a böngészőben.';
+      $('playstatus').classList.add('warning');
+      optionsOpen(true);
+      if (iosDevice) {
+        leaveNative();
+        setCinema(false);
+        $('external-panel').hidden = false;
+        $('external-toggle').setAttribute('aria-expanded', 'true');
+      }
+      revealChrome();
+    }
+  });
+  playerVideo.addEventListener('playing', function () {
+    $('playstatus').classList.remove('warning');
+    $('playstatus').textContent = '';
+    renderTracks();
+    revealChrome();
+  });
+  $('vlc-open').onclick = function () {
+    var v = $('video');
+    v.pause();
+    leaveNative();
+    setCinema(false);
+  };
+  $('back').onclick = back;
+  $('close-player').onclick = closePlayer;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.onclick = function () {
+      filter = b.dataset.filter;
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      render();
+    };
+  });
+  $('search').addEventListener('input', render);
+  function visible(e) {
+    return !e.disabled && e.getClientRects().length && !e.closest('[hidden]');
+  }
+  function move(dir) {
+    var cur = document.activeElement,
+      scope = $('player').classList.contains('cinema') ? $('player') : document,
+      items = Array.prototype.filter.call(
+        scope.querySelectorAll('button,input,select,video[controls],a[href]'),
+        visible,
+      );
+    if (!items.length) return;
+    if (items.indexOf(cur) < 0) {
+      items[0].focus();
+      return;
+    }
+    var r = cur.getBoundingClientRect(),
+      cx = r.left + r.width / 2,
+      cy = r.top + r.height / 2,
+      best = null,
+      score = Infinity;
+    items.forEach(function (e) {
+      if (e === cur) return;
+      var q = e.getBoundingClientRect(),
+        dx = q.left + q.width / 2 - cx,
+        dy = q.top + q.height / 2 - cy;
+      var main = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy,
+        side = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+      if (main < 8) return;
+      var s = main + side * 2.7 + (side * side) / Math.max(30, main);
+      if (s < score) {
+        score = s;
+        best = e;
+      }
+    });
+    if (best) {
+      best.focus();
+      best.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    var key = e.key,
+      code = e.keyCode;
+    if (activeVideo) {
+      revealChrome();
+      if (
+        (key === 'Escape' || key === 'Backspace' || code === 10009) &&
+        document.activeElement.tagName !== 'INPUT'
+      ) {
+        e.preventDefault();
+        if (!$('player-drawer').hidden) {
+          optionsOpen(false);
+          playerVideo.focus();
+        } else closePlayer();
+        return;
+      }
+      if ($('player').classList.contains('cinema') && e.key === 'Tab') {
+        var items = Array.prototype.filter.call(
+          $('player').querySelectorAll('button,input,select,video[controls]'),
+          visible,
+        );
+        if (
+          items.length &&
+          ((e.shiftKey && document.activeElement === items[0]) ||
+            (!e.shiftKey && document.activeElement === items[items.length - 1]))
+        ) {
+          e.preventDefault();
+          items[e.shiftKey ? items.length - 1 : 0].focus();
+          return;
+        }
+      }
+    }
+    if (
+      (key === 'Escape' || key === 'Backspace' || code === 10009) &&
+      document.activeElement.tagName !== 'INPUT' &&
+      !$('detail').hidden
+    ) {
+      e.preventDefault();
+      back();
+      return;
+    }
+    var dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' },
+      dir =
+        dirs[code] || { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[key];
+    if (!dir) return;
+    var active = document.activeElement;
+    if (active.tagName === 'VIDEO') {
+      if (activeVideo && dir === 'up') {
+        e.preventDefault();
+        $('player-options').focus();
+      }
+      return;
+    }
+    if (
+      (active.tagName === 'SELECT' && (dir === 'up' || dir === 'down')) ||
+      (active.tagName === 'INPUT' && (dir === 'left' || dir === 'right'))
+    )
+      return;
+    e.preventDefault();
+    move(dir);
+  });
+  json('/api/catalog')
+    .then(function (d) {
+      all = (d.titles || [])
+        .filter(function (x) {
+          return x.playable !== 0;
+        })
+        .map(function (x) {
+          x.title = clean(x.title);
+          return x;
+        });
+      render();
+      var first = $('grid').querySelector('button');
+      if (first) first.focus();
+    })
+    .catch(function () {
+      $('status').textContent = 'A Popcorn NMJ-adatbázisa nem érhető el. Frissítsd az oldalt.';
+    });
+})();

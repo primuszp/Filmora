@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Filmora</title>
+    <link rel="icon" href="icon.png" />
+    <meta name="theme-color" content="#0c1118" />
+    <!-- FILMORA_CSS -->
+  </head>
+  <body>
+    <main class="wrap">
+      <header>
+        <div class="brand-lockup">
+          <img class="brand-mark" src="icon.png" alt="" />
+          <h1 class="brand">Filmora</h1>
+        </div>
+        <div class="total" id="total" aria-live="polite"></div>
+      </header>
+      <section id="catalog">
+        <div class="controls">
+          <div class="tabs" role="group" aria-label="Média típusa">
+            <button class="tab" data-filter="all" aria-pressed="true">Összes</button
+            ><button class="tab" data-filter="1" aria-pressed="false">Filmek</button
+            ><button class="tab" data-filter="2" aria-pressed="false">Sorozatok</button>
+          </div>
+          <input
+            id="search"
+            class="find"
+            type="search"
+            placeholder="Keresés cím vagy műfaj szerint"
+            aria-label="Keresés cím vagy műfaj szerint"
+          /><button
+            type="button"
+            class="action settings-toggle"
+            id="settings-toggle"
+            aria-expanded="false"
+            aria-controls="prefs"
+          >
+            ⚙ Beállítások
+          </button>
+        </div>
+        <section id="prefs" class="prefs" aria-label="Alapértelmezett nyelvi beállítások" hidden>
+          <label
+            >Elsődleges hangsáv<select id="pref-audio">
+              <option value="hu">Magyar, ha elérhető</option>
+              <option value="en">Angol, ha elérhető</option>
+              <option value="auto">A fájl alapértelmezése</option>
+              <option value="de">Német, ha elérhető</option>
+              <option value="fr">Francia, ha elérhető</option>
+            </select></label
+          ><label
+            >Alapértelmezett felirat<select id="pref-sub">
+              <option value="forced">Magyar kényszerített</option>
+              <option value="off">Kikapcsolva</option>
+              <option value="hu">Magyar felirat</option>
+              <option value="en">Angol felirat</option>
+              <option value="de">Német felirat</option>
+              <option value="fr">Francia felirat</option>
+            </select></label
+          >
+          <p class="hint" id="pref-note" aria-live="polite">
+            Eszközönként megjegyezzük. Bármelyik filmnél átállíthatod.
+          </p>
+        </section>
+        <div id="grid" class="grid"></div>
+        <p id="status" class="blank" role="status">A filmtár betöltése…</p>
+      </section>
+      <section id="detail" hidden>
+        <button id="back" class="action back">← Vissza a filmtárhoz</button>
+        <div id="detail-body"></div>
+        <section id="player" class="player" aria-label="Videólejátszó" hidden>
+          <div class="playerbar" id="playerbar">
+            <h3 id="playing"></h3>
+            <div class="player-actions">
+              <button
+                id="player-options"
+                class="action"
+                aria-expanded="false"
+                aria-controls="player-drawer"
+              >
+                Hang és felirat</button
+              ><button id="fullscreen-toggle" class="action">Teljes képernyő</button
+              ><button id="close-player" class="action close-action">✕ Bezárás</button>
+            </div>
+          </div>
+          <video id="video" controls playsinline preload="metadata" tabindex="0"></video>
+          <div id="player-drawer" class="player-drawer" hidden>
+            <h4>Lejátszási beállítások</h4>
+            <div class="track-controls">
+              <label
+                >Hangsáv<select id="audio-track" aria-describedby="track-note">
+                  <option value="">Betöltés…</option>
+                </select></label
+              ><label
+                >Felirat<select id="subtitle-track">
+                  <option value="off">Kikapcsolva</option>
+                </select></label
+              >
+            </div>
+            <p class="track-note" id="track-note" aria-live="polite"></p>
+            <div class="drawer-actions">
+              <button id="mute" class="action" aria-pressed="false">Hang kikapcsolása</button
+              ><button
+                id="external-toggle"
+                type="button"
+                class="action"
+                aria-expanded="false"
+                aria-controls="external-panel"
+              >
+                Megnyitás másik lejátszóban
+              </button>
+            </div>
+            <div id="external-panel" class="external-player" hidden>
+              <a id="vlc-open" class="action vlc-link" hidden>▶ Megnyitás VLC-ben</a>
+              <p class="hint">
+                Ha a böngésző nem támogatja a videót vagy a hangsávok közötti váltást, másold a címet a
+                VLC vagy más hálózati médialejátszó „Hálózati adatfolyam megnyitása” mezőjébe. Ott az
+                elérhető beágyazott sávok közül választhatsz.
+              </p>
+              <div class="stream-row">
+                <input id="stream-url" readonly aria-label="Videó hálózati címe" /><button
+                  id="copy-stream"
+                  class="action"
+                  type="button"
+                >
+                  Cím másolása
+                </button>
+              </div>
+              <p id="copy-status" class="hint" aria-live="polite"></p>
+            </div>
+          </div>
+          <p class="play-status" id="playstatus" aria-live="polite"></p>
+        </section>
+        <div id="episodes" class="play-list"></div>
+      </section>
+      <footer class="foot">Filmora · Popcorn Hour · Helyi médiatár</footer>
+    </main>
+    <!-- FILMORA_JS -->
+  </body>
+</html>

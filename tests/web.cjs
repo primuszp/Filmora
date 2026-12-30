@@ -1,0 +1,135 @@
+const fs = require('fs'),
+  path = require('path'),
+  assert = require('assert');
+const puppeteer = require('puppeteer');
+const base = 'http://' + require('../.local/settings.json').host + ':8095';
+const file = fs.readFileSync(path.join(__dirname, '../dist/web/index.html'), 'utf8');
+const edge = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+].find(fs.existsSync);
+(async () => {
+  const fixtures = {};
+  for (const endpoint of ['/api/catalog', '/api/title/3606', '/api/subtitles/3537']) {
+    const res = await fetch(base + endpoint);
+    assert(res.ok);
+    fixtures[endpoint] = await res.text();
+  }
+  const browser = await puppeteer.launch({
+    executablePath: edge,
+    headless: true,
+    args: ['--disable-gpu', '--no-first-run'],
+  });
+  try {
+    for (const ios of [true, false]) {
+      const page = await browser.newPage(),
+        errs = [];
+      page.on('pageerror', (e) => {
+        errs.push(String(e));
+        console.log('PAGE_ERROR', String(e));
+      });
+      page.on('console', (m) => {
+        if (m.type() === 'error') console.log('CONSOLE', m.text());
+      });
+      page.on('requestfailed', (r) => {
+        if (r.resourceType() !== 'image' && r.resourceType() !== 'media')
+          console.log('REQ_FAIL', r.url(), r.failure());
+      });
+      if (ios) {
+        await page.setUserAgent(
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        );
+        await page.setViewport({
+          width: 390,
+          height: 844,
+          isMobile: true,
+          hasTouch: true,
+          deviceScaleFactor: 1,
+        });
+      } else {
+        await page.setViewport({ width: 1280, height: 800 });
+      }
+      await page.setRequestInterception(true);
+      page.on('request', (req) => {
+        if (req.url() === base + '/')
+          req
+            .respond({ status: 200, contentType: 'text/html; charset=utf-8', body: file })
+            .catch(() => {});
+        else if (fixtures[new URL(req.url()).pathname])
+          req
+            .respond({
+              status: 200,
+              contentType: 'application/json',
+              body: fixtures[new URL(req.url()).pathname],
+            })
+            .catch(() => {});
+        else if (req.resourceType() === 'image')
+          req
+            .respond({
+              status: 200,
+              contentType: 'image/png',
+              body: fs.readFileSync(path.join(__dirname, '../assets/icon.png')),
+            })
+            .catch(() => {});
+        else if (req.resourceType() === 'media') req.respond({ status: 204, body: '' }).catch(() => {});
+        else req.respond({ status: 404, body: '' }).catch(() => {});
+      });
+      await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+      try {
+        await page.waitForSelector('.card[data-id="3606"]', { timeout: 8000 });
+      } catch (e) {
+        console.log(
+          'PAGE',
+          page.url(),
+          await page.evaluate(() => document.body.innerText.slice(0, 600)),
+          errs,
+        );
+        throw e;
+      }
+      const count = await page.$$eval('.card', (els) => els.length);
+      assert.equal(count, JSON.parse(fixtures['/api/catalog']).titles.length);
+      await page.click('.card[data-id="3606"]');
+      await page.waitForSelector('.episode');
+      if (ios) {
+        const link = await page.$eval('.ios-episode a.episode', (e) => e.getAttribute('href'));
+        assert.equal(
+          link,
+          'vlc-x-callback://x-callback-url/stream?url=' + encodeURIComponent(base + '/video/3537'),
+        );
+        const viewportFits = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 2,
+        );
+        assert(viewportFits, 'mobile horizontal overflow');
+        await page.evaluate(() =>
+          document
+            .querySelector('.ios-episode a.episode')
+            .addEventListener('click', (e) => e.preventDefault()),
+        );
+        await page.click('.ios-episode a.episode');
+        assert.equal(await page.$eval('#ios-vlc-url', (e) => e.value), base + '/video/3537');
+        assert.equal(await page.$eval('#ios-vlc-copy', (e) => e.hidden), false);
+        await page.click('.browser-play');
+        await page.waitForSelector('#player:not([hidden])');
+        await page.evaluate(() => document.querySelector('#video').dispatchEvent(new Event('error')));
+        assert.equal(await page.$eval('#vlc-open', (e) => e.href), link);
+        assert.equal(await page.$eval('#external-panel', (e) => e.hidden), false);
+        console.log('IOS_UI_OK', count, 'direct link, copy fallback, browser error fallback');
+      } else {
+        assert.equal(await page.$$eval('.ios-episode', (e) => e.length), 0);
+        assert.equal(await page.$eval('.episode', (e) => e.tagName), 'BUTTON');
+        await page.click('.episode');
+        await page.waitForSelector('#player:not([hidden])');
+        assert.equal(await page.$eval('#video', (e) => e.getAttribute('src')), '/video/3537');
+        assert.equal(await page.$eval('#vlc-open', (e) => e.hidden), true);
+        console.log('DESKTOP_UI_OK', count, 'browser player unchanged');
+      }
+      assert.deepEqual(errs, []);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
