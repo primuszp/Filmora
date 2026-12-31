@@ -32,6 +32,7 @@
   /* FILMORA_MKV */
   /* FILMORA_AVI */
   /* FILMORA_TV */
+  /* FILMORA_DEVICES */
   function mediaUrl(v) {
     return location.origin + '/video/' + v.id;
   }
@@ -723,12 +724,16 @@
         renderEpisodes(x);
         showFavorite(id);
         const remove = $('remove-film');
-        remove.hidden = !x.canDelete || x.type !== '1';
-        remove.onclick = () => confirmRemoval(x, '', remove, () => {
-          all = all.filter(t => t.id !== x.id);
-          back();
-          render();
-        });
+        remove.hidden = (!x.canDelete && $('device-settings').hidden) || x.type !== '1';
+        const preview = () => {
+          if (token !== requestId || currentTitle?.id !== x.id) return;
+          confirmRemoval({ ...x, canDelete:true }, '', remove, () => {
+            all = all.filter(t => t.id !== x.id);
+            back();
+            render();
+          });
+        };
+        remove.onclick = () => x.canDelete ? preview() : devices.open(preview);
         const first =
           x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
         if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
@@ -1330,7 +1335,7 @@
     }
   }
   document.addEventListener('keydown', function (e) {
-    if ($('pch-remote').open || $('tv-picker').open) return;
+    if ($('pch-remote').open || $('tv-picker').open || $('device-panel').open) return;
     var key = e.key,
       code = e.keyCode;
     if (activeVideo) {
@@ -1408,6 +1413,7 @@
   json('/api/catalog')
     .then(function (d) {
       all = catalog.load(d);
+      $('device-settings').hidden = !d.canPair;
       $('sort').value = catalog.order();
       for (const genre of catalog.genres(all)) $('genres').add(new Option(genre, genre));
       render();

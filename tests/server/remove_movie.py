@@ -21,10 +21,26 @@ def call(path, token=None, status=200, origin='http://127.0.0.1:8095'):
     if status==200:
         return json.loads(content)
 
+def browser(address, op, cookie='', status=200, origin='http://127.0.0.1:8095', movie=False):
+    c = http.client.HTTPConnection('127.0.0.1',8095,timeout=5,source_address=('127.0.0.'+str(address),0))
+    headers = {'Origin':origin,'Cookie':cookie,'X-Filmora-Remove' if movie else 'X-Filmora-Pair':op}
+    c.request('POST','/api/remove/'+('1' if movie else 'browser'),headers=headers)
+    r = c.getresponse()
+    content = r.read()
+    c.close()
+    assert r.status==status,(r.status,status)
+    if status==200:
+        if op.startswith('request-'):
+            header=r.getheader('Set-Cookie')
+            assert 'Path=/api/remove/' in header and 'HttpOnly' in header and 'SameSite=Strict' in header
+            return header.split(';')[0]
+        return json.loads(content)
+
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     (root/'delete.allow').write_text('127.0.0.2\n')
     (root/'delete.allow').chmod(0o600)
+    (root/'paired').mkdir(mode=0o700)
     (root/'filmora-config.h').write_text('#define FILMORA_CATALOG '+json.dumps((src/'catalog.sql').read_text())+'\n')
     subprocess.run(['cc','-DFILMORA_TEST','-I',tmp,str(src/'jukebox.c'),'-lsqlite3','-o',str(root/'server')],check=True)
     (root/'nmj_database/media/video/thumbnail').mkdir(parents=True)
@@ -72,9 +88,33 @@ with tempfile.TemporaryDirectory() as tmp:
     for path in [folder/'Film.mkv',folder/'Extras/Film.srt',pair/'Left.mp4',pair/'Right.mp4',pair/'Left.hu.srt']:
         path.write_bytes(b'fixture')
     target='/api/remove/1'
-    with subprocess.Popen([str(root/'server'),'127.0.0.1',tmp,'Video','test'],cwd=tmp,stderr=subprocess.PIPE, text=True) as server:
+    for attempt in range(2):
+      with subprocess.Popen([str(root/'server'),'127.0.0.1',tmp,'Video','test'],cwd=tmp,stderr=subprocess.PIPE, text=True) as server:
         try:
             assert server.stderr.readline().startswith('READY')
+            if attempt==0:
+                browser(3,'request-iPhone',status=403,origin='http://foreign.test')
+                cookie=browser(3,'request-iPhone')
+                code=browser(3,'status',cookie)['code']
+                assert browser(2,'status')['pending']==[{'code':code,'kind':'iPhone'}]
+                browser(3,'approve-'+code,cookie,403)
+                browser(3,'preview',cookie,403,movie=True)
+                assert browser(2,'approve-'+code)['state']=='updated'
+                assert browser(4,'status',cookie)['state']=='paired'
+                browser(4,'preview','',403,movie=True)
+                browser(4,'preview',cookie,403,'null',movie=True)
+                assert browser(4,'preview',cookie,movie=True)['state']=='preview'
+                assert cookie.partition('=')[2] not in json.dumps(browser(2,'status'))
+                print('PASS pairing, no self-approval, different IP, isolation, origin')
+            else:
+                assert browser(4,'status',cookie)['state']=='paired'
+                token=browser(4,'preview',cookie,movie=True)['token']
+                assert browser(2,'revoke-'+code)['state']=='updated'
+                browser(4,token,cookie,403,movie=True)
+                assert browser(4,'status',cookie)['state']=='unpaired'
+                assert not (root/'paired/devices').read_bytes()
+                print('PASS restart and revocation during preview')
+            if attempt==0: continue
             call(target,status=403)
             call(target,'preview',403,'http://other.test')
             call('/api/remove/../1','preview',403)

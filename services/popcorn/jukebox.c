@@ -158,10 +158,11 @@ static int playable(const char *p){
  int h=mime(p,0)?open_media(p,0):-1;if(h<0)return 0;
  struct stat st;int ok=fstat(h,&st)==0&&st.st_size>0;close(h);return ok;
 }
+static int pairing_available=0;
 static void catalog(int fd,sqlite3 *db,int head){
  sqlite3_stmt*s=NULL;char*q=sqlite3_mprintf("%s WHERE s.TITLE_TYPE IN ('1','2') ORDER BY s.TITLE COLLATE NOCASE,s.ID",basic);
  int ok=q&&prepare(db,&s,q,-1);sqlite3_free(q);if(!ok){fail(fd,503,"Adatbazis hiba.",head);return;}
- sqlite3_str*o=sqlite3_str_new(db);sqlite3_str_appendchar(o,1,'{');jkey(o,"library",library);sqlite3_str_appendall(o,",\"titles\":[");int first=1,rc;
+ sqlite3_str*o=sqlite3_str_new(db);sqlite3_str_appendchar(o,1,'{');jkey(o,"library",library);if(pairing_available)sqlite3_str_appendall(o,",\"canPair\":true");sqlite3_str_appendall(o,",\"titles\":[");int first=1,rc;
  sqlite3_stmt *paths=NULL;
  const char *check="SELECT path FROM files WHERE sid=?1 UNION ALL SELECT v.PATH FROM EPISODES e JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=e.EPISODE_ID JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID WHERE e.SERIES_ID=?1";
  if(!prepare(db,&paths,check,-1)){sqlite3_finalize(s);sqlite3_free(sqlite3_str_finish(o));fail(fd,503,"No file list",head);return;}
@@ -353,11 +354,24 @@ static void handle(int fd){
  int head=!strcmp(method,"HEAD"),post=!strcmp(method,"POST");
  if(strcmp(method,"GET")&&!head&&!post){fail(fd,405,"Unsupported method",0);return;}
  int tv_header=0,local_origin=0,local_host=0,foreign=0;
- const char *confirmation=NULL;
+ const char *confirmation=NULL,*pair=NULL;char device[33]={0};
  int hdmi=0;
  char range[128],*rp=NULL;
  if(line<end){char *p=line+2;while(p<end){char *z=strstr(p,"\r\n");if(z)*z=0;
   if(!strncasecmp(p,"X-Filmora-Remove: ",18))confirmation=p+18;
+  if(!strncasecmp(p,"X-Filmora-Pair: ",16))pair=p+16;
+  if(!strncasecmp(p,"Cookie: ",8)){
+   const char *v=p+8;
+   while(v&&*v){
+    while(*v==' ')v++;
+    if(starts(v,DEVICE_COOKIE)){
+     v+=strlen(DEVICE_COOKIE);
+     if(strcspn(v,";")==32)memcpy(device,v,32);
+     break;
+    }
+    v=strchr(v,';');if(v)v++;
+   }
+  }
   if(!strcasecmp(p,"X-Filmora-Player: hdmi"))hdmi=1;
   if(!strcasecmp(p,"X-Filmora-Player: tv"))tv_header=1;
   if(!strncasecmp(p,"Origin: ",8)){
@@ -373,10 +387,20 @@ static void handle(int fd){
  char *query=strchr(path,'?');if(query)*query=0;
  const char *prefix=starts(path,origin)?origin:starts(path,origin80)?origin80:NULL;
  if(prefix){char *suffix=path+strlen(prefix)-1;memmove(path,suffix,strlen(suffix)+1);}
+ struct stat pair_stat;
+ pairing_available=removal_channel>=0&&local_host&&!foreign&&
+   !lstat(DEVICE_DIR,&pair_stat)&&S_ISDIR(pair_stat.st_mode)&&!(pair_stat.st_mode&077);
  may_remove=removal_channel>=0&&local_host&&!foreign&&owner_index(fd)>=0;
  if(starts(path,"/api/remove/")){
-  if(!post||!confirmation||!may_remove){fail(fd,403,"Unavailable",head);return;}
-  forward_removal(fd,id_path(path,"/api/remove/"),!strcmp(confirmation,"preview")?NULL:confirmation);
+  int browser=local_origin&&local_host&&!foreign&&removal_channel>=0;
+  if(!strcmp(path,"/api/remove/browser")){
+   if(!post||!browser||!pair||confirmation){fail(fd,403,"Unavailable",head);return;}
+   forward_removal(fd,0,NULL,device,pair);return;
+  }
+  if(!post||!confirmation||pair||(!may_remove&&(!browser||!valid_secret(device)))){
+   fail(fd,403,"Unavailable",head);return;
+  }
+  forward_removal(fd,id_path(path,"/api/remove/"),!strcmp(confirmation,"preview")?NULL:confirmation,device,NULL);
   return;
  }
  if(!strcmp(path,"/api/tv")||starts(path,"/api/tv/")){
@@ -443,7 +467,7 @@ static int configure(const char *host,const char *root,const char *folder,const 
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.11.0; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.12.0; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;

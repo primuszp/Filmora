@@ -49,7 +49,7 @@
             ⚙ Beállítások
           </button>
         </div>
-        <section id="prefs" class="prefs" aria-label="Alapértelmezett nyelvi beállítások" hidden>
+        <section id="prefs" class="prefs" aria-label="Beállítások" hidden>
           <label
             >Elsődleges hangsáv<select id="pref-audio">
               <option value="hu">Magyar, ha elérhető</option>
@@ -68,6 +68,7 @@
               <option value="fr">Francia felirat</option>
             </select></label
           >
+          <button type="button" class="action" id="device-settings" hidden>Törlési jogosultság</button>
           <p class="hint" id="pref-note" aria-live="polite">
             Eszközönként megjegyezzük. Bármelyik filmnél átállíthatod.
           </p>
@@ -189,6 +190,14 @@
       </section>
       <footer class="foot">Filmora · Popcorn Hour · Helyi médiatár</footer>
     </main>
+    <dialog id="device-panel" aria-labelledby="device-title" aria-describedby="device-note">
+      <div class="pch-head">
+        <h2 id="device-title">Törlési jogosultság</h2>
+        <button id="device-close" type="button" class="action" aria-label="Bezárás" autofocus>✕</button>
+      </div>
+      <p id="device-note" aria-live="polite"></p>
+      <div id="device-content"></div>
+    </dialog>
     <dialog id="tv-picker" aria-labelledby="tv-name" aria-describedby="tv-note">
       <div class="pch-head">
         <span class="pch-device"><span class="tv-icon" aria-hidden="true"></span> Küldés tévére</span>

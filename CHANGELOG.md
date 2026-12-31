@@ -1,5 +1,10 @@
 # Változásnapló
 
+## 0.12.0 · 2026. december 31.
+
+- A webes Filmora párosítható a telefon böngészőjével. A törlési jog a telefon helyi IP-címének megváltozásakor is megmarad.
+- A kezelőgép listázza és visszavonhatja a párosításokat. A szolgáltatás alapból kikapcsolt állapotban marad.
+
 ## 0.11.0 · 2026. december 31.
 
 - A webes, a Tizen- és a Windows-kliensben engedélyezhető a film végleges törlése. A listát a Popcorn állítja össze és ellenőrzi jóváhagyáskor.

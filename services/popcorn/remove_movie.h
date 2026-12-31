@@ -6,7 +6,7 @@
 typedef struct { char *path; struct stat st; } Item;
 typedef struct { int n, media, shared; Item items[MAX_ITEMS]; char title[1024]; struct stat db; } Plan;
 typedef struct { int id; char token[33]; time_t expires; Plan *plan; } Ticket;
-typedef struct { int id; char token[33]; } Removal;
+typedef struct { int id; char token[33],device[33],pair[32]; } Removal;
 static int removal_channel=-1;
 static uint32_t owners[MAX_CLIENTS];
 static int owner_count=0;
@@ -333,8 +333,10 @@ finish:
  forget(before);forget(p);
  if(result)tv_reply(fd,result);
 }
+#include "browser_pair.h"
 static void removal_worker(int sock){
- Ticket tickets[MAX_CLIENTS]={0};
+ pair_dir=load_devices();
+ Ticket tickets[MAX_CLIENTS+PAIRS]={0};
  for(;;){
   union { struct cmsghdr align; char data[CMSG_SPACE(sizeof(int))]; } c;
   Removal r={0};struct iovec io={&r,sizeof(r)};
@@ -346,7 +348,17 @@ static void removal_worker(int sock){
   if(!h||h->cmsg_level!=SOL_SOCKET||h->cmsg_type!=SCM_RIGHTS||h->cmsg_len!=CMSG_LEN(sizeof(int)))continue;
   int fd;memcpy(&fd,CMSG_DATA(h),sizeof(fd));
   int slot=owner_index(fd);
-  if(n==sizeof(r)&&slot>=0)removal_action(fd,&r,&tickets[slot]);
+  if(n==sizeof(r)){
+   if(r.pair[0])pair_request(fd,slot,&r,tickets);
+   else{
+    if(slot<0&&pair_dir>=0){
+     int i=by_secret(approved,PAIRS,r.device);
+     if(i>=0)slot=MAX_CLIENTS+i;
+    }
+    if(slot>=0)removal_action(fd,&r,&tickets[slot]);
+    else fail(fd,403,"Unavailable",0);
+   }
+  }
   close(fd);
  }
 }
@@ -382,11 +394,13 @@ static void start_removal(int srv,int web){
  close(pair[1]);
  if(worker>0)removal_channel=pair[0];else close(pair[0]);
 }
-static void forward_removal(int fd,int id,const char *token){
- if(!may_remove||id<1||(token&&(strlen(token)!=32||strspn(token,"0123456789abcdef")!=32))){
+static void forward_removal(int fd,int id,const char *token,const char *device,const char *pair){
+ if(pair?(!*pair||strlen(pair)>=32):(id<1||(token&&!valid_secret(token)))){
   fail(fd,403,"Unavailable",0);return;
  }
  Removal r={0};r.id=id;if(token)strcpy(r.token,token);
+ if(device&&valid_secret(device))strcpy(r.device,device);
+ if(pair)strcpy(r.pair,pair);
  struct iovec io={&r,sizeof(r)};
  union { struct cmsghdr align; char data[CMSG_SPACE(sizeof(int))]; } c;
  struct msghdr m={0};m.msg_iov=&io;m.msg_iovlen=1;m.msg_control=c.data;m.msg_controllen=sizeof(c);

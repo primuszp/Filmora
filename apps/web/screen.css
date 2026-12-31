@@ -1697,3 +1697,31 @@ a:focus-visible {
   .detail-tools { gap: 5px; }
   .detail-tools .action { font-size: 14px; padding: 8px; }
 }
+
+#device-panel {
+  background: linear-gradient(145deg, #1d3148, #0d1622 72%);
+  color: #f3f6fa;
+  width: min(94vw, 500px);
+  max-height: 92vh;
+  overflow-y: auto;
+  border: 1px solid #405065;
+  border-radius: 22px;
+  padding: clamp(16px,4vw,26px);
+}
+#device-panel::backdrop { background: #030811d9; }
+#device-panel h2 { font-size: clamp(18px,4.7vw,23px); margin: 0; }
+#device-panel h3 { font-size: 16px; margin: 22px 0 12px; color: #ffcd87; }
+#device-panel p { color: #cedae6; font-size: 15px; line-height: 1.48; margin: 14px 0; }
+#device-panel .action, #device-settings { min-height: 44px; padding: 10px 14px; }
+.device-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px;
+  border: 1px solid #ffffff20; background: #ffffff09; border-radius: 14px; margin-bottom: 12px;
+}
+.device-row strong { flex: 1 1 165px; font-variant-numeric: tabular-nums; }
+#device-panel .device-ok { background: #ffbc61; color: #111b26; }
+#device-panel .device-warn { color: #ffb6b4; }
+.pair-number {
+  display: block; padding: 18px 0; text-align: center; background: #101927;
+  font-size: clamp(26px,8vw,37px); font-weight: 650; color: #ffcd87;
+  font-variant-numeric: tabular-nums; letter-spacing: .07em; border-radius: 14px;
+}

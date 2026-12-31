@@ -85,6 +85,12 @@ A szerver indításkor ellenőrzi a `delete.allow` címlistát. Enélkül kizár
 
 A közös műfajok, személyek, külön fotóként indexelt képek és más eszközök helyi előzményei megmaradnak. A csak helyi kiegészítő SQL-ben létező címhez nincs tartós NMJ-rekord. A videó eltávolítása után a lejátszhatósági szűrő kizárja a katalógusból.
 
+### Böngészőengedélyek
+
+A külön engedélyezhető párosítás a `POST /api/remove/browser` útvonalon működik. A helyi Host és Origin ellenőrzése mellett kötelező az `X-Filmora-Pair` műveleti fejléc. A kiszolgáló a tényleges hálózati kapcsolatból állapítja meg a kezelőgép címét. A `delete.allow` első érvényes címe kezelheti az engedélyeket. A többi felsorolt cím megtartja a korábbi törlési jogot.
+
+Az öt percig érvényes, függő kérések a memóriában maradnak. Egyszerre nyolc kérelem és tizenkét párosított böngésző lehet. A nyolc számjegy a kérelem egyeztetésére szolgál. Az engedély a böngészőben egy véletlen azonosítót tartalmazó HttpOnly, SameSite=Strict sütin alapul, amelynek útvonala `/api/remove/`. Az azonosító nem kerül a katalógusba vagy a párosítási listába. A szerver a jóváhagyott eszközök privát listáját a `paired/devices` fájlban tárolja. Újraindításkor csak a jóváhagyott engedélyek maradnak meg. A visszavonás az eszköz korábbi törlési előnézetét is érvényteleníti.
+
 ## Közös viselkedés és helyi állapot
 
 A [közös JavaScript-modult](../apps/shared/catalog.js) a [common.py](../tools/common.py) illeszti be a webes és a tévés csomagba. Itt történik a katalógus normalizálása, a szűrés, a rendezés és a helyi tár kulcsainak képzése. A WPF-kliens ugyanazokat az adatokat a [Catalog.cs](../apps/desktop/Catalog.cs) típusaival olvassa. A három kezelőfelület külön kezeli a fókuszt és a lejátszást.

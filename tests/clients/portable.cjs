@@ -29,6 +29,8 @@ const titles = [
       page.setDefaultTimeout(4000);
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
+      let access = 'unpaired';
+      const device = {code:'00001234',kind:'iPhone'};
       let library = 'alpha', removed = false, previews = 0;
       if (tv) await page.evaluateOnNewDocument(() => {
         window.ops = [];
@@ -97,7 +99,28 @@ const titles = [
             body: '<theDavidBox><request><arg0>' + op + '</arg0></request><response>' + info + '</response><returnValue>' +
               status + '</returnValue></theDavidBox>' });
         }
-        if (file === 'api/catalog') obj = { library, titles: removed ? titles.slice(1) : titles };
+        if (file === 'api/remove/browser') {
+          assert.equal(req.method(),'POST');
+          const op = req.headers()['x-filmora-pair'];
+          if (op.startsWith('request-')) {
+            access = 'waiting';
+            obj = {state:'requested'};
+          } else if (op === 'approve-00001234') {
+            assert.equal(access,'admin');
+            access='approved';
+            obj={state:'updated'};
+          } else if (op === 'revoke-00001234') {
+            assert.equal(access,'approved');
+            access='revoked';
+            obj={state:'updated'};
+          } else {
+            assert.equal(op,'status');
+            obj = ['admin','approved','revoked'].includes(access) ?
+              {state:'admin', pending:access==='admin'?[device]:[],devices:access==='approved'?[device]:[]} :
+              {state:access,...device};
+          }
+        }
+        if (file === 'api/catalog') obj = { library, canPair:!tv, titles: removed ? titles.slice(1) : titles };
         if (file === 'api/remove/910003') {
           // Simulate the packaged TV app's permission for its configured host.
           if (req.method() === 'OPTIONS' && tv)
@@ -119,7 +142,7 @@ const titles = [
           }
         }
         if (file === 'api/title/910003')
-          obj = { ...titles[0], canDelete:true, videos: [{ id: 930007, available: true, season: 0, episode: 0 }] };
+          obj = { ...titles[0], canDelete:tv, videos: [{ id: 930007, available: true, season: 0, episode: 0 }] };
         if (obj)
           return req.respond({
             headers: { 'Access-Control-Allow-Origin': 'http://fixture.test' },
@@ -312,7 +335,30 @@ const titles = [
         await key('ArrowLeft');
         assert.equal(await page.evaluate(() => document.activeElement.id), 'remove-film');
         await key('Enter');
-      } else await page.click('#remove-film');
+      } else {
+        await page.click('#remove-film');
+        await page.waitForSelector('#device-panel .device-ok');
+        await page.click('#device-panel .device-ok');
+        await page.waitForSelector('.pair-number');
+        assert.equal(await page.$eval('.pair-number',el=>el.textContent),'0000 1234');
+        assert.equal(previews,0);
+        await page.click('#device-close');
+        await key('Escape');
+        access = 'admin';
+        await page.click('#settings-toggle');
+        await page.click('#device-settings');
+        await page.waitForSelector('.device-row .device-ok');
+        await page.click('.device-row .device-ok');
+        await page.waitForSelector('.device-warn');
+        await page.click('.device-warn');
+        await page.waitForFunction(()=>!document.querySelector('.device-row'));
+        assert.equal(access,'revoked');
+        await page.click('#device-close');
+        access = 'paired';
+        await open();
+        await page.click('#remove-film');
+        console.log('Browser pairing OK: request, admin approval, revocation and paired return');
+      }
       const confirm = '.remove-actions button:last-child:not(:disabled)';
       await page.waitForSelector(confirm);
       assert.equal(await page.evaluate(() => document.activeElement.innerText), 'Mégsem');

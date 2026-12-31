@@ -127,6 +127,16 @@ Deletion is off by default. For server 0.11.0, place a root-owned, mode 600 `del
 
 Local HTTP and IP filtering do not authenticate individuals. Anyone using an allowed device can delete movies. Use reserved addresses on a trusted LAN only. Never expose the service to the internet. Stop playing the movie and let NMJ finish any scans before deleting.
 
+### Pair a browser
+
+1. Open Filmora in a regular browser tab on the phone. Choose **Beállítások → Törlési jogosultság → Párosítás kérése**. Choosing **Törlés** for the first time also opens this panel.
+2. On the management computer open **Beállítások → Törlési jogosultság** in Filmora Web. Refresh the list if already open. Match the eight digits shown on both screens before pressing **Engedélyezés**. Requests expire after five minutes.
+3. The phone picks up approval within seconds. Pairing never deletes a film. Check the preview and select **OK** to confirm each removal.
+
+Pairing applies to one browser profile and the Popcorn host. The phone may change IP addresses and the management computer may stay off after approval. Revoke access on the management computer or in the paired browser. The cookie has a maximum age of one year. Clearing site data, switching browsers or losing the cookie requires pairing again. Revoke old entries on the management computer.
+
+To enable this feature on 0.12.0, reserve the first valid address in `delete.allow` for the management computer. Create an empty `paired` directory beside the server executable owned by nmt (UID 1001) with mode 700 and restart the Filmora service. Keep the private `paired/devices` file out of Git and network shares. Paired browsers cannot approve other devices. Local HTTP traffic is unencrypted. Use only on a trusted LAN.
+
 ### Popcorn HDMI
 
 Connect the A-210 to a TV by HDMI and select that input. Open Filmora on your phone using the Popcorn's local IPv4 address. Tap **Popcorn HDMI** beside a film or episode. The factory player reads from disk and sends picture and sound to its own output. The phone acts as a remote. This mode cannot cast to a wireless TV or send decoded video to the phone.

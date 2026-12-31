@@ -71,6 +71,7 @@ secrets.json
 filmora.conf
 samsung.conf
 delete.allow
+paired/
 home.txt
 history.json
 settings.json

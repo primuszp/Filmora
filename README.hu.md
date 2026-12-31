@@ -127,6 +127,16 @@ A törlés alapból ki van kapcsolva. A 0.11.0-s kiszolgáló mellett a `delete.
 
 A szolgáltatás helyi HTTP-t használ. Az IP-cím az eszközt korlátozza, a felhasználó személyét nem ellenőrzi. Az engedélyezett készülék bármely használója törölhet. Csak megbízható hálózaton, lefoglalt IP-címekkel engedélyezd. Ne tedd ki az internetre. A törlés előtt állítsd le az adott film lejátszását és várd meg az NMJ vizsgálatának végét.
 
+### Böngésző párosítása
+
+1. A saját telefonodon nyisd meg a Filmorát normál böngészőlapon. Válaszd a **Beállítások → Törlési jogosultság → Párosítás kérése** lehetőséget. Ugyanez a panel nyílik meg, amikor először választod a **Törlés** gombot egy film adatlapján.
+2. A kezelőgépen nyisd meg a webes Filmora **Beállítások → Törlési jogosultság** menüjét. Ha már nyitva van, frissítsd a listát. Egyeztesd a nyolcjegyű számot a telefonon láthatóval, majd válaszd az **Engedélyezés** gombot. A kérelem öt perc után lejár.
+3. A telefon néhány másodpercen belül átveszi a jóváhagyást. A párosítás önmagában semmit sem töröl. Törléshez mindig ellenőrizd az előnézetet és válaszd az **OK** gombot.
+
+A párosítás a böngésző adott profiljához és a Popcorn címéhez kötődik. A telefon IP-címe megváltozhat. A kezelőgép ezután kikapcsolható. Az engedély az adott böngészőben vagy a kezelőgépen visszavonható. A süti legfeljebb egy évre szól. Ha törlöd a webhely adatait, másik böngészőt használsz vagy a süti lejár, párosíts újra, majd a kezelőgépen vond vissza a régi bejegyzést.
+
+A 0.12.0-s verziótól a böngészőpárosítás külön bekapcsolható. A `delete.allow` első érvényes sora a kezelőgép címe. Ehhez a géphez foglalj le állandó címet. A szerverprogram mellé hozz létre egy üres `paired` könyvtárat az 1001-es nmt felhasználó tulajdonában, 700-as jogosultsággal, majd indítsd újra a Filmora szolgáltatást. A `paired/devices` privát adatokat tartalmaz. A mappát hagyd ki a forrásból és a megosztásokból. A párosított böngésző nem hagyhat jóvá új kérelmet. A helyi HTTP-forgalom nincs titkosítva, ezért csak saját, megbízható hálózaton használd.
+
 ### Popcorn HDMI
 
 Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.
