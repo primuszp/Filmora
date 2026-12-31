@@ -1,6 +1,12 @@
 # Filmora · Windows
 
-A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi. Az NMJ-t csak olvassa.
+A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi. Az NMJ-t a Windows-kliens közvetlenül nem írja.
+
+### Film végleges törlése
+
+A weben, a Samsung tévén és Windowson nyisd meg a film adatlapját, és válaszd a **Törlés** gombot. A tévén a lejátszás sorából a fel nyíllal lépj a kedvencekhez, majd a bal nyíllal a törléshez. A fel és le nyíl görgeti a fájllistát. Alapból a **Mégsem** van kijelölve. A jobb nyíl után az **OK** végleg törli a felsorolt elemeket a Popcorn merevlemezéről és a filmhez tartozó bejegyzéseket az NMJ-ből. A többi eszközön frissítsd a katalógust.
+
+A művelet kizárólag filmhez érhető el. Ellenőrizd a felsorolt útvonalakat, köztük a feliratokat, képeket és almappákat. A megosztott könyvtár, másik film, más rekord által használt kép és az ismeretlen fájltípus megmarad. Egy gyűjteményben egy címhez több videó is tartozhat. A megerősítés két percig érvényes. Megváltozott lista esetén kérj új előnézetet. Nincs lomtár.
 
 ## Indítás
 

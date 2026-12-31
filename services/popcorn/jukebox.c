@@ -1,5 +1,5 @@
-/* Local read-only media catalogue, Popcorn Hour A-210.
- * No writable database access, shell execution, arbitrary paths or arbitrary network destinations. */
+/* Local media catalogue, Popcorn Hour A-210.
+ * The HTTP worker stays read-only. Movie removal is opt-in and isolated. */
 #define _GNU_SOURCE
 #define _FILE_OFFSET_BITS 64
 #include <sys/types.h>
@@ -173,10 +173,13 @@ static void catalog(int fd,sqlite3 *db,int head){
  sqlite3_finalize(paths);sqlite3_finalize(s);sqlite3_str_appendall(o,"]}");
  if(rc!=SQLITE_DONE){sqlite3_free(sqlite3_str_finish(o));fail(fd,503,"Adatbazis hiba.",head);return;}send_json(fd,o,head);
 }
+static int may_remove=0;
 static void detail(int fd,sqlite3 *db,int id,int head){
  sqlite3_stmt*s=NULL;char*q=sqlite3_mprintf("%s WHERE s.ID=?1 AND s.TITLE_TYPE IN ('1','2')",basic);int ok=q&&prepare(db,&s,q,id);sqlite3_free(q);
  if(!ok||sqlite3_step(s)!=SQLITE_ROW){if(s)sqlite3_finalize(s);fail(fd,404,"Ismeretlen cim.",head);return;}
- sqlite3_str*o=sqlite3_str_new(db);basic_row(o,s);int series=!strcmp(txt(s,4),"2");sqlite3_finalize(s);s=NULL;
+ sqlite3_str*o=sqlite3_str_new(db);basic_row(o,s);int series=!strcmp(txt(s,4),"2");
+ if(!series&&may_remove)sqlite3_str_appendall(o,",\"canDelete\":true");
+ sqlite3_finalize(s);s=NULL;
  sqlite3_str_appendall(o,",\"summary\":");
  if(prepare(db,&s,"SELECT SUMMARY FROM SYNOPSISES WHERE ID=?1 UNION ALL SELECT summary FROM more WHERE id=?1",id)&&sqlite3_step(s)==SQLITE_ROW)js(o,txt(s,0));else js(o,"");if(s)sqlite3_finalize(s);s=NULL;
  sqlite3_str_appendall(o,",\"people\":[");
@@ -337,6 +340,7 @@ static void subtitle_endpoint(int fd,sqlite3 *db,int video,int idx,int head){
 }
 
 #include "samsung.h"
+#include "remove_movie.h"
 
 static void handle(int fd){
  struct timeval t={10,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&t,sizeof(t));t.tv_sec=20;setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&t,sizeof(t));
@@ -348,15 +352,18 @@ static void handle(int fd){
  if(sscanf(req,"%7s %255s %15s %c",method,path,version,&extra)!=3||strncmp(version,"HTTP/1.",7)){fail(fd,400,"Invalid request",0);return;}
  int head=!strcmp(method,"HEAD"),post=!strcmp(method,"POST");
  if(strcmp(method,"GET")&&!head&&!post){fail(fd,405,"Unsupported method",0);return;}
- int tv_header=0,local_origin=0,local_host=0;
+ int tv_header=0,local_origin=0,local_host=0,foreign=0;
+ const char *confirmation=NULL;
  int hdmi=0;
  char range[128],*rp=NULL;
  if(line<end){char *p=line+2;while(p<end){char *z=strstr(p,"\r\n");if(z)*z=0;
+  if(!strncasecmp(p,"X-Filmora-Remove: ",18))confirmation=p+18;
   if(!strcasecmp(p,"X-Filmora-Player: hdmi"))hdmi=1;
   if(!strcasecmp(p,"X-Filmora-Player: tv"))tv_header=1;
   if(!strncasecmp(p,"Origin: ",8)){
    char value[64];int l=snprintf(value,sizeof(value),"%s/",p+8);
    local_origin=l>0&&l<(int)sizeof(value)&&(!strcmp(value,origin)||!strcmp(value,origin80));
+   if(!local_origin&&strcmp(p+8,"null")&&strncmp(p+8,"file://",7))foreign=1;
   }
   if(!strncasecmp(p,"Host: ",6)){
    char value[64];int l=snprintf(value,sizeof(value),"http://%s/",p+6);
@@ -366,6 +373,12 @@ static void handle(int fd){
  char *query=strchr(path,'?');if(query)*query=0;
  const char *prefix=starts(path,origin)?origin:starts(path,origin80)?origin80:NULL;
  if(prefix){char *suffix=path+strlen(prefix)-1;memmove(path,suffix,strlen(suffix)+1);}
+ may_remove=removal_channel>=0&&local_host&&!foreign&&owner_index(fd)>=0;
+ if(starts(path,"/api/remove/")){
+  if(!post||!confirmation||!may_remove){fail(fd,403,"Unavailable",head);return;}
+  forward_removal(fd,id_path(path,"/api/remove/"),!strcmp(confirmation,"preview")?NULL:confirmation);
+  return;
+ }
  if(!strcmp(path,"/api/tv")||starts(path,"/api/tv/")){
   if(!tv_header||head||!local_host||(post&&!local_origin)){fail(fd,403,"Local TV request required",head);return;}
   tv_action(fd,path,post);return;
@@ -387,7 +400,7 @@ static void handle(int fd){
   }
   fail(fd,404,"Not found",head);return;
  }
- if(!strcmp(path,"/health")){reply(fd,200,"OK","application/json","{\"app\":\"PCH Jukebox\",\"readOnly\":true}",head);return;}
+ if(!strcmp(path,"/health")){reply(fd,200,"OK","application/json",removal_channel<0?"{\"app\":\"PCH Jukebox\",\"readOnly\":true}":"{\"app\":\"PCH Jukebox\",\"readOnly\":false}",head);return;}
  int remote=id_path(path,"/api/popcorn/");
  if(remote>0&&!hdmi){fail(fd,403,"Player request required",head);return;}
  int wall=id_path(path,"/wallpaper/");int title=id_path(path,"/api/title/"),poster=id_path(path,"/poster/"),video=id_path(path,"/video/");
@@ -430,7 +443,7 @@ static int configure(const char *host,const char *root,const char *folder,const 
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.10.0; SQLite %s; read-only\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.11.0; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;
@@ -446,6 +459,9 @@ int main(int argc,char **argv){
  int web=-1;
 #ifndef FILMORA_TEST
  web=listen_on(80);if(web<0)perror("optional port 80");
+#endif
+ start_removal(srv,web);
+#ifndef FILMORA_TEST
  if(geteuid()==0&&(setgroups(0,NULL)||setgid(99)||setuid(99))){perror("drop privileges");return 5;}
  if(geteuid()!=99){fprintf(stderr,"expected uid 99\n");return 5;}
 #endif

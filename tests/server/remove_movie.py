@@ -1,0 +1,118 @@
+"""Movie removal integration test. Only disposable local fixtures are used."""
+from pathlib import Path
+import http.client
+import json
+import sqlite3
+import subprocess
+import tempfile
+
+src = Path(__file__).resolve().parents[2] / 'services/popcorn'
+
+def call(path, token=None, status=200, origin='http://127.0.0.1:8095'):
+    c = http.client.HTTPConnection('127.0.0.1',8095,timeout=5,source_address=('127.0.0.2',0))
+    headers = {'Origin':origin}
+    if token:
+        headers['X-Filmora-Remove']=token
+    c.request('POST' if token else 'GET',path,headers=headers)
+    r = c.getresponse()
+    content = r.read()
+    c.close()
+    assert r.status==status,(path,r.status,content[:120])
+    if status==200:
+        return json.loads(content)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    (root/'delete.allow').write_text('127.0.0.2\n')
+    (root/'delete.allow').chmod(0o600)
+    (root/'filmora-config.h').write_text('#define FILMORA_CATALOG '+json.dumps((src/'catalog.sql').read_text())+'\n')
+    subprocess.run(['cc','-DFILMORA_TEST','-I',tmp,str(src/'jukebox.c'),'-lsqlite3','-o',str(root/'server')],check=True)
+    (root/'nmj_database/media/video/thumbnail').mkdir(parents=True)
+    db = root/'nmj_database/media.db'
+    art = 'nmj_database/media/video/thumbnail/cover.jpg'
+    (root/art).write_bytes(b'picture')
+    conn = sqlite3.connect(db)
+    conn.executescript("""
+    CREATE TABLE DB_VERSION(VERSION);
+    INSERT INTO DB_VERSION VALUES('2.0.0');
+    CREATE TABLE SHOWS(ID, TITLE, YEAR, RATING, TITLE_TYPE, POSTERS_ID);
+    CREATE TABLE SHOWS_VIDEOS(SHOWS_ID, VIDEOS_ID);
+    CREATE TABLE VIDEOS(ID, PATH);
+    CREATE TABLE EPISODES(SERIES_ID, EPISODE_ID, SEASON_ID, SEASON, EPISODE);
+    CREATE TABLE SHOWS_GENRES(SHOWS_ID,GENRES_ID);
+    CREATE TABLE VIDEO_GENRES(ID,NAME);
+    CREATE TABLE VIDEO_POSTERS(ID,POSTER,THUMBNAIL,WALLPAPER);
+    CREATE TABLE VIDEO_PROPERTIES(ID,VIDEO_CODEC);
+    CREATE TABLE VIDEO_BOOKMARKS(VIDEOS_ID,THUMBNAIL);
+    CREATE TABLE VIDEO_SUBTITLES(VIDEOS_ID,FILE_NAME,LANGUAGE);
+    CREATE TABLE MOVIE_LAST_OPEN(VIDEOS_ID);
+    CREATE TABLE TV_LAST_OPEN(VIDEOS_ID);
+    CREATE TABLE SYNOPSISES(ID,SUMMARY);
+    CREATE TABLE FAVOURITES(MEDIA_ID);
+    CREATE TABLE SHOWS_PERSONS(SHOWS_ID);
+    CREATE TABLE SHOW_GROUPS_SHOWS(SHOWS_ID);
+    CREATE TABLE SHOWS_KEYWORDS(SHOWS_ID);
+    CREATE TABLE PHOTOS(PATH);
+    CREATE TABLE SONGS(PATH);
+    INSERT INTO SHOWS VALUES(1,'Film',2000,5,'1',NULL),(2,'Left',2002,5,'1',NULL),(3,'Right',2000,5,'1',NULL),(4,'Series',2004,5,'2',NULL);
+    INSERT INTO SHOWS_VIDEOS VALUES(1,11),(2,12),(3,13);
+    INSERT INTO VIDEOS VALUES(11,'Video/Movies/Film/Film.mkv'),(12,'Video/Movies/Pair/Left.mp4'),(13,'Video/Movies/Pair/Right.mp4');
+    INSERT INTO SYNOPSISES VALUES(1,'film');
+    INSERT INTO VIDEO_PROPERTIES VALUES(11,'AVC');
+    INSERT INTO VIDEO_SUBTITLES VALUES(11,'Film.srt','hu');
+    INSERT INTO SHOWS_GENRES VALUES(1,20);
+    INSERT INTO VIDEO_GENRES VALUES(20,'Adventure');
+    """)
+    conn.execute("INSERT INTO VIDEO_POSTERS VALUES(1,NULL,?,NULL)",(art,))
+    conn.commit()
+    folder = root/'Video/Movies/Film'
+    pair = folder.parent/'Pair'
+    (folder/'Extras').mkdir(parents=True)
+    pair.mkdir()
+    for path in [folder/'Film.mkv',folder/'Extras/Film.srt',pair/'Left.mp4',pair/'Right.mp4',pair/'Left.hu.srt']:
+        path.write_bytes(b'fixture')
+    target='/api/remove/1'
+    with subprocess.Popen([str(root/'server'),'127.0.0.1',tmp,'Video','test'],cwd=tmp,stderr=subprocess.PIPE, text=True) as server:
+        try:
+            assert server.stderr.readline().startswith('READY')
+            call(target,status=403)
+            call(target,'preview',403,'http://other.test')
+            call('/api/remove/../1','preview',403)
+            assert call('/api/remove/4','preview')['state']=='blocked'
+            assert call(target,'0'*32)['state']=='expired'
+            assert call('/api/title/1')['canDelete']
+            link=folder/'link'
+            link.symlink_to(pair)
+            assert call(target,'preview')['state']=='blocked'
+            link.unlink()
+            p=call(target,'preview')
+            assert p['state']=='preview' and len(p['paths'])==5,p
+            (folder/'new.jpg').write_bytes(b'new')
+            assert call(target,p['token'])['state']=='changed'
+            assert call(target,p['token'])['state']=='expired'
+            assert (folder/'Film.mkv').exists()
+            # A missing relation forces rollback after staging.
+            conn.execute('ALTER TABLE SHOWS_KEYWORDS RENAME TO OLD')
+            conn.commit()
+            assert call(target,call(target,'preview')['token'])['state']=='blocked'
+            assert (folder/'Film.mkv').read_bytes()==b'fixture' and (root/art).exists()
+            assert conn.execute("SELECT COUNT(*) FROM VIDEO_PROPERTIES").fetchone()==(1,)
+            conn.execute('ALTER TABLE OLD RENAME TO SHOWS_KEYWORDS')
+            conn.commit()
+            assert call(target,call(target,'preview')['token'])['state']=='deleted'
+            assert not folder.exists() and not (root/art).exists()
+            for table in ('VIDEO_PROPERTIES','VIDEO_SUBTITLES','SHOWS_GENRES','SYNOPSISES','VIDEO_POSTERS'):
+                assert not conn.execute('SELECT * FROM '+table).fetchall()
+            assert conn.execute("SELECT count(*) FROM VIDEO_GENRES").fetchone()==(1,)
+            assert conn.execute("SELECT ID FROM SHOWS ORDER BY ID").fetchall()==[(2,),(3,),(4,)]
+            target='/api/remove/2'
+            p=call(target,'preview')
+            assert p['shared'] and len(p['paths'])==2,p
+            assert call(target,p['token'])['state']=='deleted'
+            assert [x.name for x in pair.iterdir()]==['Right.mp4']
+            assert conn.execute("PRAGMA integrity_check").fetchone()==('ok',)
+            assert not list(root.glob('.filmora-pending-*'))
+            print('PASS preview, origin, series, symlink, stale, replay, rollback, NMJ, sidecars and shared folder')
+        finally:
+            server.terminate()
+    conn.close()

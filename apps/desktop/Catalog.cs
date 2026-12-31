@@ -39,8 +39,19 @@ public sealed class Library(Uri address)
         var data = await Http.GetFromJsonAsync<T>(Url(path), token);
         return data ?? throw new InvalidDataException("A szerver üres választ adott.");
     }
+    public async Task<Removal> RemoveMovie(int id, string confirmation, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Url($"api/remove/{id}"));
+        request.Headers.Add("X-Filmora-Remove", confirmation);
+        using var response = await Http.SendAsync(request, token);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<Removal>(token)
+            ?? throw new InvalidDataException("Üres válasz.");
+    }
     public Task<byte[]> Image(string path, CancellationToken token) => Http.GetByteArrayAsync(Url(path), token);
 }
+
+public sealed record Removal(int Id, string State, string? Title, string? Token, string[]? Paths, long Bytes, bool Shared);
 
 public sealed class Catalog
 {
@@ -57,6 +68,7 @@ public sealed class Movie
     public string Genre { get; set; } = "";
     public double Rating { get; set; }
     public string Type { get; set; } = "1";
+    public bool CanDelete { get; set; }
     public bool Poster { get; set; }
     public bool Wallpaper { get; set; }
     public int Playable { get; set; }

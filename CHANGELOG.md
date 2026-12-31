@@ -1,5 +1,10 @@
 # Változásnapló
 
+## 0.11.0 · 2026. december 31.
+
+- A webes, a Tizen- és a Windows-kliensben engedélyezhető a film végleges törlése. A listát a Popcorn állítja össze és ellenőrzi jóváhagyáskor.
+- A törlés külön folyamatban fut, saját eszközlistával. A hordozható kiadásban alapból kikapcsolt funkció.
+
 ## 0.10.0 · 2026. december 31.
 
 - A webes Filmora a Popcornról közvetlenül Samsung tévére küldheti a kiválasztott filmet vagy epizódot. A készüléklista helyi és opcionális.

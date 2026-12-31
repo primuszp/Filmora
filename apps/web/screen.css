@@ -1691,3 +1691,9 @@ a:focus-visible {
   #send-tv .tv-icon { margin: 0; }
   .tv-target:is([data-state="playing"],[data-state="paused"]) > div { flex-basis: 100%; }
 }
+
+#remove-film { color: #ffb6b4; }
+@media (max-width: 360px) {
+  .detail-tools { gap: 5px; }
+  .detail-tools .action { font-size: 14px; padding: 8px; }
+}

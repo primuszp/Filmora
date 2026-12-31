@@ -74,6 +74,17 @@ A webes kliens a `GET /api/tv` címen kapja a `samsung.conf` sorszámozott kész
 
 A Popcorn ellenőrzi a Samsung leíróját, az AVTransport állapotát és aktív lejátszáskor a média címét. A kliens nem adhat tetszőleges hálózati címet. Új indításkor a szerver azonosító alapján ellenőrzi a médiafájlt, majd a saját `/video/{videoId}` címét adja át a tévének. A tévé közvetlenül olvas. Az NMJ és a videófájl változatlan. A böngészős átalakítások és az előzmények nem kerülnek át a tévére.
 
+### Film törlése
+
+A szerver indításkor ellenőrzi a `delete.allow` címlistát. Enélkül kizárólag olvasásra nyitja meg a médiatárat. A 99-es felhasználóként működő HTTP-folyamat engedélyezett géphez és filmhez adja vissza a `canDelete` jelzőt. A 1001-es azonosítójú, külön folyamat a socketen átadott kliens címét újra ellenőrzi. A három kliens azonos protokollt használ.
+
+1. A `POST /api/remove/{titleId}` kérés az `X-Filmora-Remove: preview` fejléccel listát és kétperces, egyszer használható azonosítót kér. A kiszolgáló csak a saját katalógusából olvas útvonalakat.
+2. Jóváhagyáskor ugyanebben a fejlécben az azonosító érkezik. A kiszolgáló írási tranzakcióban újra ellenőrzi az adatbázist, a fájlokat és a mappákat. Szimbolikus link, közös videó vagy eltérés esetén leáll.
+3. A fájlok a meghajtó gyökerének új `.filmora-pending-*` könyvtárába kerülnek. A manifest fájl rögzíti az eredeti elérési utakat. Az NMJ-módosítás sikertelenségekor a program visszaállítja a fájlokat. Sikeres véglegesítés után eltávolítja az átmeneti fájlokat és az üres saját könyvtárakat.
+4. Áramkimaradáskor a fájlrendszer és az SQLite állapota eltérhet. Helyreállítás előtt állítsd le az írásokat. A manifest első sorában lévő címazonosító és a további sorokban lévő fájlszámok alapján ellenőrizd az NMJ-t és az eredeti útvonalakat. Ne töröld automatikusan a megmaradt könyvtárat.
+
+A közös műfajok, személyek, külön fotóként indexelt képek és más eszközök helyi előzményei megmaradnak. A csak helyi kiegészítő SQL-ben létező címhez nincs tartós NMJ-rekord. A videó eltávolítása után a lejátszhatósági szűrő kizárja a katalógusból.
+
 ## Közös viselkedés és helyi állapot
 
 A [közös JavaScript-modult](../apps/shared/catalog.js) a [common.py](../tools/common.py) illeszti be a webes és a tévés csomagba. Itt történik a katalógus normalizálása, a szűrés, a rendezés és a helyi tár kulcsainak képzése. A WPF-kliens ugyanazokat az adatokat a [Catalog.cs](../apps/desktop/Catalog.cs) típusaival olvassa. A három kezelőfelület külön kezeli a fókuszt és a lejátszást.

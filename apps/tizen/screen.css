@@ -836,3 +836,7 @@ body.controls #caption {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+#remove-film { position: absolute; top: -100px; right: 315px; font-size: 26px; background: #101b2cda; color: #ffb6b4; }
+#remove-film:focus { background: #ffbc61; color: #101923; }
+body .remove-layer { font-size: 29px; }

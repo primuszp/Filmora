@@ -699,6 +699,7 @@
     }
   };
   function openTitle(id) {
+    $('remove-film').hidden = true;
     $('favorite').hidden = true;
     $('detail').appendChild($('episodes'));
     document.body.classList.add('in-detail');
@@ -721,6 +722,13 @@
         $('detail-body').appendChild(hero(x));
         renderEpisodes(x);
         showFavorite(id);
+        const remove = $('remove-film');
+        remove.hidden = !x.canDelete || x.type !== '1';
+        remove.onclick = () => confirmRemoval(x, '', remove, () => {
+          all = all.filter(t => t.id !== x.id);
+          back();
+          render();
+        });
         const first =
           x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
         if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });

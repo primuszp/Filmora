@@ -52,6 +52,12 @@ A tévé az elejétől, közvetlenül a Popcornról olvassa az eredeti videót D
 
 A tévé saját kodekjei, hangsávjai és feliratai használhatók. A böngésző időpontja és sávválasztása nem kerül át. Ha a fájl csak a böngészőben működik, iPhone-on próbáld a **Böngésző** gombot és a **Vezérlőközpont → Képernyőtükrözés** lehetőséget egy AirPlay-képes tévével. A tükrözéshez a telefonon futnia kell a lejátszásnak.
 
+### Film végleges törlése
+
+A weben, a Samsung tévén és Windowson nyisd meg a film adatlapját, és válaszd a **Törlés** gombot. A tévén a lejátszás sorából a fel nyíllal lépj a kedvencekhez, majd a bal nyíllal a törléshez. A fel és le nyíl görgeti a fájllistát. Alapból a **Mégsem** van kijelölve. A jobb nyíl után az **OK** végleg törli a felsorolt elemeket a Popcorn merevlemezéről és a filmhez tartozó bejegyzéseket az NMJ-ből. A többi eszközön frissítsd a katalógust.
+
+A művelet kizárólag filmhez érhető el. Ellenőrizd a felsorolt útvonalakat, köztük a feliratokat, képeket és almappákat. A megosztott könyvtár, másik film, más rekord által használt kép és az ismeretlen fájltípus megmarad. Egy gyűjteményben egy címhez több videó is tartozhat. A megerősítés két percig érvényes. Megváltozott lista esetén kérj új előnézetet. Nincs lomtár.
+
 ### Popcorn HDMI
 
 Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.

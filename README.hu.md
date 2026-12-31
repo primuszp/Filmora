@@ -117,6 +117,16 @@ A 0.10.0-s vagy újabb szerver és weboldal mellé a Popcornon, a `pch-jukebox` 
 
 A Samsung hálózati médialejátszójának válaszolnia kell a 9197-es TCP-porton. A tévének el kell érnie a Popcorn 8095-ös portját. Csak megbízható otthoni hálózaton használd. A vezérléshez nincs felhasználói azonosítás.
 
+### Film végleges törlése
+
+A weben, a Samsung tévén és Windowson nyisd meg a film adatlapját, és válaszd a **Törlés** gombot. A tévén a lejátszás sorából a fel nyíllal lépj a kedvencekhez, majd a bal nyíllal a törléshez. A fel és le nyíl görgeti a fájllistát. Alapból a **Mégsem** van kijelölve. A jobb nyíl után az **OK** végleg törli a felsorolt elemeket a Popcorn merevlemezéről és a filmhez tartozó bejegyzéseket az NMJ-ből. A többi eszközön frissítsd a katalógust.
+
+A művelet kizárólag filmhez érhető el. Ellenőrizd a felsorolt útvonalakat, köztük a feliratokat, képeket és almappákat. A megosztott könyvtár, másik film, más rekord által használt kép és az ismeretlen fájltípus megmarad. Egy gyűjteményben egy címhez több videó is tartozhat. A megerősítés két percig érvényes. Megváltozott lista esetén kérj új előnézetet. Nincs lomtár.
+
+A törlés alapból ki van kapcsolva. A 0.11.0-s kiszolgáló mellett a `delete.allow` fájlban soronként egy megbízható eszköz helyi IPv4-címét adhatod meg, legfeljebb tizenkettőt azonos /24 hálózatról. Tulajdonosa root legyen, jogosultsága 600. A beállítás a Filmora szolgáltatás indításakor lép életbe. Az NMJ 2.0.0-s adatbázishoz és a médiához az 1001-es azonosítójú nmt felhasználónak írási jog kell. A beállítást tartsd a repón kívül.
+
+A szolgáltatás helyi HTTP-t használ. Az IP-cím az eszközt korlátozza, a felhasználó személyét nem ellenőrzi. Az engedélyezett készülék bármely használója törölhet. Csak megbízható hálózaton, lefoglalt IP-címekkel engedélyezd. Ne tedd ki az internetre. A törlés előtt állítsd le az adott film lejátszását és várd meg az NMJ vizsgálatának végét.
+
 ### Popcorn HDMI
 
 Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelelő bemenetet. Nyisd meg a Filmorát a telefon böngészőjében a Popcorn helyi IPv4-címén. A film vagy epizód mellett érintsd meg a **Popcorn HDMI** gombot. A gyári lejátszó közvetlenül a lemezről olvas. A telefon távirányítóként működik. Ezzel a móddal nem küldhetsz képet Wi-Fi-n másik tévére vagy a telefonra.

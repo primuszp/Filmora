@@ -76,6 +76,7 @@
         <Button Name="Play" Style="{StaticResource Primary}" Click="PlayMain" Padding="21,11" Content="▶   Lejátszás"/>
         <Button Name="More" Margin="10,0,0,0" Click="MoreInfo" Padding="18,11" Content="Adatlap"/>
         <Button Name="Favorite" Margin="10,0,0,0" Style="{StaticResource Glyph}" Background="#CE203044" Height="42" Width="44" Click="ToggleFavorite"/>
+        <Button Name="RemoveFilm" Visibility="Collapsed" Content="Törlés" Margin="10,0,0,0" Padding="16,10" Foreground="#FFB6B4" Click="RemoveSelected"/>
        </StackPanel>
       </StackPanel>
       <StackPanel Name="Carousel" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,36,26">

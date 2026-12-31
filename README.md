@@ -117,6 +117,16 @@ With both server and page at 0.10.0 or later, put an optional `samsung.conf` bes
 
 The Samsung renderer must respond on TCP port 9197 and reach the Popcorn on port 8095. Use only on a trusted LAN. The controller does not authenticate users.
 
+### Permanently delete a movie
+
+On web, Samsung TV or Windows, open a movie and choose **Törlés**. On TV press Up from the playback row, then Left from favourites. Scroll the preview with Up and Down. **Mégsem** (cancel) has initial focus. Right and **OK** permanently remove the listed files and directories from the Popcorn and the corresponding movie records from NMJ. Refresh the catalogue on other devices.
+
+Review the paths, including subtitles, artwork and nested folders. A movie can have several videos. Shared folders, other movies, shared artwork and unknown file types are retained. The preview expires after two minutes. Request a fresh preview if the list changed. There is no recycle bin. Series are excluded.
+
+Deletion is off by default. For server 0.11.0, place a root-owned, mode 600 `delete.allow` next to the executable. List up to twelve trusted IPv4 addresses on the same /24, one per line. Restart the Filmora service to load changes. The nmt account (UID 1001) needs write access to the NMJ 2.0.0 database and media. Keep the file out of Git.
+
+Local HTTP and IP filtering do not authenticate individuals. Anyone using an allowed device can delete movies. Use reserved addresses on a trusted LAN only. Never expose the service to the internet. Stop playing the movie and let NMJ finish any scans before deleting.
+
 ### Popcorn HDMI
 
 Connect the A-210 to a TV by HDMI and select that input. Open Filmora on your phone using the Popcorn's local IPv4 address. Tap **Popcorn HDMI** beside a film or episode. The factory player reads from disk and sends picture and sound to its own output. The phone acts as a remote. This mode cannot cast to a wireless TV or send decoded video to the phone.

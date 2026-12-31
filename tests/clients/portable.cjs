@@ -29,7 +29,7 @@ const titles = [
       page.setDefaultTimeout(4000);
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      let library = 'alpha';
+      let library = 'alpha', removed = false, previews = 0;
       if (tv) await page.evaluateOnNewDocument(() => {
         window.ops = [];
         window.webapis = { avplay: {
@@ -97,9 +97,29 @@ const titles = [
             body: '<theDavidBox><request><arg0>' + op + '</arg0></request><response>' + info + '</response><returnValue>' +
               status + '</returnValue></theDavidBox>' });
         }
-        if (file === 'api/catalog') obj = { library, titles };
+        if (file === 'api/catalog') obj = { library, titles: removed ? titles.slice(1) : titles };
+        if (file === 'api/remove/910003') {
+          // Simulate the packaged TV app's permission for its configured host.
+          if (req.method() === 'OPTIONS' && tv)
+            return req.respond({status:204, headers: {
+              'Access-Control-Allow-Origin':'http://fixture.test',
+              'Access-Control-Allow-Methods':'POST',
+              'Access-Control-Allow-Headers':'X-Filmora-Remove'
+            }});
+          assert.equal(req.method(), 'POST');
+          const action = req.headers()['x-filmora-remove'];
+          if (action === 'preview') {
+            previews++;
+            obj = {state:'preview', id:910003, title:titles[0].title, paths:['Video/A/Álom.mkv'], bytes:123456, token:'b'.repeat(32)};
+          } else {
+            assert.equal(action, 'b'.repeat(32));
+            assert(!removed);
+            removed = true;
+            obj = {state:'deleted'};
+          }
+        }
         if (file === 'api/title/910003')
-          obj = { ...titles[0], videos: [{ id: 930007, available: true, season: 0, episode: 0 }] };
+          obj = { ...titles[0], canDelete:true, videos: [{ id: 930007, available: true, season: 0, episode: 0 }] };
         if (obj)
           return req.respond({
             headers: { 'Access-Control-Allow-Origin': 'http://fixture.test' },
@@ -286,6 +306,26 @@ const titles = [
       assert.equal(await count(), 2);
       await page.click(tv ? '#filters button:nth-child(3)' : '.tab[data-filter="2"]');
       assert.equal(await count(), 1);
+      await open();
+      if (tv) {
+        await key('ArrowUp');
+        await key('ArrowLeft');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'remove-film');
+        await key('Enter');
+      } else await page.click('#remove-film');
+      const confirm = '.remove-actions button:last-child:not(:disabled)';
+      await page.waitForSelector(confirm);
+      assert.equal(await page.evaluate(() => document.activeElement.innerText), 'Mégsem');
+      await key('Enter');
+      assert(!removed && previews === 1);
+      await page.click('#remove-film');
+      await page.waitForSelector(confirm);
+      assert(await page.$eval('.remove-files', el => el.textContent.includes('Álom.mkv')));
+      await key('ArrowRight');
+      await key('Enter');
+      await page.waitForFunction(() => document.querySelectorAll('.card').length === 2);
+      assert(removed && previews === 2);
+      console.log('Mock movie deletion OK: cancel, preview, confirm, refreshed catalog');
       assert.deepEqual(errors, []);
       console.log(tv ? 'TV' : 'Web', 'OK: local state, artwork, search, combined genre/type');
       await ctx.close();

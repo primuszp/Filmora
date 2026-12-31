@@ -70,6 +70,7 @@ secrets.json
 # Generated configuration, media databases and release archives
 filmora.conf
 samsung.conf
+delete.allow
 home.txt
 history.json
 settings.json

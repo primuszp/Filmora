@@ -180,7 +180,7 @@ public partial class MainWindow : Window
         if (server == null) return;
         debounce.Stop();
         detail = null; request++;
-        Return.Visibility = Details.Visibility = Visibility.Collapsed;
+        RemoveFilm.Visibility = Return.Visibility = Details.Visibility = Visibility.Collapsed;
         Browse.Visibility = Visibility.Visible;
         var genre = Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "";
         foreach (Button b in Tabs.Children)
@@ -196,6 +196,7 @@ public partial class MainWindow : Window
             _ => result.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
         };
         bool front = tab == "all" && string.IsNullOrWhiteSpace(Search.Text) && genre == "" && Sort.SelectedIndex == 0;
+        front = front && features.Count > 0;
         Hero.Visibility = ShowIf(front);
         if (front) _ = ShowFeature();
         Section.Text = Search.Text.Length > 0 ? "Találatok" : tab switch { "1" => "Filmek", "2" => "Sorozatok", "fav" => "Kedvencek", _ => "Médiatár" };
@@ -422,6 +423,7 @@ public partial class MainWindow : Window
         bool change = hero?.Id != movie.Id;
         hero = movie;
         Hero.Height = full ? 305 : Math.Clamp(ActualHeight * .39, 320, 400);
+        RemoveFilm.Visibility = ShowIf(full && !movie.Series && movie.CanDelete);
         Return.Visibility = ShowIf(full); Carousel.Visibility = More.Visibility = ShowIf(!full);
         Kicker.Text = full ? movie.Kind.ToUpperInvariant() : movie.Series ? "KIEMELT SOROZAT" : "KIEMELT FILM";
         Headline.Text = movie.Name; Headline.FontSize = movie.Name.Length > 36 ? 31 : 41;
@@ -436,6 +438,64 @@ public partial class MainWindow : Window
     {
         var source = await Picture(m, true);
         if (hero?.Id == m.Id && source != null) Backdrop.Source = source;
+    }
+    async void RemoveSelected(object sender, RoutedEventArgs args)
+    {
+        var movie = detail;
+        var client = server;
+        if (movie == null || movie.Series || !movie.CanDelete || client == null || !RemoveFilm.IsEnabled) return;
+        RemoveFilm.IsEnabled = false;
+        bool sent = false;
+        try
+        {
+            var plan = await client.RemoveMovie(movie.Id, "preview", session.Token);
+            if (client != server || movie != detail) return;
+            if (plan.State != "preview" || plan.Id != movie.Id || plan.Title != movie.Title ||
+                plan.Token?.Length != 32 || plan.Paths is not {Length: > 0})
+            {
+                Tell("A film fájljai nem törölhetők biztonságosan.");
+                return;
+            }
+            var panel = new StackPanel { Margin = new Thickness(24) };
+            var box = new Window {
+                Owner = this, Title = "Filmora · Törlés", WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Width = 540, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+                Background = Navy, Foreground = Brushes.White, Content = panel, ShowInTaskbar = false
+            };
+            panel.Children.Add(new TextBlock { Text = "Biztosan törlöd ezt a filmet?", FontSize = 23, FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(new TextBlock { Text = movie.Name, Foreground = Orange, TextWrapping = TextWrapping.Wrap, FontSize = 18, Margin = new Thickness(0,12,0,12) });
+            panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 15,
+                Text = $"A film végleg törlődik a katalógusból és a Popcorn merevlemezéről. {plan.Paths.Length} elem · {plan.Bytes / 1e9:F2} GB." +
+                (plan.Shared ? " A közös mappa és a többi fájl megmarad." : "") });
+            panel.Children.Add(new ScrollViewer { MaxHeight = 210, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Margin = new Thickness(0,16,0,18), Content = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap,
+                Text = string.Join("\n\n", plan.Paths) } });
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var cancel = new Button { Content = "Mégsem", IsCancel = true, Width = 120, Height = 42 };
+            var ok = new Button { Content = "OK", Background = Brushes.Firebrick, Foreground = Brushes.White,
+                Width = 110, Height = 42, Margin = new Thickness(12,0,0,0) };
+            buttons.Children.Add(cancel); buttons.Children.Add(ok); panel.Children.Add(buttons);
+            box.Loaded += (_, _) => cancel.Focus();
+            ok.Click += (_, _) => box.DialogResult = true;
+            if (box.ShowDialog() != true || movie != detail || server != client) return;
+            sent = true;
+            Shell.IsEnabled = false;
+            var result = await client.RemoveMovie(movie.Id, plan.Token, session.Token);
+            if (result.State is "deleted" or "cleanup")
+            {
+                state.Favorites.Remove(movie.Id); state.LastVideo.Remove(movie.Id); state.Seasons.Remove(movie.Id);
+                foreach(var part in movie.Parts) { state.Seen.Remove(part.Id); state.Positions.Remove(part.Id); }
+                Save();
+                movies.RemoveAll(m => m.Id == movie.Id); loaded.Remove(movie.Id);
+                features.RemoveAll(m => m.Id == movie.Id); feature = 0;
+                if (features.Count == 0) features.AddRange(movies.Take(8));
+                Render(true);
+                Tell(result.State == "deleted" ? "A film törölve." : "A film kikerült a katalógusból. Néhány fájl vagy mappa megmaradt.");
+            }
+            else Tell(result.State == "recovery" ? "A visszaállítás elakadt. Ellenőrizd a Popcorn lemezét." : "A törlés elmaradt. Frissítsd a katalógust.");
+        }
+        catch (Exception) { Tell(sent ? "A törlés eredménye ismeretlen. Frissítsd a katalógust." : "Az ellenőrzés sikertelen. Törlés nem indult."); }
+        finally { RemoveFilm.IsEnabled = true; if (sent) Shell.IsEnabled = true; }
     }
     void FavoriteIcon()
     {

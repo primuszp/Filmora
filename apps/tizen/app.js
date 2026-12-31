@@ -402,6 +402,14 @@
         favorite.id = 'favorite';
         showFavorite();
         d.appendChild(favorite);
+        if (x.type === '1' && x.canDelete) {
+          const remove = btn('', 'Törlés', () => confirmRemoval(x, base, remove, () => {
+            grid();
+            load();
+          }));
+          remove.id = 'remove-film';
+          d.appendChild(remove);
+        }
         prepareList(x, col);
       })
       .catch(() => {
@@ -559,8 +567,17 @@
       );
   }
   function detailKey(k) {
-    if (part === 'favorite') {
-      if (k === 13) $('favorite').click();
+    if (part === 'favorite' || part === 'remove') {
+      if (k === 37 && $('remove-film')) {
+        part = 'remove';
+        $('remove-film').focus();
+        hint('OK  Törlés ellenőrzése      •      →  Kedvencek      •      ↓  Vissza');
+      }
+      if (k === 39) {
+        part = 'favorite';
+        $('favorite').focus();
+      }
+      if (k === 13) $(part === 'remove' ? 'remove-film' : 'favorite').click();
       if (k === 40) {
         part = isSeries ? 'tab' : 'row';
         episodes();
@@ -570,7 +587,7 @@
     if (k === 38 && (part === 'tab' || (!isSeries && ep === 0))) {
       part = 'favorite';
       $('favorite').focus();
-      hint('OK  Kedvenc jelölése vagy törlése      •      ↓  Vissza a listához');
+      hint(($('remove-film') ? '←  Film törlése      •      ' : '') + 'OK  Kedvenc jelölése vagy törlése      •      ↓  Vissza a listához');
       return;
     }
     if (part === 'tab') {
