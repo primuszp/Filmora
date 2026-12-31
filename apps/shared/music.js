@@ -131,11 +131,31 @@ function musicRoom(baseUrl, tv) {
       lists.splice(lists.indexOf(l),1);save();closePanel();detail=null;render();
     });
   }
+  // A single SVG path per control avoids platform emoji and wrapping at narrow widths.
+  const transportIcons = {
+    previous: 'M5 5h2v14H5z M19 5v14L8 12z',
+    play: 'M7 4v16l13-8z',
+    pause: 'M6 5h4v14H6z M14 5h4v14h-4z',
+    next: 'M17 5h2v14h-2z M5 5l11 7-11 7z',
+  };
+  function transportButton(parent, icon, label, action) {
+    const b=button(parent,'',action,icon==='play'?'primary':'icon',label);
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('focusable','false');
+    const path=document.createElementNS(ns,'path');
+    path.setAttribute('d',transportIcons[icon]);
+    svg.appendChild(path);
+    b.appendChild(svg);
+    return b;
+  }
   function highlight() {
     root.querySelectorAll('[data-song]').forEach(n=>{
       n.classList.toggle('is-playing',!!current && current.key===n.dataset.song);
     });
-    playButton.textContent = audio.paused ? '▶' : 'Ⅱ';
+    playButton.querySelector('path').setAttribute('d',audio.paused ? transportIcons.play : transportIcons.pause);
     playButton.title = audio.paused?'Lejátszás':'Szünet';
     playButton.setAttribute('aria-label',playButton.title);
   }
@@ -171,9 +191,9 @@ function musicRoom(baseUrl, tv) {
     bar=node(root,'div','player');bar.hidden=true;
     playerTitle=node(bar,'div','now');
     const controls=node(bar,'div','transport');
-    button(controls,'|◀',()=>jump(-1),'icon','Előző');
-    playButton=button(controls,'▶',toggle,'primary','Lejátszás');
-    button(controls,'▶|',()=>jump(1),'icon','Következő');
+    transportButton(controls,'previous','Előző',()=>jump(-1));
+    playButton=transportButton(controls,'play','Lejátszás',toggle);
+    transportButton(controls,'next','Következő',()=>jump(1));
     const clock=node(bar,'div','clock');
     elapsed=node(clock,'span',null,'0:00');
     scrub=node(clock,'input');scrub.type='range';scrub.min=0;scrub.max=1000;

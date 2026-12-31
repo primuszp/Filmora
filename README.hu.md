@@ -170,7 +170,7 @@ Telepítsd a **.NET 10 Desktop Runtime x64** és a **VLC 3 x64** programot az al
 
 ## Zenék és hangoskönyvek
 
-A **♫ Zenék** gomb a böngészőben a Filmora felirat mellett, a Samsung és Windows alkalmazásban a Kedvencek után található. A tévén a borítófal első sorából a felfelé nyíllal éred el a menüt. Az OK megnyitja a kiválasztott albumot. A tévén a nyilakkal 12 borítós és 8 számos oldalakon lépkedhetsz. A Vissza gomb visszavisz a kijelölt albumhoz. A Vissza gombbal visszatérhetsz a borítókhoz, miközben szól a zene. A filmtárba való visszalépés leállítja a zenét.
+A **Zenék** gombot mindhárom alkalmazásban a **Kedvencek** után találod. A tévén a borítófal első sorából a felfelé nyíllal éred el a menüt. Az OK megnyitja a kiválasztott albumot. A tévén a nyilakkal 12 borítós és 8 számos oldalakon lépkedhetsz. A Vissza gomb visszavisz a kijelölt albumhoz. A Vissza gombbal visszatérhetsz a borítókhoz, miközben szól a zene. A filmtárba való visszalépés leállítja a zenét.
 
 - Az **Albumok** és a **Hangoskönyvek** külön böngészhetők. A kereső az adott gyűjteményben előadóra, albumra, számcímre, műfajra és évre is keres, ékezet nélkül is.
 - Az album adatlapján a számok és időtartamuk mellett a rendelkezésre álló címkék és az első szám hangformátuma is látható. Indíthatod a teljes albumot, választhatsz kezdőszámot vagy kérhetsz véletlen sorrendet. A lejátszósávon szüneteltethetsz, számot válthatsz és beletekerhetsz a felvételbe.

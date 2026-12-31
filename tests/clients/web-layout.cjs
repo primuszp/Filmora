@@ -65,6 +65,12 @@ const edge = [
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
       assert(await fits());
       assert.equal(await page.title(), 'Filmora');
+      const tabs = await page.$$eval('.controls .tabs button',buttons=>buttons.map(b=>({
+        id:b.id, y:b.offsetTop, height:b.offsetHeight, clipped:b.scrollWidth>b.clientWidth
+      })));
+      assert.equal(tabs.length,5);
+      assert.equal(tabs[4].id,'music-open');
+      assert(tabs.every(t=>t.y===tabs[0].y && t.height===44 && !t.clipped), JSON.stringify(tabs));
       const heights = await page.evaluate(() =>
         ['genres', 'sort', 'search', 'settings-toggle'].map(
           (id) => document.getElementById(id).offsetHeight,

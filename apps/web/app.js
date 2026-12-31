@@ -1281,10 +1281,10 @@
   };
   $('back').onclick = back;
   $('close-player').onclick = closePlayer;
-  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll('.tab[data-filter]'), function (b) {
     b.onclick = function () {
       filter = b.dataset.filter;
-      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab[data-filter]'), function (x) {
         x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
       });
       render();

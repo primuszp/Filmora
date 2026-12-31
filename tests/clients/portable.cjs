@@ -389,6 +389,9 @@ const titles = [
       await page.click('#music-open');
       await page.waitForSelector('.mu-card');
       assert.equal(await page.$$eval('.mu-card',els=>els.length),1);
+      assert.deepEqual(await page.$$eval('.mu-transport button',buttons=>buttons.map(b=>[
+        b.getAttribute('aria-label'), b.querySelectorAll('svg').length, b.querySelectorAll('path').length, b.textContent
+      ])),[['Előző',1,1,''],['Lejátszás',1,1,''],['Következő',1,1,'']]);
       await page.type('.mu-heading input','arnyek');
       assert.equal(await page.$eval('.mu-song strong',el=>el.textContent),'Árnyék');
       await key('Escape');

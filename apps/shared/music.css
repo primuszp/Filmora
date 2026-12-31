@@ -1,5 +1,5 @@
-#music-open{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:#302a23;color:#ffc377;border:1px solid #775738;border-radius:12px;font-family:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 16px;cursor:pointer;margin-left:12px}
-#music-open:focus,#music-open:hover{background:#ffbc61;color:#0b1521;outline:none}
+#music-open.music-entry{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:#302a23;color:#ffc377;border:1px solid #775738;border-radius:12px;font-family:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 16px;cursor:pointer;margin-left:12px}
+#music-open.music-entry:focus,#music-open.music-entry:hover{background:#ffbc61;color:#0b1521;outline:none}
 .music-open{overflow:hidden}
 .mu-room [hidden],body.music-open #library,body.music-open main.wrap{display:none!important}
 .mu-room{position:fixed;inset:0;z-index:50000;display:flex;flex-direction:column;background:radial-gradient(ellipse at 12% 0%,#203449 0,transparent 58%),#0a111c;color:#f5f7fb;font:16px/1.35 "Segoe UI",sans-serif;--amber:#ffbc61;--mute:#abbccd;--edge:4vw;text-align:left}
@@ -48,7 +48,15 @@
 .mu-player{border-top:1px solid #37506d;background:#132132;box-shadow:0 -1em 3em #02040750;padding:1em var(--edge);gap:1.3em}
 .mu-now,.mu-clock{flex:1;min-width:0}
 .mu-small{font-size:1.4em;width:2.5em;flex:none;border-radius:.35em}
-.mu-transport .mu-primary{width:3em;height:3em;border-radius:50%}
+.mu-transport{flex:none;flex-wrap:nowrap;gap:4px}
+.mu-room .mu-transport button{
+  -webkit-appearance:none;appearance:none;flex:none;
+  width:3em;height:3em;min-width:44px;min-height:44px;
+  padding:0;border-radius:50%;font-size:1em;line-height:1;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.mu-transport svg{display:block;width:1.55em;height:1.55em;flex:none;fill:currentColor;pointer-events:none}
+.mu-room:not(.mu-tv) .mu-transport .mu-icon:focus:not(:focus-visible){background:transparent;color:inherit;box-shadow:none}
 .mu-clock{white-space:nowrap}
 .mu-clock input{flex:1;width:100%;min-width:0;accent-color:var(--amber);cursor:pointer}
 .mu-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#030914ce;z-index:2}
@@ -64,7 +72,6 @@
  .mu-clock{flex-basis:100%}
 }
 @media(max-width:680px){
- #music-open{margin-left:3px;padding:0 .65em;min-height:34px;font-size:14px}
  header{flex-wrap:wrap;row-gap:6px}
  .mu-body{padding-top:1em}
  .mu-room{font-size:14px}
@@ -82,7 +89,7 @@
  .mu-room .mu-song{gap:.4em;padding:.6em .2em}
  .mu-room .mu-icon{min-width:2.1em}
  .mu-number{font-size:.8em}
- .mu-transport{gap:.1em}
+ .mu-transport{gap:2px}
  .mu-player{padding:.8em var(--edge) calc(.8em + env(safe-area-inset-bottom))}
 }
 .mu-room:not(.mu-tv) .mu-heading button,.mu-room:not(.mu-tv) .mu-heading .mu-input{height:44px;min-height:44px;padding-block:0}

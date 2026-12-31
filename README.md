@@ -170,7 +170,7 @@ Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Wi
 
 ## Music and audiobooks
 
-Open **♫ Zenék** beside the Filmora logo in the browser or after **Kedvencek** on Samsung and Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. On TV, use the arrows to navigate 12 covers or 8 tracks per page. Back restores your selection. Back returns to the album grid while music continues. Leaving the music section stops playback.
+Open **Zenék** after **Kedvencek** in the browser, on Samsung TVs or on Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. On TV, use the arrows to navigate 12 covers or 8 tracks per page. Back restores your selection. Back returns to the album grid while music continues. Leaving the music section stops playback.
 
 - Browse **Albumok** (albums) and **Hangoskönyvek** (audiobooks) separately. Search the current collection by artist, album, track, genre or year. Accents are optional.
 - Album details show available tags, track durations and the first track’s audio format. Play in order, shuffle or start at a track. The player bar supports pause, previous, next and seeking.
