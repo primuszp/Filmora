@@ -105,7 +105,7 @@ A régi AVI-k képét a telefon vagy a számítógép szoftveresen dekódolja, a
 
 A Filmora saját teljes képernyős nézetét használd. Az AVI képe külön rajzfelületen jelenik meg, így a rendszer videólejátszója és az AirPlay nem kapja meg. Ha a böngésző túl lassú vagy hiányzik a Media Source, a WebAssembly vagy a Worker támogatása, iPhone-on választhatod a VLC-t.
 
-Frissítéskor az új kiszolgáló és HTML mellé másold át a négy `avi-0822-*` fájlt is. A készüléken nincs szükség Windowsra, npm-re vagy internetkapcsolatra. A helyi ZIP tartalmazza a külső futtatókódot. Nyilvános kiadás előtt ellenőrizd a függőségek terjesztési feltételeit. A forráscsomag csak a függőség hivatkozását és verzióját tartalmazza.
+A nyilvános GitHub-csomag alapból offline települ. Régi AVI-videókhoz és DTS-hanghoz a beállításkor használd a `--with-decoder` kapcsolót. A számítógép egyszer letölti az npm-ről a libav-wasm 0.8.22 csomagot, és ellenőrzi a csomagot és a négy futtatófájlt. Másold át az elkészült szervermappa teljes tartalmát. A lejátszás offline működik. A helyben épített teljes ZIP már tartalmazza a dekódert.
 
 ### Küldés Samsung tévére a weboldalról
 

@@ -105,7 +105,7 @@ The browser decodes AVI frames in software, which can increase battery use. It c
 
 Use Filmora’s own fullscreen view. AVI frames are drawn on a canvas and cannot be sent through the system video player or AirPlay. On iPhone, use VLC if playback is slow or the browser lacks Media Source, WebAssembly or Worker support.
 
-Upgrade the server, HTML and all four `avi-0822-*` files together. Playback needs no Windows PC, npm or internet access. The local ZIP includes third-party runtime files. Check their redistribution terms before publishing any binaries. The source archive references the pinned npm package.
+The public GitHub package installs offline by default. For legacy AVI and DTS playback, add `--with-decoder` to the setup command. The setup PC downloads libav-wasm 0.8.22 from npm once and verifies the archive and all four runtime files. Copy the entire generated server directory. Playback works offline. Locally built full ZIPs already include the decoder.
 
 ### Send video to a Samsung TV from the web app
 

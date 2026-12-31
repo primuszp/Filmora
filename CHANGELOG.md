@@ -1,7 +1,8 @@
 # Változásnapló
 
-## Kiadás előtt
+## 0.15.0 · 2026. december 31.
 
+- A GitHubon elérhető A-210-csomag offline telepíthető. A régi AVI- és DTS-formátumok kiegészítő dekóderét a `--with-decoder` kapcsolóval kérheted a telepítéskor.
 - A Tizen, a WPF és a webes kliens azonos elnevezésű almappákat kapott az `apps`, a `tests` és a `docs` alatt. A [dokumentáció tartalomjegyzéke](docs/README.md) összeköti a használati útmutatókat a magyar és angol fejlesztői leírásokkal.
 - A Windows-kliens forrása átkerült az `apps/wpf` mappába. A futtatható program továbbra is a `dist/desktop` mappában készül el.
 - A mobilos weboldalon a Zenék a többi kategória mellett jelenik meg. A lejátszósávban számléptetéskor is egyetlen ikon látszik gombonként.

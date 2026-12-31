@@ -53,6 +53,7 @@ def main():
     parser.add_argument('--root',default='auto',help='A lejátszó helyi meghajtója, alapból automatikus')
     parser.add_argument('--video',help='Videómappa neve az NMJ-ben, alapból Video')
     parser.add_argument('--output',type=Path,default=HERE/'Filmora')
+    parser.add_argument('--with-decoder',action='store_true',help='AVI/DTS dekóder letöltése az npm-ről')
     opt = parser.parse_args()
     address = opt.host
     if not address and opt.share and str(opt.share).startswith('\\\\'):
@@ -75,7 +76,15 @@ def main():
         url = f'http://{ip}:8095'
         files = ['server/start.sh','server/readymedia.sh','server/index.html','server/pch-jukebox','tizen/app.js',
                  'tizen/index.html','tizen/screen.css','tizen/config.xml','tizen/icon.png']
-        files.extend('server/avi-0822-'+name for name in ('index.js','worker.js','libav.wasm','libav-jspi.wasm'))
+        names = ('index.js','worker.js','libav.wasm','libav-jspi.wasm')
+        extra = {}
+        if not (HERE/'decoder.json').is_file():
+            files.extend('server/avi-0822-'+name for name in names)
+        elif opt.with_decoder:
+            from decoder import download
+            extra = download(names)
+        else:
+            print('Telepítés külön AVI/DTS dekóder nélkül. A letöltéshez használd a --with-decoder kapcsolót.')
         if not all((HERE/f).is_file() for f in files):
             raise ValueError('A kicsomagolt Filmora-A210 csomagból futtasd.')
         opt.output.mkdir(parents=True,exist_ok=False)
@@ -90,6 +99,8 @@ def main():
                 dst.write_bytes(raw.replace(b'{{JUKEBOX_URL}}',url.encode()))
             else:
                 shutil.copyfile(src,dst)
+        for f, data in extra.items():
+            (opt.output/f).write_bytes(data)
         profile = '\n'.join([str(ip),opt.root,name,uuid.uuid4().hex,''])
         (opt.output/'server/filmora.conf').write_bytes(profile.encode())
         print('Kész:',opt.output,'\nWebcím telepítés után:',url,'\nVideómappa:',name)

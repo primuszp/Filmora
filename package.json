@@ -1,6 +1,6 @@
 {
   "name": "filmora-lan",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "private": true,
   "license": "MIT",
   "description": "Local NMJ media library for Windows, Samsung Tizen and web browsers",

@@ -15,6 +15,8 @@ def build(portable=False):
     out = DIST / ('portable/server' if portable else 'web')
     out.mkdir(parents=True, exist_ok=True)
     html = (source / 'index.html').read_text(encoding='utf-8')
+    version = json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version']
+    html = html.replace('{{FILMORA_VERSION}}', version)
     css = (source / 'screen.css').read_text(encoding='utf-8')
     css += '\n' + (ROOT / 'apps/shared/remove.css').read_text(encoding='utf-8')
     css += '\n' + (ROOT / 'apps/shared/music.css').read_text(encoding='utf-8')

@@ -88,3 +88,16 @@ A `dist/Filmora-A210.zip` és a `dist/Filmora-Desktop-win-x64.zip` külön csoma
 1. A hibát vagy az új viselkedést reprodukáld a megfelelő `tests` almappában. Közös változásnál mindkét JavaScript-klienssel és a WPF megfelelőjével ellenőrizd az eredményt.
 2. A felületet ellenőrizd billentyűzettel és távirányítóval is. A kiválasztott gombon sötét felirat legyen a narancssárga háttéren. A borítón egyetlen fókuszkeret maradjon.
 3. Frissítsd az érintett útmutatókat és a [változásnaplót](CHANGELOG.md). Ellenőrizd a `git diff --check` kimenetét. Tanúsítvány, valódi adatbázis, helyi konfiguráció és napló ne kerüljön a módosításba.
+
+
+### Nyilvános kiadás
+
+A GitHubra az alábbi parancsokkal készített `dist/public/Filmora-A210.zip` kerüljön. A helyi `dist/Filmora-A210.zip` a külső dekódert is tartalmazza. A második parancs ideiglenes mappában ellenőrzi az offline telepítést. Az opcionális harmadik parancs az npm-ről letöltött fájlokat is összeveti a helyi összeállítással.
+
+```powershell
+python -X utf8 tools/release.py --public
+python -X utf8 tests/server/public_setup.py
+python -X utf8 tests/server/public_setup.py --online
+```
+
+A Windows-csomag a `dist/Filmora-Desktop-win-x64.zip`. A tanúsítványok, a helyi konfiguráció és az aláírt WGT maradjanak a fejlesztői gépen.

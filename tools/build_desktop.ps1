@@ -42,9 +42,11 @@ if($Check) {
 } else {
     Invoke-FilmoraBuild run --project $testProject
 }
-Invoke-FilmoraBuild publish $project -c Release -r win-x64 --no-self-contained -o $target --nologo
+Invoke-FilmoraBuild publish $project -c Release -r win-x64 --no-self-contained -p:ContinuousIntegrationBuild=true -o $target --nologo
 Copy-Item "$root\docs\wpf\README.md" "$target\README.md"
-$include = ($files + 'README.md') | ForEach-Object {Join-Path $target $_}
+Copy-Item "$root\LICENSE" "$target\LICENSE"
+Copy-Item "$root\docs\wpf\LGPL-2.1.txt" "$target\LGPL-2.1.txt"
+$include = ($files + 'README.md' + 'LICENSE' + 'LGPL-2.1.txt') | ForEach-Object {Join-Path $target $_}
 Compress-Archive -LiteralPath $include -DestinationPath "$dist\Filmora-Desktop-win-x64.zip" -Force
 if($Local){Set-FilmoraHome $target}
 Write-Host "Filmora: $target\Filmora.exe"
