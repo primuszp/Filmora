@@ -484,7 +484,7 @@ public partial class MainWindow : Window
             var result = await client.RemoveMovie(movie.Id, plan.Token, session.Token);
             if (result.State is "deleted" or "cleanup")
             {
-                state.Favorites.Remove(movie.Id); state.LastVideo.Remove(movie.Id); state.Seasons.Remove(movie.Id);
+                state.Favorites.Remove(movie.Id); state.LastVideo.Remove(movie.Id); state.Seasons.Remove(movie.Id); state.Completed.Remove(movie.Id);
                 foreach(var part in movie.Parts) { state.Seen.Remove(part.Id); state.Positions.Remove(part.Id); }
                 Save();
                 movies.RemoveAll(m => m.Id == movie.Id); loaded.Remove(movie.Id);
@@ -615,7 +615,7 @@ public partial class MainWindow : Window
         if (Preferences.Visibility == Visibility.Visible)
         {
             if (e.Key == Key.Escape) CancelSettings(sender, e);
-            else if (e.Key == Key.Enter) ConnectServer(sender, e); else return;
+            else if (e.Key == Key.Enter && Address.IsKeyboardFocused) ConnectServer(sender, e); else return;
         }
         else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { Search.Focus(); Search.SelectAll(); }
         else if (e.Key == Key.F5) Refresh(sender, e);

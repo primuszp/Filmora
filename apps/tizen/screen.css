@@ -34,8 +34,7 @@ header,
 nav,
 footer,
 .episode,
-#actions,
-.titleRow {
+#actions {
   display: flex;
   align-items: center;
 }
@@ -44,21 +43,6 @@ header {
   margin-bottom: 32px;
   justify-content: space-between;
 }
-.brand {
-  font-size: 42px;
-  font-weight: bold;
-  letter-spacing: -1.5px;
-}
-.brand b {
-  display: inline-block;
-  background: #ffbc61;
-  color: #131d2b;
-  font-size: 29px;
-  padding: 13px 15px 13px 19px;
-  border-radius: 16px;
-  margin-right: 8px;
-}
-.brand span,
 .meta,
 #count,
 footer {
@@ -66,9 +50,7 @@ footer {
   font-weight: normal;
 }
 #count {
-  min-width: 255px;
   text-align: right;
-  font-size: 25px;
 }
 button {
   color: inherit;
@@ -98,7 +80,6 @@ button:focus,
 #shelf {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  grid-gap: 24px 30px;
 }
 .card {
   background: none;
@@ -109,7 +90,6 @@ button:focus,
   border-radius: 14px;
 }
 .cover {
-  height: 322px;
   position: relative;
   overflow: hidden;
   border-radius: 14px;
@@ -128,7 +108,6 @@ button:focus,
   left: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 .card {
   transition:
@@ -167,7 +146,6 @@ button:focus,
   min-width: 0;
 }
 .label {
-  font-size: 26px;
   font-weight: bold;
   margin: 10px 0 5px;
 }
@@ -182,13 +160,6 @@ footer {
 }
 #details {
   display: grid;
-  grid-template-columns: 405px 1fr;
-  grid-gap: 60px;
-  align-items: start;
-  padding-top: 20px;
-}
-#details .cover {
-  height: 590px;
 }
 h1 {
   font-size: 54px;
@@ -196,36 +167,23 @@ h1 {
   letter-spacing: -1px;
 }
 .summary {
-  font-size: 27px;
-  color: #cad4de;
-  line-height: 1.35;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 22px 0 32px;
 }
 .episode {
   justify-content: space-between;
   width: 100%;
-  margin-bottom: 16px;
-  min-height: 70px;
   text-align: left;
 }
 .episode small {
   margin-left: 24px;
-  white-space: nowrap;
 }
 #hud {
   position: absolute;
   bottom: 0;
   width: 100%;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.94) 45%);
-  padding: 115px 85px 65px;
 }
 #progress {
-  margin: 22px 0;
-  background: #ffffff50;
   border-radius: 6px;
   height: 8px;
 }
@@ -239,8 +197,6 @@ h1 {
   font-weight: bold;
 }
 #actions button {
-  margin-right: 26px;
-  max-width: 560px;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -305,6 +261,7 @@ h1 {
 }
 .card .meta {
   font-size: 21px;
+  line-height: 26px; /* The ★ comes from a taller font and would push the cover up. */
 }
 #library.showing {
   background: #080f19;
@@ -403,6 +360,7 @@ header,
   border-radius: 14px;
   min-height: 60px;
   font-size: 25px;
+  line-height: 1.2; /* ▶ ✓ ○ come from other fonts; keep every row on one baseline. */
   margin-bottom: 11px;
   padding: 12px 22px;
 }
@@ -600,10 +558,7 @@ body.controls #caption {
   min-height: 60px;
 }
 #seasons button {
-  font-size: 24px;
-  font-weight: bold;
   margin-right: 15px;
-  padding: 12px 21px;
   white-space: nowrap;
 }
 #seasons button:not(:focus) {
@@ -654,6 +609,7 @@ body.controls #caption {
   margin-left: 20px;
   min-height: 60px;
   font-size: 23px;
+  line-height: 1.2;
   font-weight: bold;
 }
 .mark:not(:focus) {
@@ -809,14 +765,12 @@ body.controls #caption {
 #filters #genres,
 #filters #find {
   flex-shrink: 1;
-  min-width: 120px;
 }
 #favorite {
   position: absolute;
   top: -100px;
   right: 0;
   background: #101b2cda;
-  font-size: 26px;
 }
 #favorite[aria-pressed='true'],
 .heart {
@@ -831,7 +785,7 @@ body.controls #caption {
   flex-shrink: 0;
 }
 
-#remove-film { position: absolute; top: -100px; right: 315px; font-size: 26px; background: #101b2cda; color: #ffb6b4; }
+#remove-film { position: absolute; top: -100px; background: #101b2cda; color: #ffb6b4; }
 #remove-film:focus { background: #ffbc61; color: #101923; }
 body .remove-layer { font-size: 29px; }
 

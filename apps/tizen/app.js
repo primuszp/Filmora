@@ -88,15 +88,6 @@
       im.src = base + '/poster/' + id + '?large=2';
     }
   }
-  function clean(t) {
-    return String(t || '')
-      .replace(/&apos;|&#39;/g, "'")
-      .replace(/&amp;/g, '&')
-      .replace(/&quot;/g, '"')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/<[^>]*>/g, '')
-      .trim();
-  }
   /* FILMORA_SHARED */
   const openMusic = musicRoom(base, true);
   function scene(id) {

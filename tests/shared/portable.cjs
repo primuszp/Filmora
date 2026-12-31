@@ -12,7 +12,7 @@ const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
   .find(fs.existsSync);
 const titles = [
   { id: 910003, type: '1', title: 'Álom', genre: 'Dráma, Sci-Fi', year: '2000' },
-  { id: 32, type: '2', title: 'Második', genre: 'Sci-Fi', year: '2021' },
+  { id: 32, type: '2', title: 'Második<br>', genre: 'Sci-Fi', year: '2021' },
   { id: 33, type: '1', title: 'Alma', genre: 'Kaland', year: '1999', rating: 9 },
 ];
 (async () => {
@@ -299,6 +299,7 @@ const titles = [
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.card');
       assert.match(await first(), /Alma/);
+      assert.doesNotMatch(await page.$eval('body', (b) => b.innerText), /<br>/);
       await page.click(tv ? '#filters button:nth-child(4)' : '.tab[data-filter="fav"]');
       assert.equal(await count(), 0);
       await page.click(tv ? '#filters button:first-child' : '.tab[data-filter="all"]');

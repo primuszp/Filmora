@@ -144,7 +144,20 @@ const server = http.createServer((req, res) => {
       const v = document.querySelector('#video');
       return !v.paused && !v.seeking && v.currentTime < 2;
     });
-    await click('close-player');
+    // The focused seek bar keeps the player shortcuts.
+    await page.focus('#seek');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video');
+      return !v.seeking && v.currentTime >= 10;
+    });
+    await page.keyboard.press('Home');
+    await page.waitForFunction(() => {
+      const v = document.querySelector('#video');
+      return !v.seeking && v.currentTime < 2;
+    });
+    await page.keyboard.press('Escape');
+    assert(await page.$eval('#player', (el) => el.hidden));
     assert.doesNotMatch(await page.$eval('.episode', (el) => el.textContent), /Folytatás/);
     await open();
     assert.equal(await page.$eval('#video', (v) => v.playbackRate), 1);

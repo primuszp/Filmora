@@ -29,6 +29,7 @@ public partial class MusicView : UserControl, IDisposable
     readonly Action<string> tell;
     readonly Dictionary<string,List<string>> lists;
     readonly CancellationTokenSource life = new();
+    readonly SemaphoreSlim downloads = new(3);
     readonly Dictionary<string,BitmapSource> images = [];
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     readonly Dictionary<string,Song> tracks = [];
@@ -102,7 +103,16 @@ public partial class MusicView : UserControl, IDisposable
         {
             if (!images.TryGetValue(key,out var picture))
             {
-                var bytes=await server.Image($"album-art/{song.Id}?large=3&k={song.Key}",life.Token);
+                // The request timeout includes queueing, so wait here and skip covers that have left the screen.
+                byte[] bytes;
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                await downloads.WaitAsync(life.Token);
+                try
+                {
+                    if (!ReferenceEquals(image.Tag,song) || !image.IsLoaded) return;
+                    bytes=await server.Image($"album-art/{song.Id}?large=3&k={song.Key}",life.Token);
+                }
+                finally { downloads.Release(); }
                 if (life.IsCancellationRequested) return;
                 using var stream=new MemoryStream(bytes);
                 var decoded=new BitmapImage();
@@ -163,7 +173,12 @@ public partial class MusicView : UserControl, IDisposable
         Nav.Visibility=Show(detail==null);
         SearchBox.Visibility=Show(detail==null&&!list);
         AddList.Visibility=Show(detail==null&&list);
-        foreach (Button b in Nav.Children) b.Foreground=(string)b.Tag==tab.ToString()?Gold:Muted;
+        foreach (Button b in Nav.Children)
+        {
+            bool current=(string)b.Tag==tab.ToString();
+            b.Foreground=current?Gold:Muted;
+            b.Background=current?(Brush)FindResource("Panel"):Brushes.Transparent;
+        }
         var selected=tracks.Values.Where(t=>t.Book==(tab==1));
         if (!string.IsNullOrWhiteSpace(Query.Text))
         {
@@ -189,7 +204,7 @@ public partial class MusicView : UserControl, IDisposable
             StackPanel tile=new(){Width=181};
             Cover(tile,first,181);
             LabelIn(tile,name,16);
-            LabelIn(tile,list?$"{songs.Count} szám":Join(first!.By,first.Year));
+            LabelIn(tile,list?$"{songs.Count} szám":Join(first!.By,first.Year)).Opacity=.75;
             card.Content=tile;
         }
     }
@@ -259,11 +274,11 @@ public partial class MusicView : UserControl, IDisposable
             b.Padding=new(14,4,14,4);
             DockPanel item=new(); b.Content=item;
             var number=LabelIn(item,(list||song.Number<=0?i+1:song.Number).ToString("00"));
-            number.Width=42;number.VerticalAlignment=VerticalAlignment.Center;
+            number.Width=42;number.Opacity=.75;number.VerticalAlignment=VerticalAlignment.Center;
             var length=LabelIn(item,Time(song.Seconds));
             DockPanel.SetDock(length,Dock.Right);length.VerticalAlignment=VerticalAlignment.Center;
             StackPanel caption=new();item.Children.Add(caption);
-            LabelIn(caption,song.Title,16);LabelIn(caption,Join(song.Artist,song.Album),13);
+            LabelIn(caption,song.Title,16);LabelIn(caption,Join(song.Artist,song.Album),13).Opacity=.75;
         }
         Highlight();
     }
@@ -349,12 +364,12 @@ public partial class MusicView : UserControl, IDisposable
             {
                 if (player!=active) return;
                 if (index+1<queue.Count) Play(queue,index+1);
-                else {timer.Stop();PlayButton.Content="▶";ReleasePlayer();}
+                else {timer.Stop();PlayButton.Content="\uE768";ReleasePlayer();}
             });
             active.EncounteredError+=(_,_)=>Dispatcher.InvokeAsync(()=>
             {
                 if (player!=active) return;
-                timer.Stop();ReleasePlayer();PlayButton.Content="▶";tell("A hangfájl nem érhető el.");
+                timer.Stop();ReleasePlayer();PlayButton.Content="\uE768";tell("A hangfájl nem érhető el.");
             });
             SongTitle.Text=t.Title;SongArtist.Text=Join(t.Artist,t.Album);
             SetCover(Art,t,120);
@@ -372,7 +387,7 @@ public partial class MusicView : UserControl, IDisposable
         ticking=true;
         Seek.Value=Math.Max(0,player.Position*1000);
         Clock.Text=Time((int)Math.Max(0,player.Time/1000))+"  /  "+Time((int)Math.Max(0,player.Length/1000));
-        PlayButton.Content=player.IsPlaying?"Ⅱ":"▶";
+        PlayButton.Content=player.IsPlaying?"\uE769":"\uE768";
         ticking=false;
     }
     void SeekTo(object sender,RoutedPropertyChangedEventArgs<double> e)

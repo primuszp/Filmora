@@ -26,7 +26,10 @@
   <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource Btn}">
    <Setter Property="Template">
     <Setter.Value><ControlTemplate TargetType="Button">
-      <Border Background="Transparent"><ContentPresenter/></Border>
+      <Border Name="Box" Background="Transparent"><ContentPresenter/></Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".72"/></Trigger>
+     </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value>
    </Setter>
   </Style>
@@ -37,6 +40,33 @@
    <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="17"/>
    <Setter Property="Width" Value="38"/><Setter Property="Height" Value="38"/><Setter Property="Padding" Value="0"/>
    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style TargetType="RepeatButton" x:Key="Segment">
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="RepeatButton">
+     <Border Background="{TemplateBinding Background}" Height="5" CornerRadius="2"/>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="Slider">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="IsMoveToPointEnabled" Value="True"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Slider">
+      <Grid Background="Transparent">
+       <Border Background="#39495C" Height="5" CornerRadius="2"/>
+       <Track x:Name="PART_Track">
+        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Segment}" Background="{StaticResource Orange}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+        <Track.Thumb><Thumb Width="16" Height="16">
+         <Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="{StaticResource Orange}"/></ControlTemplate></Thumb.Template>
+        </Thumb></Track.Thumb>
+        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Segment}" Background="Transparent" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+       </Track>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
   </Style>
   <Style TargetType="ComboBoxItem">
    <Setter Property="Foreground" Value="White"/>

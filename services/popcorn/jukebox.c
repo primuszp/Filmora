@@ -240,9 +240,6 @@ static int id_path(const char*path,const char*prefix){
 #define SUBLIMIT (1024*1024)
 struct subentry {char path[PATH_MAX];char label[256];char lang[8];int forced;};
 static int sub_ext(const char *p){const char *x=strrchr(p,'.');return x&&(!strcasecmp(x,".srt")||!strcasecmp(x,".vtt"));}
-static int token(const char *s,const char *t){
- size_t n=strlen(t);for(;*s;s++)if(!strncasecmp(s,t,n)&&(!s[n]||!isalnum((unsigned char)s[n])))return 1;return 0;
-}
 static void identify_sub(struct subentry *e,const char *suffix){
  const char *l="";char b[256];snprintf(b,sizeof(b),"%s",suffix);
  for(char *p=b;*p;p++)if(*p=='.'||*p=='_'||*p=='-'||*p=='['||*p==']'||*p=='('||*p==')')*p=' ';
@@ -512,7 +509,8 @@ int main(int argc,char **argv){
   int listener=(pf[0].revents&POLLIN)?srv:((web>=0&&(pf[1].revents&POLLIN))?web:-1);
   if(listener<0)continue;
   struct sockaddr_in peer;socklen_t sz=sizeof(peer);int fd=accept(listener,(struct sockaddr*)&peer,&sz);
-  if(fd<0){if(errno==EINTR)continue;perror("accept");return 7;}
+  /* A dropped client or a full descriptor table must not stop the server. */
+  if(fd<0){if(errno!=EINTR&&errno!=ECONNABORTED){perror("accept");usleep(100000);}continue;}
   if(!allowed(&peer)){close(fd);continue;}
   while(waitpid(-1,&st,WNOHANG)>0)if(workers>0)workers--;
   if(workers>=MAXWORKERS){fail(fd,503,"Server busy",0);close(fd);continue;}

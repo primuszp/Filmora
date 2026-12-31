@@ -69,7 +69,6 @@ function musicRoom(baseUrl, tv) {
   // ReadyMedia strings can contain XML escaping from more than one importer.
   const unescapeTag = s => String(s || '').replace(/&(?:amp;)+/g,'&')
     .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  const fold = s => String(s || '').toLocaleLowerCase('hu').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const time = sec => {
     sec = Math.max(0, Math.floor(sec || 0));
     return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0');

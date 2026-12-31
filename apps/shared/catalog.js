@@ -1,14 +1,22 @@
 // Bundled inside each client's private scope. The server never stores viewing history.
+const fold = (text) =>
+  String(text || '')
+    .toLocaleLowerCase('hu')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+const clean = (text) =>
+  String(text || '')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .trim();
 const catalog = (() => {
   const localArt = window.filmoraArtwork;
   const memory = new Map();
   let prefix = 'filmora.v1.';
-  const fold = (text) =>
-    String(text || '')
-      .toLocaleLowerCase('hu')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim();
   const genres = (title) =>
     String(title.genre || '')
       .split(/[,;|]/)

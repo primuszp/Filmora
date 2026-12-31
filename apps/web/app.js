@@ -111,14 +111,6 @@
   var scenes = window.filmoraScenes;
   /* FILMORA_SHARED */
   $('music-open').onclick = musicRoom(location.origin, false);
-  function clean(t) {
-    return String(t || '')
-      .replace(/&apos;|&#39;/g, "'")
-      .replace(/&amp;/g, '&')
-      .replace(/&quot;/g, '"')
-      .replace(/&nbsp;/g, ' ')
-      .trim();
-  }
   var artQueue = [],
     artBusy = 0;
   function pumpArt() {
@@ -1337,12 +1329,15 @@
   }
   document.addEventListener('keydown', function (e) {
     if ($('pch-remote').open || $('tv-picker').open || $('device-panel').open) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return; // Alt+← stays the browser's own Back.
     var key = e.key,
-      code = e.keyCode;
+      code = e.keyCode,
+      focused = document.activeElement,
+      typing = focused.tagName === 'INPUT' && focused.type !== 'range';
     if (activeVideo) {
       revealChrome();
       const target = document.activeElement;
-      if (target === playerVideo || target === document.body) {
+      if (target === playerVideo || target === document.body || target === $('seek')) {
         if ([' ', 'Home', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(key)) {
           e.preventDefault();
           if (key === 'Home') seekTo(0, true);
@@ -1354,7 +1349,7 @@
       }
       if (
         (key === 'Escape' || key === 'Backspace' || code === 10009) &&
-        document.activeElement.tagName !== 'INPUT'
+        !typing
       ) {
         e.preventDefault();
         if (!$('player-drawer').hidden) {
@@ -1381,7 +1376,7 @@
     }
     if (
       (key === 'Escape' || key === 'Backspace' || code === 10009) &&
-      document.activeElement.tagName !== 'INPUT' &&
+      !typing &&
       !$('detail').hidden
     ) {
       e.preventDefault();

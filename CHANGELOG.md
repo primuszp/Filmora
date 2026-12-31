@@ -5,6 +5,12 @@
 - A Tizen, a WPF és a webes kliens azonos elnevezésű almappákat kapott az `apps`, a `tests` és a `docs` alatt. A [dokumentáció tartalomjegyzéke](docs/README.md) összeköti a használati útmutatókat a magyar és angol fejlesztői leírásokkal.
 - A Windows-kliens forrása átkerült az `apps/wpf` mappába. A futtatható program továbbra is a `dist/desktop` mappában készül el.
 - A mobilos weboldalon a Zenék a többi kategória mellett jelenik meg. A lejátszósávban számléptetéskor is egyetlen ikon látszik gombonként.
+- A weben az Esc, a nyilak, a szóköz és a Home a tekerősávon állva is vezérli a lejátszót. Az Alt+← a böngészőé marad. A lejátszó és a távirányítók gombjain látszik a billentyűzetfókusz.
+- A weboldalon a betöltésre váró borítók helyén a cím olvasható. Az epizódoknál a Popcorn HDMI és a Tévére gomb visszafogottabb, a lista alja elhalványul.
+- A tévén a borítók és az epizódsorok feliratai egy vonalba kerültek.
+- A Windows-kliens zenelejátszója ugyanazokat az ikonokat és csúszkát használja, mint a videólejátszó. Az albumborítók legfeljebb hármasával töltődnek, így nagy zenetárnál sem maradnak ki.
+- A Windows-kliens kapcsolódási ablakában a Mégse gombon nyomott Enter már nem indít kapcsolódást.
+- A szerver egy megszakadt kapcsolat vagy átmeneti erőforráshiány miatt már nem áll le.
 
 ## 0.14.2 · 2026. december 31.
 
