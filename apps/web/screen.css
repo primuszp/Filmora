@@ -1619,7 +1619,11 @@ a:focus-visible {
 #device-panel h2 { font-size: clamp(18px,4.7vw,23px); margin: 0; }
 #device-panel h3 { font-size: 16px; margin: 22px 0 12px; color: #ffcd87; }
 #device-panel p { color: #cedae6; font-size: 15px; line-height: 1.48; margin: 14px 0; }
-#device-panel .action, #device-settings { min-height: 44px; padding: 10px 14px; }
+#device-panel .action, #device-settings, .power .action { min-height: 44px; padding: 10px 14px; }
+.power { display: flex; flex-wrap: wrap; gap: 10px; }
+.power[hidden] { display: none; }
+.power .action { flex: 1; }
+#power-off { color: #ffb6b4; }
 .device-row {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px;
   border: 1px solid #ffffff20; background: #ffffff09; border-radius: 14px; margin-bottom: 12px;

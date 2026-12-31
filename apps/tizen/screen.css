@@ -713,6 +713,9 @@ body.controls #caption {
 #pad.genres {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+#pad.settings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 #pad button {
   height: 74px;
   padding: 0 18px;
@@ -744,6 +747,8 @@ body.controls #caption {
   overflow-wrap: anywhere;
   font-size: 25px;
 }
+#power-reboot, #power-off { margin-top: 20px; }
+#power-off:not(:focus) { color: #ffb6b4; }
 #pad small {
   font-size: 23px;
   opacity: 0.78;
@@ -1026,8 +1031,7 @@ body .remove-layer { font-size: 29px; }
 
 #filters #language {
   color: #b6d5f3;
-  font-variant: small-caps;
-  font-size: 21px;
-  padding: 0 12px;
+  padding: 0 14px;
 }
+#language svg { display: block; width: 28px; height: 28px; }
 #filters #language:focus { color: #101923; }

@@ -2,6 +2,9 @@
 
 ## Kiadatlan
 
+- A Popcorn mindhárom kliens beállításaiból újraindítható és kikapcsolható. A törlési jogosultság kell hozzá, a parancsot meg kell erősíteni. A tévén a beállítások a fogaskerék ikonról nyílnak.
+- A zenéknél a Vissza gomb jól látható gombformát kapott. Egérrel vagy érintéssel visszalépve már nem marad kijelölve sem a megnyitott album, sem a mutató alá kerülő elem.
+- A Windows-kliens nyelvválasztójában a nyelv neve olvasható.
 - Az új `tools/sync_library.py` felveszi az új videókat az NMJ-adatbázisba, TMDB-adatokkal és borítóval. Alapból csak listáz, írás előtt biztonsági mentést készít. A használata a [fejlesztői leírásban](CONTRIBUTING.md#új-videók-felvétele) olvasható.
 
 ## 0.15.0 · 2026. december 31.

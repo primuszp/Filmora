@@ -95,6 +95,10 @@ A külön engedélyezhető párosítás a `POST /api/remove/browser` útvonalon 
 
 Az öt percig érvényes, függő kérések a memóriában maradnak. Egyszerre nyolc kérelem és tizenkét párosított böngésző lehet. A nyolc számjegy a kérelem egyeztetésére szolgál. Az engedély a böngészőben egy véletlen azonosítót tartalmazó HttpOnly, SameSite=Strict sütin alapul, amelynek útvonala `/api/remove/`. Az azonosító nem kerül a katalógusba vagy a párosítási listába. A szerver a jóváhagyott eszközök privát listáját a `paired/devices` fájlban tárolja. Újraindításkor csak a jóváhagyott engedélyek maradnak meg. A visszavonás az eszköz korábbi törlési előnézetét is érvényteleníti.
 
+### Újraindítás és kikapcsolás
+
+Ugyanez az útvonal fogadja a `reboot` és a `poweroff` műveletet. A listázott címről helyi Origin nélkül is elfogadja, mert a Tizen- és a WPF-kliens nem küld ilyet. A jogosultságot az 1001-es folyamat ellenőrzi újra, és egyetlen bájtot ad át egy külön segédfolyamatnak. Csak ez marad root, és kizárólag a `/sbin/reboot` vagy a `/sbin/poweroff` programot indítja, paraméter nélkül. A segéd csak érvényes `delete.allow` mellett fut. A katalógus `canPower` jelzője jelzi a kliensnek a jogosultságot.
+
 ## Közös viselkedés és helyi állapot
 
 A [közös JavaScript-modult](../apps/shared/catalog.js) a [common.py](../tools/common.py) illeszti be a webes és a tévés csomagba. Itt történik a katalógus normalizálása, a szűrés, a rendezés és a helyi tár kulcsainak képzése. A WPF-kliens ugyanazokat az adatokat a [Catalog.cs](../apps/wpf/Catalog.cs) típusaival olvassa. A három kezelőfelület külön kezeli a fókuszt és a lejátszást.

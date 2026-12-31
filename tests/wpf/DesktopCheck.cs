@@ -37,6 +37,8 @@ public partial class MainWindow
             await Task.Delay(3200);
             Snap("desktop-shelf");
             Settings(this, new RoutedEventArgs());
+            Power.Visibility = Visibility.Visible;
+            Snap("desktop-settings");
             UiLanguage.SelectedValue = "en";
             await Task.Delay(150);
             Check((string)MusicTab.Content == "♫  Music" && (string)Connect.Content == "Connect" &&

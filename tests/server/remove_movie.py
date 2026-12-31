@@ -5,6 +5,7 @@ import json
 import sqlite3
 import subprocess
 import tempfile
+import time
 
 src = Path(__file__).resolve().parents[2] / 'services/popcorn'
 
@@ -117,7 +118,23 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert browser(4,'status',cookie)['state']=='unpaired'
                 assert not (root/'paired/devices').read_bytes()
                 print('PASS restart and revocation during preview')
-            if attempt==0: continue
+            if attempt==0:
+                power = root/'power.test'
+                browser(5,'reboot',status=403)
+                browser(5,'reboot',cookie,403,'http://foreign.test')
+                browser(2,'reboot',status=403,origin='http://foreign.test')
+                browser(2,'halt',status=403)
+                assert not power.exists()
+                assert browser(5,'reboot',cookie)['state']=='accepted'
+                # The desktop and TV clients have no local Origin.
+                assert browser(2,'poweroff',origin='null')['state']=='accepted'
+                for _ in range(50):
+                    if power.exists() and len(power.read_bytes())==2: break
+                    time.sleep(.05)
+                assert power.read_bytes()==b'rp'
+                print('PASS power commands need an owner or a paired browser')
+                continue
+            browser(4,'reboot',cookie,403)
             call(target,status=403)
             call(target,'preview',403,'http://other.test')
             call('/api/remove/../1','preview',403)

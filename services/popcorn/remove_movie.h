@@ -338,6 +338,24 @@ finish:
  if(result)tv_reply(fd,result);
 }
 #include "browser_pair.h"
+/* Only this process keeps root. It accepts two fixed one-byte commands from the
+ * media worker, so a client never supplies a path, an argument or a program. */
+static int power_channel=-1;
+static int power_command(const char *op){return !strcmp(op,"reboot")||!strcmp(op,"poweroff");}
+static void power_worker(int in){
+ char op;ssize_t n;
+ while((n=read(in,&op,1))==1||(n<0&&errno==EINTR)){
+  if(n!=1||(op!='r'&&op!='p'))continue;
+#ifdef FILMORA_TEST
+  int f=open(APP "/power.test",O_WRONLY|O_CREAT|O_APPEND,0600);
+  if(f>=0){if(write(f,&op,1)!=1)perror("power");close(f);}
+#else
+  sleep(1);sync(); /* Let the reply reach the client first. */
+  const char *cmd=op=='r'?"/sbin/reboot":"/sbin/poweroff";
+  execl(cmd,cmd,(char*)NULL);perror("power");
+#endif
+ }
+}
 static void removal_worker(int sock){
  pair_dir=load_devices();
  Ticket tickets[MAX_CLIENTS+PAIRS]={0};
@@ -353,7 +371,10 @@ static void removal_worker(int sock){
   int fd;memcpy(&fd,CMSG_DATA(h),sizeof(fd));
   int slot=owner_index(fd);
   if(n==sizeof(r)){
-   if(r.pair[0])pair_request(fd,slot,&r,tickets);
+   if(power_command(r.pair)){
+    if(slot<0&&(pair_dir<0||by_secret(approved,PAIRS,r.device)<0))fail(fd,403,"Unavailable",0);
+    else tv_reply(fd,write(power_channel,r.pair,1)==1?"accepted":"error");
+   }else if(r.pair[0])pair_request(fd,slot,&r,tickets);
    else{
     if(slot<0&&pair_dir>=0){
      int i=by_secret(approved,PAIRS,r.device);
@@ -383,8 +404,16 @@ static void start_removal(int srv,int web){
    owners[owner_count++]=ip.s_addr;
  }
  fclose(f);
- int pair[2];
+ int pair[2],power[2];
  if(!owner_count||socketpair(AF_UNIX,SOCK_SEQPACKET,0,pair))return;
+ if(!pipe(power)){
+  pid_t helper=fork();
+  if(!helper){
+   close(pair[0]);close(pair[1]);close(power[1]);close(srv);if(web>=0)close(web);
+   power_worker(power[0]);_exit(0);
+  }
+  close(power[0]);power_channel=power[1];
+ }
  pid_t worker=fork();
  if(!worker){
   close(pair[0]);close(srv);if(web>=0)close(web);
@@ -395,7 +424,7 @@ static void start_removal(int srv,int web){
   if(rootfd<0)_exit(8);
   removal_worker(pair[1]);_exit(0);
  }
- close(pair[1]);
+ close(pair[1]);if(power_channel>=0){close(power_channel);power_channel=-1;}
  if(worker>0)removal_channel=pair[0];else close(pair[0]);
 }
 static void forward_removal(int fd,int id,const char *token,const char *device,const char *pair){

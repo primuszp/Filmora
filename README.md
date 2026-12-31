@@ -133,13 +133,19 @@ Local HTTP and IP filtering do not authenticate individuals. Anyone using an all
 
 ### Pair a browser
 
-1. Open Filmora in a regular browser tab on the phone. Choose **Settings → Delete permission → Request pairing**. Choosing **Delete** for the first time also opens this panel.
-2. On the management computer open **Settings → Delete permission** in Filmora Web. Refresh the list if already open. Match the eight digits shown on both screens before pressing **Allow**. Requests expire after five minutes.
+1. Open Filmora in a regular browser tab on the phone. Choose **Settings → Delete and power permission → Request pairing**. Choosing **Delete** for the first time also opens this panel.
+2. On the management computer open **Settings → Delete and power permission** in Filmora Web. Refresh the list if already open. Match the eight digits shown on both screens before pressing **Allow**. Requests expire after five minutes.
 3. The phone picks up approval within seconds. Pairing never deletes a film. Check the preview and select **OK** to confirm each removal.
 
 Pairing applies to one browser profile and the Popcorn host. The phone may change IP addresses and the management computer may stay off after approval. Revoke access on the management computer or in the paired browser. The cookie has a maximum age of one year. Clearing site data, switching browsers or losing the cookie requires pairing again. Revoke old entries on the management computer.
 
 To enable this feature on 0.12.0 or later, reserve the first valid address in `delete.allow` for the management computer. Create an empty `paired` directory beside the server executable owned by nmt (UID 1001) with mode 700 and restart the Filmora service. Keep the private `paired/devices` file out of Git and network shares. Paired browsers cannot approve other devices. Local HTTP traffic is unencrypted. Use only on a trusted LAN.
+
+### Restart or turn off the Popcorn
+
+Open **Settings**, choose **Restart Popcorn** or **Turn off Popcorn**, then confirm. On TV the gear icon opens the menu. Playback stops on every device. Filmora cannot turn the Popcorn on again.
+
+These buttons use the same permission as deletion: addresses in `delete.allow` and paired browsers. In an unpaired browser the button opens pairing.
 
 ### Refresh ReadyMedia after a deletion
 

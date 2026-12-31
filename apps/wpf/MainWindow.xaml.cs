@@ -130,6 +130,24 @@ public partial class MainWindow : Window
         Shell.IsEnabled = true;
         if (server == null) Empty.Text = Ui.Text("connectHint");
     }
+    async void PowerCommand(object sender, RoutedEventArgs e)
+    {
+        if (server is not { } client || connecting) return;
+        var button = (Button)sender;
+        var action = (string)button.Tag;
+        bool off = action == "poweroff";
+        if (MessageBox.Show(this, Ui.Text(off ? "powerOffHelp" : "powerRebootHelp"), Ui.Text(off ? "powerOff" : "powerReboot"),
+            MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        Power.IsEnabled = false;
+        ErrorText.Text = Ui.Text("powerSending");
+        try
+        {
+            ErrorText.Text = !await client.Power(action, session.Token) ? Ui.Text("powerFailed") :
+                Ui.Text(off ? "powerOffSent" : "powerRebootSent");
+        }
+        catch (Exception) { ErrorText.Text = Ui.Text("powerUnknown"); }
+        finally { Power.IsEnabled = true; }
+    }
     async void ConnectServer(object sender, RoutedEventArgs e) => await LoadServer(Address.Text);
     async void Refresh(object sender, RoutedEventArgs e)
     {
@@ -155,6 +173,7 @@ public partial class MainWindow : Window
                 ? JsonSerializer.Deserialize<Dictionary<int, int>>(File.ReadAllText(art)) ?? [] : [];
             session.Cancel(); session.Dispose(); session = new();
             server = next;
+            Power.Visibility = ShowIf(index.CanPower);
             history.Server = next.Base.AbsoluteUri;
             state = history.For(next.Base.Authority + "|" + index.Library);
             Save();

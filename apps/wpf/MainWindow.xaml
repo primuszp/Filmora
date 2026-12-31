@@ -130,6 +130,11 @@
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
       <Button Content="{DynamicResource lang.cancel}" Click="CancelSettings" Margin="0,0,10,0"/><Button Name="Connect" Style="{StaticResource Primary}" Content="{DynamicResource lang.connect}" Click="ConnectServer"/>
      </StackPanel>
+     <Grid Name="Power" Visibility="Collapsed" Margin="0,24,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Name="PowerReboot" Tag="reboot" Content="{DynamicResource lang.powerReboot}" Click="PowerCommand"/>
+      <Button Name="PowerOff" Grid.Column="2" Tag="poweroff" Foreground="#FFB6B4" Content="{DynamicResource lang.powerOff}" Click="PowerCommand"/>
+     </Grid>
     </StackPanel>
    </Border>
   </Grid>

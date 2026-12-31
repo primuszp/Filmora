@@ -162,11 +162,11 @@ static int playable(const char *p){
  int h=mime(p,0)?open_media(p,0):-1;if(h<0)return 0;
  struct stat st;int ok=fstat(h,&st)==0&&st.st_size>0;close(h);return ok;
 }
-static int pairing_available=0;
+static int pairing_available=0,may_remove=0;
 static void catalog(int fd,sqlite3 *db,int head){
  sqlite3_stmt*s=NULL;char*q=sqlite3_mprintf("%s WHERE s.TITLE_TYPE IN ('1','2') ORDER BY s.TITLE COLLATE NOCASE,s.ID",basic);
  int ok=q&&prepare(db,&s,q,-1);sqlite3_free(q);if(!ok){fail(fd,503,"Adatbazis hiba.",head);return;}
- sqlite3_str*o=sqlite3_str_new(db);sqlite3_str_appendchar(o,1,'{');jkey(o,"library",library);if(pairing_available)sqlite3_str_appendall(o,",\"canPair\":true");sqlite3_str_appendall(o,",\"titles\":[");int first=1,rc;
+ sqlite3_str*o=sqlite3_str_new(db);sqlite3_str_appendchar(o,1,'{');jkey(o,"library",library);if(pairing_available)sqlite3_str_appendall(o,",\"canPair\":true");if(may_remove)sqlite3_str_appendall(o,",\"canPower\":true");sqlite3_str_appendall(o,",\"titles\":[");int first=1,rc;
  sqlite3_stmt *paths=NULL;
  const char *check="SELECT path FROM files WHERE sid=?1 UNION ALL SELECT v.PATH FROM EPISODES e JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=e.EPISODE_ID JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID WHERE e.SERIES_ID=?1";
  if(!prepare(db,&paths,check,-1)){sqlite3_finalize(s);sqlite3_free(sqlite3_str_finish(o));fail(fd,503,"No file list",head);return;}
@@ -178,7 +178,6 @@ static void catalog(int fd,sqlite3 *db,int head){
  sqlite3_finalize(paths);sqlite3_finalize(s);sqlite3_str_appendall(o,"]}");
  if(rc!=SQLITE_DONE){sqlite3_free(sqlite3_str_finish(o));fail(fd,503,"Adatbazis hiba.",head);return;}send_json(fd,o,head);
 }
-static int may_remove=0;
 static void detail(int fd,sqlite3 *db,int id,int head){
  sqlite3_stmt*s=NULL;char*q=sqlite3_mprintf("%s WHERE s.ID=?1 AND s.TITLE_TYPE IN ('1','2')",basic);int ok=q&&prepare(db,&s,q,id);sqlite3_free(q);
  if(!ok||sqlite3_step(s)!=SQLITE_ROW){if(s)sqlite3_finalize(s);fail(fd,404,"Ismeretlen cim.",head);return;}
@@ -396,7 +395,8 @@ static void handle(int fd){
  if(starts(path,"/api/remove/")){
   int browser=local_origin&&local_host&&!foreign&&removal_channel>=0;
   if(!strcmp(path,"/api/remove/browser")){
-   if(!post||!browser||!pair||confirmation){fail(fd,403,"Unavailable",head);return;}
+   /* The desktop and TV clients send no local Origin; their address is checked again by the worker. */
+   if(!post||!pair||confirmation||(!browser&&!(may_remove&&power_command(pair)))){fail(fd,403,"Unavailable",head);return;}
    forward_removal(fd,0,NULL,device,pair);return;
   }
   if(!post||!confirmation||pair||(!may_remove&&(!browser||!valid_secret(device)))){

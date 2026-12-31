@@ -62,8 +62,8 @@ A művelet kizárólag filmhez érhető el. Ellenőrizd a felsorolt útvonalakat
 
 ### Böngésző párosítása
 
-1. A saját telefonodon nyisd meg a Filmorát normál böngészőlapon. Válaszd a **Beállítások → Törlési jogosultság → Párosítás kérése** lehetőséget. Ugyanez a panel nyílik meg, amikor először választod a **Törlés** gombot egy film adatlapján.
-2. A kezelőgépen nyisd meg a webes Filmora **Beállítások → Törlési jogosultság** menüjét. Ha már nyitva van, frissítsd a listát. Egyeztesd a nyolcjegyű számot a telefonon láthatóval, majd válaszd az **Engedélyezés** gombot. A kérelem öt perc után lejár.
+1. A saját telefonodon nyisd meg a Filmorát normál böngészőlapon. Válaszd a **Beállítások → Törlési és leállítási jogosultság → Párosítás kérése** lehetőséget. Ugyanez a panel nyílik meg, amikor először választod a **Törlés** gombot egy film adatlapján.
+2. A kezelőgépen nyisd meg a webes Filmora **Beállítások → Törlési és leállítási jogosultság** menüjét. Ha már nyitva van, frissítsd a listát. Egyeztesd a nyolcjegyű számot a telefonon láthatóval, majd válaszd az **Engedélyezés** gombot. A kérelem öt perc után lejár.
 3. A telefon néhány másodpercen belül átveszi a jóváhagyást. A párosítás önmagában semmit sem töröl. Törléshez mindig ellenőrizd az előnézetet és válaszd az **OK** gombot.
 
 A párosítás a böngésző adott profiljához és a Popcorn címéhez kötődik. A telefon IP-címe megváltozhat. A kezelőgép ezután kikapcsolható. Az engedély az adott böngészőben vagy a kezelőgépen visszavonható. A süti legfeljebb egy évre szól. Ha törlöd a webhely adatait, másik böngészőt használsz vagy a süti lejár, párosíts újra, majd a kezelőgépen vond vissza a régi bejegyzést.

@@ -48,6 +48,14 @@ public sealed class Library(Uri address)
         return await response.Content.ReadFromJsonAsync<Removal>(token)
             ?? throw new InvalidDataException(Ui.Text("emptyResponse"));
     }
+    public async Task<bool> Power(string action, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Url("api/remove/browser"));
+        request.Headers.Add("X-Filmora-Pair", action);
+        using var response = await Http.SendAsync(request, token);
+        return response.IsSuccessStatusCode &&
+            (await response.Content.ReadFromJsonAsync<Removal>(token))?.State == "accepted";
+    }
     public Task<byte[]> Image(string path, CancellationToken token) => Http.GetByteArrayAsync(Url(path), token);
 }
 
@@ -57,6 +65,7 @@ public sealed class Catalog
 {
     public List<Movie> Titles { get; set; } = [];
     public string Library { get; set; } = "legacy";
+    public bool CanPower { get; set; }
 }
 
 // The original Jukebox movie model, mapped to the read-only NMJ service.

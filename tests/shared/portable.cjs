@@ -31,7 +31,8 @@ const titles = [
       page.on('pageerror', (e) => errors.push(e.message));
       let access = 'unpaired', largeMusic = false;
       const device = {code:'00001234',kind:'iPhone'};
-      let library = 'alpha', removed = false, previews = 0;
+      let library = 'alpha', removed = false, previews = 0, powerAllowed = true;
+      const power = [];
       if (tv) await page.evaluateOnNewDocument(() => {
         window.ops = [];
         window.webapis = { avplay: {
@@ -113,7 +114,18 @@ const titles = [
             body: '<theDavidBox><request><arg0>' + op + '</arg0></request><response>' + info + '</response><returnValue>' +
               status + '</returnValue></theDavidBox>' });
         }
-        if (file === 'api/remove/browser') {
+        if (file === 'api/remove/browser' && req.method() === 'OPTIONS' && tv)
+          return req.respond({status:204, headers: {
+            'Access-Control-Allow-Origin':'http://fixture.test',
+            'Access-Control-Allow-Methods':'POST',
+            'Access-Control-Allow-Headers':'X-Filmora-Pair'
+          }});
+        if (file === 'api/remove/browser' && ['reboot','poweroff'].includes(req.headers()['x-filmora-pair'])) {
+          assert.equal(req.method(),'POST');
+          if (!powerAllowed) return req.respond({status:403});
+          power.push(req.headers()['x-filmora-pair']);
+          obj = {state:'accepted'};
+        } else if (file === 'api/remove/browser') {
           assert.equal(req.method(),'POST');
           const op = req.headers()['x-filmora-pair'];
           if (op.startsWith('request-')) {
@@ -134,7 +146,7 @@ const titles = [
               {state:access,...device};
           }
         }
-        if (file === 'api/catalog') obj = { library, canPair:!tv, titles: removed ? titles.slice(1) : titles };
+        if (file === 'api/catalog') obj = { library, canPair:!tv, canPower:tv, titles: removed ? titles.slice(1) : titles };
         if (file === 'api/remove/910003') {
           // Simulate the packaged TV app's permission for its configured host.
           if (req.method() === 'OPTIONS' && tv)
@@ -234,10 +246,64 @@ const titles = [
       await page.click('#music-open');
       await page.waitForSelector('.mu-card');
       assert.match(await page.$eval('.mu-body', el=>el.innerText), /Albums/i);
+      if (!tv) {
+        // Going back with a pointer must leave neither the opened nor the covered item highlighted.
+        const shadow = () => page.$$eval('.mu-card .mu-cover', els => new Set(els.map(e => getComputedStyle(e).boxShadow)).size);
+        await page.click('.mu-card');
+        await page.waitForSelector('.mu-song');
+        await page.click('.mu-back');
+        await page.waitForSelector('.mu-card');
+        assert.equal(await shadow(), 1, 'pointer return is not highlighted');
+        await key('Tab');
+        assert.equal(await page.$eval('#music-room', e => e.classList.contains('mu-keys')), true);
+      }
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForSelector('.card');
       await changeLanguage('hu');
       console.log('Language switch and persistence OK', tv?'Tizen':'Web');
+      if (tv) {
+        await key('ArrowUp');
+        await page.focus('#language');
+        await key('Enter');
+        await key('ArrowDown');
+      } else await page.click('#settings-toggle');
+      const active = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent);
+      const ask = async (id) => {
+        if (tv) { await page.focus('#' + id); await key('Enter'); }
+        else await page.click('#' + id);
+        await page.waitForSelector('#remove-layer');
+        assert.equal(await active(), 'Mégsem', 'power dialog starts on Cancel');
+        if (process.env.FILMORA_SHOTS)
+          await page.screenshot({path: process.env.FILMORA_SHOTS + '/' + (tv?'tv-':'web-') + id + '.png'});
+      };
+      if (tv && process.env.FILMORA_SHOTS) await page.screenshot({path: process.env.FILMORA_SHOTS + '/tv-settings.png'});
+      await ask('power-off');
+      await key('Enter');
+      assert.equal(await page.$('#remove-layer'), null);
+      assert.equal(await active(), 'power-off');
+      assert.deepEqual(power, [], 'cancel sends nothing');
+      if (!tv) {
+        powerAllowed = false;
+        await ask('power-reboot');
+        await key('ArrowRight');
+        await key('Enter');
+        await page.waitForSelector('#device-panel[open]');
+        assert.deepEqual(power, []);
+        powerAllowed = true;
+        await page.click('#device-close');
+      }
+      for (const id of ['power-reboot','power-off']) {
+        await ask(id);
+        await key('ArrowRight');
+        await key('Enter');
+        await page.waitForFunction(() => document.querySelector('#remove-layer button:last-child').hidden);
+        await key('Enter');
+      }
+      assert.deepEqual(power, ['reboot','poweroff']);
+      if (tv) await key('Escape');
+      console.log('Restart and power off OK', tv?'Tizen':'Web');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForSelector('.card');
       assert.equal(await open(), 'false');
       if (tv) {
         await page.click('.episode');

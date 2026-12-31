@@ -253,6 +253,8 @@ function musicRoom(baseUrl, tv) {
     if(observer)observer.disconnect();
     pageNav=lastBodyFocus=null;
     if(tv)root.classList.toggle('mu-detail',!!detail);
+    // Whatever slides under a resting pointer must not look selected.
+    root.classList.remove('mu-hover');
     body.textContent='';body.scrollTop=0;
     if(tv)releaseDetachedArt();
     const head=node(body,'div','heading');
@@ -428,6 +430,7 @@ function musicRoom(baseUrl, tv) {
     select(to,columns===1?Array.from(item.children).indexOf(el):0);
   }
   function keys(e) {
+    root.classList.add('mu-keys');
     const k=e.keyCode,el=document.activeElement,writing=el.tagName==='INPUT'&&el!==scrub;
     if (writing && k===13 && !tv) {
       e.preventDefault();e.stopImmediatePropagation();
@@ -482,6 +485,12 @@ function musicRoom(baseUrl, tv) {
     origin.hidden=true;document.body.classList.add('music-open');
     root=node(document.body,'section','room');root.id='music-room';
     if(tv)root.classList.add('mu-tv');
+    // Highlight focus only during keyboard or remote use, and hover only after a real mouse move.
+    root.classList.toggle('mu-keys',tv||opener.matches(':focus-visible'));
+    root.addEventListener('pointerdown',()=>root.classList.toggle('mu-keys',tv));
+    root.addEventListener('pointermove',e=>{
+      if(e.pointerType==='mouse'&&(e.movementX||e.movementY))root.classList.add('mu-hover');
+    });
     body=node(root,'div','body');panel=node(root,'div','overlay');panel.hidden=true;
     panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     toast=node(root,'div','toast');toast.setAttribute('role','status');

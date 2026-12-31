@@ -131,7 +131,8 @@
   }
   let genre = '',
     query = '',
-    draft = '';
+    draft = '',
+    canPower = false;
   const categories = [ui.text('all'), ui.text('movies'), ui.text('series'), ui.text('favorites')];
   function selection() {
     return tab === 3 ? 'fav' : tab;
@@ -153,8 +154,9 @@
     const music = btn('music-entry',ui.text('music'), openMusic);
     music.id = 'music-open';
     bar.appendChild(music);
-    tool('language', ui.code.toUpperCase(), false);
-    $('language').setAttribute('aria-label', ui.text('interfaceLanguage'));
+    tool('language', '', false);
+    $('language').prepend($('settings-icon').content.firstElementChild.cloneNode(true));
+    $('language').setAttribute('aria-label', ui.text('settings'));
     const sortNames = { title: ui.text('sortTitle'), year: ui.text('sortYear'), rating: ui.text('sortRating') };
     const order = catalog.order();
     const sort = btn('', sortNames[order], () => {
@@ -180,7 +182,7 @@
     mode = id;
     draft = query;
     $('browse').hidden = false;
-    $('browse-title').textContent = id === 'language' ? ui.text('interfaceLanguage') : id === 'find' ? ui.text('search') : ui.text('genres');
+    $('browse-title').textContent = id === 'language' ? ui.text('settings') : id === 'find' ? ui.text('search') : ui.text('genres');
     const pad = $('pad');
     pad.textContent = '';
     pad.className = id;
@@ -195,8 +197,8 @@
       return b;
     }
     if (id === 'language') {
-      pad.className = 'genres';
-      $('browse-info').textContent = 'Filmora';
+      pad.className = 'genres settings';
+      $('browse-info').textContent = ui.text('interfaceLanguage');
       for (const { id, name } of ui.languages) {
         const b = add(name, () => {
           if (id !== ui.code) return ui.select(id);
@@ -206,6 +208,10 @@
         });
         b.lang = id;
         b.setAttribute('aria-pressed', String(ui.code === id));
+      }
+      if (canPower) {
+        const reboot = add(ui.text('powerReboot'), () => confirmPower('reboot', base, reboot), 'power-reboot');
+        const off = add(ui.text('powerOff'), () => confirmPower('poweroff', base, off), 'power-off');
       }
     } else if (id === 'find') {
       for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890') add(ch, () => edit(draft + ch));
@@ -272,7 +278,7 @@
       return;
     }
     if (![37, 38, 39, 40].includes(k)) return;
-    const cols = mode === 'find' ? 9 : 3;
+    const cols = mode === 'find' ? 9 : mode === 'language' ? 2 : 3;
     const row = Math.floor(Math.max(i, 0) / cols),
       col = Math.max(i, 0) % cols;
     const rows = Math.ceil(cells.length / cols);
@@ -348,6 +354,7 @@
       .then((data) => {
         if (token !== req) return;
         titles = catalog.load(data);
+        canPower = !!data.canPower;
         if (!titles.length) throw Error(ui.text('emptyCatalog'));
         note('');
         filter(0);

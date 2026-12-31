@@ -1,72 +1,111 @@
-// The same two-step confirmation on web and Tizen. No paths leave the client.
-function confirmRemoval(movie, address, trigger, done) {
-  if (!movie.canDelete || movie.type !== '1' || $('remove-layer')) return;
+// One confirmation dialog on web and Tizen. Cancel has the initial focus.
+function confirmBox(heading, trigger, done, ...body) {
   const layer = make('div', 'remove-layer'), box = make('section', 'remove-box');
   layer.id = 'remove-layer';
   box.setAttribute('role','alertdialog');
   box.setAttribute('aria-modal','true');
   box.setAttribute('aria-labelledby','remove-question');
-  const question = make('h2', '', ui.text('deleteThisMovie'));
+  const question = make('h2', '', heading);
   question.id = 'remove-question';
-  const title = make('strong', '', movie.title);
-  const info = make('p', '', ui.text('checkingFiles'));
-  info.setAttribute('aria-live','polite');
-  const paths = make('div', 'remove-files');
   const controls = make('div', 'remove-actions');
   const cancel = make('button', '', ui.text('dismiss')), yes = make('button', '', 'OK');
-  yes.disabled = true;
   controls.append(cancel, yes);
-  box.append(question, title, info, paths, controls);
+  box.append(question, ...body, controls);
   layer.appendChild(box);
   document.body.appendChild(layer);
-  let busy = false, token = '', finished = false;
+  const dialog = { layer, question, cancel, yes, busy: false, finished: false, close, message };
   function close() {
-    if (busy) return;
+    if (dialog.busy) return;
     document.removeEventListener('keydown', keys, true);
     layer.remove();
-    if (finished) done();
+    if (dialog.finished) done();
     else trigger.focus();
   }
   function keys(e) {
     e.stopImmediatePropagation();
     e.preventDefault();
-    if (busy) return;
+    if (dialog.busy) return;
     const k = e.keyCode;
     if ([8,27,10009].includes(k)) close();
     else if (k === 37) cancel.focus();
     else if (k === 39 && !yes.disabled) yes.focus();
     else if (k === 9) (document.activeElement === cancel && !yes.disabled ? yes : cancel).focus();
-    else if (k === 40 || k === 38) paths.scrollTop += (k === 40 ? 1 : -1) * paths.clientHeight * 0.8;
+    else if (k === 40 || k === 38) {
+      const list = box.querySelector('.remove-files');
+      if (list) list.scrollTop += (k === 40 ? 1 : -1) * list.clientHeight * 0.8;
+    }
     else if (!e.repeat && (k === 13 || k === 32))
       (document.activeElement === yes ? yes : cancel).click();
   }
-  function request(value) {
-    return new Promise((resolve,reject) => {
-      const r = new XMLHttpRequest();
-      r.open('POST', address + '/api/remove/' + Number(movie.id));
-      r.setRequestHeader('X-Filmora-Remove', value);
-      r.timeout = 30000;
-      r.onerror = r.ontimeout = () => reject(Error('network'));
-      r.onload = () => {
-        try {
-          if (r.status !== 200) throw Error('HTTP');
-          resolve(JSON.parse(r.responseText));
-        } catch (e) { reject(e); }
-      };
-      r.send();
-    });
-  }
-  function message(text) {
-    question.textContent = finished ? ui.text('movieRemovedFromTheCatalog') : ui.text('delete');
+  function message(title, info, text) {
+    question.textContent = title;
     info.textContent = text;
     yes.hidden = true;
     cancel.textContent = ui.text('close');
-    cancel.disabled = busy = false;
+    cancel.disabled = dialog.busy = false;
     cancel.focus();
   }
   cancel.onclick = close;
   document.addEventListener('keydown',keys,true);
   cancel.focus();
+  return dialog;
+}
+function confirmRequest(url, header, value) {
+  return new Promise((resolve,reject) => {
+    const r = new XMLHttpRequest();
+    r.open('POST', url);
+    r.setRequestHeader(header, value);
+    r.timeout = 30000;
+    r.onerror = r.ontimeout = () => reject(Error('network'));
+    r.onload = () => {
+      try {
+        if (r.status !== 200) throw Error('HTTP ' + r.status);
+        resolve(JSON.parse(r.responseText));
+      } catch (e) { reject(e); }
+    };
+    r.send();
+  });
+}
+// action: reboot or poweroff. A browser without permission is sent to pairing first.
+function confirmPower(action, address, trigger, pair) {
+  if ($('remove-layer')) return;
+  const off = action === 'poweroff';
+  const heading = off ? ui.text('powerOff') : ui.text('powerReboot');
+  const info = make('p', '', off ? ui.text('powerOffHelp') : ui.text('powerRebootHelp'));
+  info.setAttribute('aria-live','polite');
+  const dialog = confirmBox(heading, trigger, null, info);
+  dialog.yes.onclick = async () => {
+    if (dialog.busy) return;
+    dialog.busy = dialog.cancel.disabled = dialog.yes.disabled = true;
+    info.textContent = ui.text('powerSending');
+    try {
+      const result = await confirmRequest(address + '/api/remove/browser', 'X-Filmora-Pair', action);
+      dialog.message(heading, info, result.state !== 'accepted' ? ui.text('powerFailed') :
+        off ? ui.text('powerOffSent') : ui.text('powerRebootSent'));
+    } catch (e) {
+      if (e.message === 'HTTP 403' && pair) {
+        dialog.busy = false;
+        dialog.close();
+        pair(() => confirmPower(action, address, trigger));
+      } else dialog.message(heading, info, e.message === 'network' ? ui.text('powerUnknown') : ui.text('powerFailed'));
+    }
+  };
+}
+// Movie removal needs a preview first. No paths leave the client.
+function confirmRemoval(movie, address, trigger, done) {
+  if (!movie.canDelete || movie.type !== '1' || $('remove-layer')) return;
+  const title = make('strong', '', movie.title);
+  const info = make('p', '', ui.text('checkingFiles'));
+  info.setAttribute('aria-live','polite');
+  const paths = make('div', 'remove-files');
+  const dialog = confirmBox(ui.text('deleteThisMovie'), trigger, done, title, info, paths);
+  const { layer, cancel, yes, close } = dialog;
+  let token = '';
+  yes.disabled = true;
+  const request = value =>
+    confirmRequest(address + '/api/remove/' + Number(movie.id), 'X-Filmora-Remove', value);
+  const message = text => dialog.message(
+    dialog.finished ? ui.text('movieRemovedFromTheCatalog') : ui.text('delete'), info, text);
   request('preview').then(p => {
     if (!layer.isConnected) return;
     if (p.state !== 'preview' || p.id !== movie.id || clean(p.title) !== movie.title ||
@@ -82,14 +121,14 @@ function confirmRemoval(movie, address, trigger, done) {
     yes.disabled = false;
   }).catch(() => { if (layer.isConnected) message(ui.text('deleteCheckFailed')); });
   yes.onclick = async () => {
-    if (busy || !token) return;
-    busy = cancel.disabled = yes.disabled = true;
+    if (dialog.busy || !token) return;
+    dialog.busy = cancel.disabled = yes.disabled = true;
     info.textContent = ui.text('deleting');
     try {
       const result = await request(token);
-      busy = false;
-      finished = ['deleted','cleanup'].includes(result.state);
-      if (finished) {
+      dialog.busy = false;
+      dialog.finished = ['deleted','cleanup'].includes(result.state);
+      if (dialog.finished) {
         catalog.save('fav.' + movie.id,'no');
         movie.videos.forEach(v => {
           catalog.save(catalog.watchKey(movie.id,v),'no');

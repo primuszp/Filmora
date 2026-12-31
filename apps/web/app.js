@@ -1219,6 +1219,8 @@
     if (mkv && mkv.ready) { chooseMkvAudio(); chooseMkvSub(); }
     renderTracks();
   }
+  for (const [id, action] of [['power-reboot', 'reboot'], ['power-off', 'poweroff']])
+    $(id).onclick = e => confirmPower(action, '', e.currentTarget, devices.open);
   $('pref-audio').onchange = savePrefs;
   $('pref-sub').onchange = savePrefs;
   $('external-toggle').onclick = function () {
@@ -1424,6 +1426,7 @@
     .then(function (d) {
       all = catalog.load(d);
       $('device-settings').hidden = !d.canPair;
+      $('power').hidden = !d.canPair && !d.canPower;
       $('sort').value = catalog.order();
       for (const genre of catalog.genres(all)) $('genres').add(new Option(ui.genre(genre), genre));
       render();
