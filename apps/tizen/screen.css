@@ -1023,3 +1023,11 @@ body .remove-layer { font-size: 29px; }
 #music-room.mu-tv.mu-playing .mu-about h2 { font-size: 38px; }
 #music-room.mu-tv.mu-playing .mu-card .mu-cover { width: 235px; height: 235px; line-height: 235px; }
 #music-room.mu-tv.mu-playing .mu-card strong, #music-room.mu-tv.mu-playing .mu-card small { width: 235px; }
+
+#filters #language {
+  color: #b6d5f3;
+  font-variant: small-caps;
+  font-size: 21px;
+  padding: 0 12px;
+}
+#filters #language:focus { color: #101923; }

@@ -11,7 +11,7 @@ const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
   .map((x) => x + '\\Microsoft\\Edge\\Application\\msedge.exe')
   .find(fs.existsSync);
 const titles = [
-  { id: 910003, type: '1', title: 'Álom', genre: 'Dráma, Sci-Fi', year: '2000' },
+  { id: 910003, type: '1', title: 'Álom', genre: 'Dráma, Science Fiction', year: '2000' },
   { id: 32, type: '2', title: 'Második<br>', genre: 'Sci-Fi', year: '2021' },
   { id: 33, type: '1', title: 'Alma', genre: 'Kaland', year: '1999', rating: 9 },
 ];
@@ -194,6 +194,50 @@ const titles = [
         await page.waitForSelector('.mark', { visible: true });
         return page.$eval('.mark', (e) => e.getAttribute('aria-pressed'));
       };
+      // Switch from the actual settings controls and confirm persistence on reload.
+      await page.goto('http://fixture.test/index.html', {waitUntil:'domcontentloaded'});
+      await page.waitForSelector('.card');
+      const changeLanguage = async (id) => {
+        if (tv) {
+          await key('ArrowUp');
+          for (let i=0; i<4; i++) await key('ArrowLeft');
+          assert.equal(await page.evaluate(() => document.activeElement.id), 'language');
+          await key('Enter');
+          await page.waitForSelector('#pad button[lang="'+id+'"]');
+          await key('ArrowRight');
+          if (await page.evaluate(() => document.activeElement.lang) !== id) {
+            await page.focus('#pad button[lang="'+id+'"]');
+          }
+          await key('Enter');
+        } else {
+          await page.click('#settings-toggle');
+          await page.select('#ui-language', id);
+        }
+        await page.waitForSelector('html[lang="'+id+'"] .card');
+      };
+      await changeLanguage('en');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForSelector('html[lang=en] .card');
+      assert.match(await page.$eval('#music-open', el=>el.innerText),/Music/);
+      assert.match(await page.$eval('.card', el=>el.innerText), /Álom/);
+      if (tv) {
+        assert.match(await page.$eval('#count', el=>el.innerText), /3 titles/);
+        assert.equal(await page.$eval('#find', el=>el.innerText.trim()), 'Search');
+        assert(await page.evaluate(()=>document.querySelector('#filters').getBoundingClientRect().right <= document.querySelector('#count').getBoundingClientRect().left+1));
+      } else {
+        assert.equal(await page.$eval('#total', el=>el.innerText),'2 movies · 1 series');
+        assert.equal(await page.$eval('#pref-audio', el=>el.value),'hu');
+        assert.equal(await page.$eval('#pref-sub', el=>el.value),'forced');
+        assert.equal(await page.$eval('#search', el=>el.getAttribute('aria-label')), 'Search by title, genre or year');
+        assert(await page.$eval('#genres', el=>el.textContent.includes('Adventure')));
+      }
+      await page.click('#music-open');
+      await page.waitForSelector('.mu-card');
+      assert.match(await page.$eval('.mu-body', el=>el.innerText), /Albums/i);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForSelector('.card');
+      await changeLanguage('hu');
+      console.log('Language switch and persistence OK', tv?'Tizen':'Web');
       assert.equal(await open(), 'false');
       if (tv) {
         await page.click('.episode');
@@ -427,7 +471,7 @@ const titles = [
         largeMusic=true;
         const heights = sel=>page.$$eval(sel,nodes=>nodes.map(n=>n.offsetHeight));
         const active = ()=>page.evaluate(()=>document.activeElement.closest('[data-index]')?.dataset.index);
-        assert.deepEqual(await heights('#filters button'),Array(8).fill(60));
+        assert.deepEqual(await heights('#filters button'),Array(9).fill(60));
         await page.click('#music-open');
         await page.waitForSelector('.mu-card');
         assert.deepEqual(await heights('.mu-heading button,.mu-heading input'),Array(5).fill(60));

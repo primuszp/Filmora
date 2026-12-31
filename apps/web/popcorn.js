@@ -10,8 +10,8 @@
     let path, timer, pending, busy = false, settingsLoaded = false, dragging = false;
     const text = (xml, tag) => xml.querySelector(tag)?.textContent || '';
     const options = (xml, tag) => Array.from(xml.querySelectorAll(tag), (el) => el.textContent);
-    const unavailable = 'A Popcorn lejátszó nem válaszol. Ellenőrizd a kapcsolatot.';
-    const occupied = 'A Popcorn már másik tartalmat játszik le. A lejátszás változatlanul folytatódik.';
+    const unavailable = ui.text('thePopcornPlayerIsNotResponding');
+    const occupied = ui.text('hdmiBusy');
 
     async function request(url, headers = {}) {
       const controller = new AbortController();
@@ -42,7 +42,7 @@
       const result = text(xml, 'returnValue'), data = xml.querySelector('response');
       if (result === '1' && /^get_current_[vap]od_info$/.test(name) && data && !data.children.length)
         return null;
-      if (result !== '0' || !data) throw Error('A Popcorn nem tudta végrehajtani a műveletet.');
+      if (result !== '0' || !data) throw Error(ui.text('hdmiActionFailed'));
       return data;
     }
     async function current() {
@@ -93,26 +93,26 @@
       const subs = await optional('list_subtitle_vod');
       if (closed()) return;
       if (rates) choices('pch-speed', options(rates, 'speed').filter(v => /^(1\/2|1|2|4)x$/.test(v)),
-        speed ? text(speed, 'speed') : '1x', v => v === '1/2x' ? '0,5×' : v.replace('x', '×'));
-      if (audio) choices('pch-audio', options(audio, 'audio'), text(audio, 'currentAudio'), v => v + '. sáv');
+        speed ? text(speed, 'speed') : '1x', v => v === '1/2x' ? ui.number(0.5, 1) + '×' : v.replace('x', '×'));
+      if (audio) choices('pch-audio', options(audio, 'audio'), text(audio, 'currentAudio'), v => ui.text('trackNumber', v));
       if (subs) {
         subtitleSettings = ['Color', 'Size', 'Position', 'Encoding', 'Offset'].map(k => text(subs, 'current' + k));
         const tracks = options(subs, 'track').filter(v => /^[1-9]\d*$/.test(v));
         if (subtitleSettings.every(Boolean))
-          choices('pch-sub', ['0', ...tracks], text(subs, 'currentTrack'), v => v === '0' ? 'Ki' : v + '. sáv');
+          choices('pch-sub', ['0', ...tracks], text(subs, 'currentTrack'), v => v === '0' ? ui.text('off') : ui.text('trackNumber', v));
       }
     }
     async function refresh() {
       if (document.hidden) return schedule(4000);
       const data = await current();
       if (closed()) return;
-      if (!data) return finish('A lejátszás véget ért vagy leállt.');
+      if (!data) return finish(ui.text('playbackEndedOrStopped'));
       const state = text(data, 'currentStatus');
       const now = Number(text(data, 'currentTime')), end = Number(text(data, 'totalTime'));
       const canSeek = text(data, 'seekEnable') === 'true' && end > 0;
       const paused = state === 'pause';
-      status.textContent = paused ? 'Szünet' : state === 'play' ? 'Lejátszás a Popcornon' : 'Betöltés…';
-      toggle.textContent = paused ? '▶ Folytatás' : 'Ⅱ Szünet';
+      status.textContent = paused ? ui.text('pause') : state === 'play' ? ui.text('playingOnThePopcorn') : ui.text('loading');
+      toggle.textContent = paused ? ui.text('playIconResume') : ui.text('pauseButton');
       toggle.disabled = !paused && state !== 'play';
       $('pch-now').textContent = clock(now);
       $('pch-end').textContent = clock(end);
@@ -126,7 +126,7 @@
       schedule();
     }
     async function start() {
-      finish('Kapcsolódás…', false);
+      finish(ui.text('connecting'), false);
       settingsLoaded = dragging = false;
       for (const id of ['pch-speed', 'pch-sub', 'pch-audio']) $(id).parentElement.hidden = true;
       try {
@@ -135,12 +135,12 @@
         if (typeof path !== 'string' || !path.startsWith('/') || path.split('/').includes('..') ||
             /[\\\x00-\x1f]/.test(path)) throw Error();
       } catch {
-        throw Error('A fájl nem érhető el. Ellenőrizd a filmtárat és a Filmora kiszolgáló verzióját.');
+        throw Error(ui.text('fileUnavailable'));
       }
       if (await current()) return refresh();
       if (await command('get_current_aod_info') || await command('get_current_pod_info')) throw Error(occupied);
       if (await current()) return refresh();
-      status.textContent = 'A Popcorn megnyitja a fájlt…';
+      status.textContent = ui.text('thePopcornIsOpeningTheFile');
       const name = 'Filmora-' + video.id + '.' + path.split('.').pop().replace(/[^a-z0-9]/gi, '');
       // The A-210 requires display mode and the initial offset argument even when empty.
       await command('start_vod', name, 'file://' + path, 'show', '');
@@ -148,14 +148,14 @@
         await new Promise(resolve => setTimeout(resolve, 650));
         if (await current()) return refresh();
       }
-      throw Error('A gyári lejátszó nem indította el a videót. Próbáld meg VLC-ben.');
+      throw Error(ui.text('hdmiPlaybackError'));
     }
     function operate(action) {
       if (closed()) return;
       if (busy) { pending = action; return; }
       run(async () => {
         const data = await current();
-        if (!data) return finish('A lejátszás már leállt.');
+        if (!data) return finish(ui.text('playbackHasAlreadyStopped'));
         await action(data);
         if (closed()) return;
         if (!panel.hidden) schedule(350);
@@ -163,7 +163,7 @@
     }
     function jump(value, relative = false, restart = false) {
       operate(async data => {
-        if (text(data, 'seekEnable') !== 'true') throw Error('Ez a videó nem tekerhető.');
+        if (text(data, 'seekEnable') !== 'true') throw Error(ui.text('remoteSeekUnavailable'));
         const wanted = value + (relative ? Number(text(data, 'currentTime')) : 0);
         const t = Math.max(0, Math.min(Number(text(data, 'totalTime')) - 1, Math.floor(wanted)));
         const stamp = [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60]
@@ -181,7 +181,7 @@
     seek.onpointercancel = () => { dragging = false; };
     $('pch-stop').onclick = () => operate(async () => {
       await command('stop_vod');
-      if (!closed()) finish('Leállítva.');
+      if (!closed()) finish(ui.text('stopped'));
     });
     $('pch-speed').onchange = e => operate(() => command('set_playback_speed_vod', e.target.value));
     $('pch-audio').onchange = e => operate(() => command('set_audio_vod', e.target.value));
@@ -189,7 +189,7 @@
     retry.onclick = () => run(start);
     $('pch-close').onclick = () => dialog.close();
     dialog.onclose = () => { clearTimeout(timer); session.abort(); };
-    $('pch-title').textContent = movie.title + (video.episode ? ' · ' + video.season + '. évad, ' + video.episode + '. rész' : '');
+    $('pch-title').textContent = movie.title + (video.episode ? ' · ' + ui.text('seasonEpisode', video.season, video.episode) : '');
     dialog.showModal();
     run(start);
   }

@@ -52,7 +52,7 @@
       let r = new XMLHttpRequest();
       r.open('GET', base + path);
       r.timeout = 9500;
-      r.onerror = r.ontimeout = () => fail(Error('A Popcorn nem válaszol.'));
+      r.onerror = r.ontimeout = () => fail(Error(ui.text('thePopcornIsNotResponding')));
       r.onload = () => {
         try {
           if (r.status !== 200) throw Error('HTTP ' + r.status);
@@ -132,7 +132,7 @@
   let genre = '',
     query = '',
     draft = '';
-  const categories = ['Minden', 'Filmek', 'Sorozatok', 'Kedvencek'];
+  const categories = [ui.text('all'), ui.text('movies'), ui.text('series'), ui.text('favorites')];
   function selection() {
     return tab === 3 ? 'fav' : tab;
   }
@@ -150,22 +150,24 @@
       if (id === 'find') b.prepend($('search-icon').content.firstElementChild.cloneNode(true));
       bar.appendChild(b);
     }
-    const music = btn('music-entry','♫ Zenék', openMusic);
+    const music = btn('music-entry',ui.text('music'), openMusic);
     music.id = 'music-open';
     bar.appendChild(music);
-    const sortNames = { title: 'Cím A–Z', year: 'Év ↓', rating: 'Értékelés ↓' };
+    tool('language', ui.code.toUpperCase(), false);
+    $('language').setAttribute('aria-label', ui.text('interfaceLanguage'));
+    const sortNames = { title: ui.text('sortTitle'), year: ui.text('sortYear'), rating: ui.text('sortRating') };
     const order = catalog.order();
     const sort = btn('', sortNames[order], () => {
       saveState('sort', { title: 'year', year: 'rating', rating: 'title' }[order]);
       filter(tab);
       focusTab();
       $('sort').focus();
-      hint('OK  Rendezés váltása      •      ↓  Filmek');
+      hint(ui.text('okChangeOrderMovies'));
     });
     sort.id = 'sort';
     bar.appendChild(sort);
-    tool('genres', genre || 'Műfajok', genre);
-    tool('find', query ? '„' + query + '”' : 'Keresés', query);
+    tool('genres', ui.genre(genre) || ui.text('genres'), genre);
+    tool('find', query ? '„' + query + '”' : ui.text('search'), query);
   }
   function filter(i) {
     tab = i;
@@ -178,27 +180,40 @@
     mode = id;
     draft = query;
     $('browse').hidden = false;
-    $('browse-title').textContent = id === 'find' ? 'Keresés' : 'Műfajok';
+    $('browse-title').textContent = id === 'language' ? ui.text('interfaceLanguage') : id === 'find' ? ui.text('search') : ui.text('genres');
     const pad = $('pad');
     pad.textContent = '';
     pad.className = id;
     $('query').hidden = id !== 'find';
     $('browse-info').textContent =
       categories[tab] +
-      (id === 'find' ? (genre ? '  /  ' + genre : '') : query ? '  /  „' + query + '”' : '');
+      (id === 'find' ? (genre ? '  /  ' + ui.genre(genre) : '') : query ? '  /  „' + query + '”' : '');
     function add(label, fn, name) {
       const b = btn('', label, fn);
       if (name) b.id = name;
       pad.appendChild(b);
       return b;
     }
-    if (id === 'find') {
+    if (id === 'language') {
+      pad.className = 'genres';
+      $('browse-info').textContent = 'Filmora';
+      for (const { id, name } of ui.languages) {
+        const b = add(name, () => {
+          if (id !== ui.code) return ui.select(id);
+          $('browse').hidden = true;
+          mode = 'tabs';
+          $('language').focus();
+        });
+        b.lang = id;
+        b.setAttribute('aria-pressed', String(ui.code === id));
+      }
+    } else if (id === 'find') {
       for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890') add(ch, () => edit(draft + ch));
-      add('Szóköz', () => edit(draft + ' '));
-      add('⌫ Vissza', () => edit(draft.slice(0, -1)));
-      add('Törlés', () => edit(''), 'clear-search');
+      add(ui.text('space'), () => edit(draft + ' '));
+      add(ui.text('backspace'), () => edit(draft.slice(0, -1)));
+      add(ui.text('clear'), () => edit(''), 'clear-search');
       add(
-        'Találatok',
+        ui.text('results'),
         () => {
           query = draft.trim();
           applyBrowse();
@@ -210,7 +225,7 @@
       const eligible = catalog.filter(titles, selection(), '', query);
       for (const name of ['', ...catalog.genres(eligible)]) {
         const n = catalog.filter(eligible, 0, name, '').length;
-        const b = add(name || 'Minden műfaj', () => {
+        const b = add(ui.genre(name) || ui.text('allGenres'), () => {
           genre = name;
           applyBrowse();
         });
@@ -223,10 +238,10 @@
   }
   function edit(value) {
     draft = value.slice(0, 48);
-    $('query').textContent = draft || 'Cím, műfaj vagy évszám';
+    $('query').textContent = draft || ui.text('tvSearchPlaceholder');
     $('query').classList.toggle('empty', !draft);
     $('apply-search').textContent =
-      'Találatok (' + catalog.filter(titles, selection(), genre, draft).length + ')';
+      ui.text('resultPrefix') + catalog.filter(titles, selection(), genre, draft).length + ')';
   }
   function applyBrowse() {
     $('browse').hidden = true;
@@ -246,7 +261,7 @@
         return;
       }
       if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        edit(draft + e.key.toLocaleUpperCase('hu'));
+        edit(draft + e.key.toLocaleUpperCase(ui.code));
         return;
       }
     }
@@ -291,7 +306,7 @@
         make(
           'div',
           'meta',
-          [x.type === '2' ? 'Sorozat' : x.year, x.rating ? '★ ' + Number(x.rating).toFixed(1) : '']
+          [x.type === '2' ? ui.text('seriesKind') : x.year, x.rating ? '★ ' + Number(x.rating).toFixed(1) : '']
             .filter(Boolean)
             .join('   ·   '),
         ),
@@ -299,13 +314,12 @@
       root.appendChild(b);
     });
     $('count').textContent =
-      list.length +
-      ' cím   ·   ' +
+      ui.count('title', list.length) + '   ·   ' +
       (1 + Math.floor(idx / 12)) +
       ' / ' +
       Math.max(1, Math.ceil(list.length / 12));
     hint(
-      'Nyilak  Mozgás      •      OK  Adatlap      •      ↑  Keresés és műfajok      •      Vissza  Kilépés',
+      ui.text('tvCatalogHelp'),
     );
     if (list.length) root.children[idx - start].focus();
     else {
@@ -313,7 +327,7 @@
         make(
           'div',
           'no-results',
-          'Nincs találat. Módosítsd a szűrőket, vagy nyomd meg a Vissza gombot.',
+          ui.text('noMatchesTv'),
         ),
       );
       focusTab();
@@ -323,32 +337,32 @@
     mode = 'tabs';
     $('filters').children[tab].focus();
     hint(
-      '← →  Kategória      •      OK  Kiválasztás      •      ↓  Filmek      •      Vissza  Szűrés törlése',
+      ui.text('tvTabHelp'),
     );
   }
   function load() {
     mode = 'loading';
     let token = ++req;
-    note('Filmek betöltése…', 0);
+    note(ui.text('loadingMovies'), 0);
     json('/api/catalog')
       .then((data) => {
         if (token !== req) return;
         titles = catalog.load(data);
-        if (!titles.length) throw Error('Üres katalógus.');
+        if (!titles.length) throw Error(ui.text('emptyCatalog'));
         note('');
         filter(0);
       })
       .catch((e) => {
         if (token !== req) return;
         mode = 'retry';
-        note(e.message + '   OK  Újrapróbálás', 0);
-        hint('Filmora   ·   ' + base + '      •      Vissza  Kilépés');
+        note(e.message + '   ' + ui.text('okRetry'), 0);
+        hint('Filmora   ·   ' + base + '      ' + ui.text('backExit'));
       });
   }
   function openTitle() {
     let token = ++req;
     mode = 'loading';
-    note('Adatlap betöltése…', 0);
+    note(ui.text('loadingDetails'), 0);
     json('/api/title/' + Number(list[idx].id))
       .then((x) => {
         if (token !== req) return;
@@ -375,11 +389,11 @@
         d.appendChild(col);
         col.appendChild(make('h1', x.title.length > 35 ? 'ell long' : 'ell', x.title));
         let meta = [
-          x.type === '2' ? 'SOROZAT' : 'FILM',
+          ui.text(x.type === '2' ? 'seriesKind' : 'movie').toLocaleUpperCase(ui.code),
           x.year,
-          x.genre,
+          ui.genres(x.genre),
           Number(x.rating) > 0 ? '★ ' + Number(x.rating).toFixed(1) : '',
-          videos.length > 1 ? videos.length + ' rész' : '',
+          videos.length > 1 ? ui.count('part', videos.length) : '',
         ];
         col.appendChild(make('div', 'meta', meta.filter(Boolean).join('   ·   ')));
         if (x.summary) col.appendChild(make('p', 'summary', clean(x.summary)));
@@ -392,14 +406,14 @@
         });
         function showFavorite() {
           const on = catalog.favorite(x.id);
-          favorite.textContent = on ? '♥  Kedvenc' : '♡  Kedvencekhez';
+          favorite.textContent = on ? ui.text('favoriteOn') : ui.text('favoriteOff');
           favorite.setAttribute('aria-pressed', String(on));
         }
         favorite.id = 'favorite';
         showFavorite();
         d.appendChild(favorite);
         if (x.type === '1' && x.canDelete) {
-          const remove = btn('', 'Törlés', () => confirmRemoval(x, base, remove, () => {
+          const remove = btn('', ui.text('delete'), () => confirmRemoval(x, base, remove, () => {
             grid();
             load();
           }));
@@ -411,7 +425,7 @@
       .catch(() => {
         if (token === req) {
           grid();
-          note('Az adatlap nem tölthető be.');
+          note(ui.text('couldNotLoadDetails'));
         }
       });
   }
@@ -426,7 +440,7 @@
   function saveState(key, value) {
     if (!catalog.save(key, value) && storageOk) {
       storageOk = false;
-      note('A jelölések csak ebben a munkamenetben maradnak meg.');
+      note(ui.text('sessionOnly'));
     }
   }
   function watchKey(v) {
@@ -444,7 +458,7 @@
     episodes();
   }
   function seasonLabel(n) {
-    return n ? n + '. évad' : 'Különkiadások';
+    return n ? ui.text('season', n) : ui.text('specials');
   }
   function chooseSeason(i, focus) {
     seasonIndex = i;
@@ -466,7 +480,7 @@
       const nav = make('div');
       nav.id = 'seasons';
       nav.setAttribute('role', 'tablist');
-      nav.setAttribute('aria-label', 'Évadok');
+      nav.setAttribute('aria-label', ui.text('seasons'));
       col.appendChild(nav);
     }
     const rows = make('div');
@@ -498,7 +512,7 @@
       });
       if (left + 5 < seasons.length) nav.appendChild(make('span', 'arrow', '›'));
       nav.appendChild(
-        make('span', 'ratio', videos.filter(seen).length + ' / ' + videos.length + ' megnézve'),
+        make('span', 'ratio', ui.text('watchedRatio', videos.filter(seen).length, videos.length)),
       );
     }
     videos.slice(start, start + 4).forEach((v, j) => {
@@ -508,9 +522,9 @@
       let name = clean(v.title),
         same = name === clean(list[idx].title);
       let label = isSeries
-        ? (v.episode ? v.episode + '. rész' : 'Különkiadás') + (same ? '' : '   ·   ' + name)
+        ? (v.episode ? ui.text('episode', v.episode) : ui.text('special')) + (same ? '' : '   ·   ' + name)
         : videos.length === 1
-          ? 'Lejátszás'
+          ? ui.text('play')
           : name;
       let b = btn('episode', '', () => {
         ep = i;
@@ -527,9 +541,9 @@
         ),
       );
       row.appendChild(b);
-      let w = btn('mark', watched ? '✓  Megnézve' : '○  Jelölés', () => toggle(i));
+      let w = btn('mark', watched ? ui.text('marked') : ui.text('mark'), () => toggle(i));
       w.setAttribute('aria-pressed', String(watched));
-      w.setAttribute('aria-label', watched ? 'Megnézett jelölés törlése' : 'Megjelölés megnézettként');
+      w.setAttribute('aria-label', watched ? ui.text('markUnwatched') : ui.text('markAsWatched'));
       row.appendChild(w);
       root.appendChild(row);
     });
@@ -545,21 +559,21 @@
       : '';
     if (part === 'tab')
       hint(
-        '↑  Kedvencek      •      ← →  Évad      •      OK vagy ↓  Epizódok      •      Vissza  Katalógus',
+        ui.text('tvSeasonHelp'),
       );
     else if (part === 'mark')
       hint(
         head +
           'OK  ' +
-          (seen(videos[ep]) ? 'Jelölés törlése' : 'Megjelölés megnézettként') +
-          '      •      ←  Lejátszás',
+          (seen(videos[ep]) ? ui.text('unmark') : ui.text('markAsWatched')) +
+          '      ' + ui.text('tvPlayHint'),
       );
     else
       hint(
         head +
-          (isSeries ? '↑ ↓  Epizódok      •      ' : '↑  Kedvencek      •      ') +
-          'OK  Lejátszás      •      →  Jelölés      •      Vissza  ' +
-          (isSeries && seasons.length > 1 ? 'Évadok' : 'Katalógus'),
+          (isSeries ? ui.text('tvEpisodeHelp') + '      ' : ui.text('tvFavoritesHint') + '      ') +
+          ui.text('tvPlayHelp') + '  ' +
+          (isSeries && seasons.length > 1 ? ui.text('seasons') : ui.text('catalog')),
       );
   }
   function detailKey(k) {
@@ -567,7 +581,7 @@
       if (k === 37 && $('remove-film')) {
         part = 'remove';
         $('remove-film').focus();
-        hint('OK  Törlés ellenőrzése      •      →  Kedvencek      •      ↓  Vissza');
+        hint(ui.text('tvRemoveHelp'));
       }
       if (k === 39) {
         part = 'favorite';
@@ -583,7 +597,7 @@
     if (k === 38 && (part === 'tab' || (!isSeries && ep === 0))) {
       part = 'favorite';
       $('favorite').focus();
-      hint(($('remove-film') ? '←  Film törlése      •      ' : '') + 'OK  Kedvenc jelölése vagy törlése      •      ↓  Vissza a listához');
+      hint(($('remove-film') ? ui.text('deleteMovie') + '      ' : '') + ui.text('tvFavoriteHelp'));
       return;
     }
     if (part === 'tab') {
@@ -633,40 +647,40 @@
       .split(/[-_]/)[0];
     let lang =
       {
-        hun: 'Magyar',
-        hu: 'Magyar',
-        magyar: 'Magyar',
-        hungarian: 'Magyar',
-        eng: 'Angol',
-        en: 'Angol',
-        ger: 'Német',
-        deu: 'Német',
-        de: 'Német',
-        fra: 'Francia',
-        fre: 'Francia',
-        fr: 'Francia',
-        esp: 'Spanyol',
-        spa: 'Spanyol',
-        es: 'Spanyol',
-        ita: 'Olasz',
-        it: 'Olasz',
-        rus: 'Orosz',
-        ru: 'Orosz',
-        jpn: 'Japán',
-        ja: 'Japán',
-        und: 'Ismeretlen',
+        hun: ui.text('hungarian'),
+        hu: ui.text('hungarian'),
+        magyar: ui.text('hungarian'),
+        hungarian: ui.text('hungarian'),
+        eng: ui.text('english'),
+        en: ui.text('english'),
+        ger: ui.text('german'),
+        deu: ui.text('german'),
+        de: ui.text('german'),
+        fra: ui.text('french'),
+        fre: ui.text('french'),
+        fr: ui.text('french'),
+        esp: ui.text('spanish'),
+        spa: ui.text('spanish'),
+        es: ui.text('spanish'),
+        ita: ui.text('italian'),
+        it: ui.text('italian'),
+        rus: ui.text('russian'),
+        ru: ui.text('russian'),
+        jpn: ui.text('japanese'),
+        ja: ui.text('japanese'),
+        und: ui.text('unknown'),
       }[code] ||
       code.toUpperCase() ||
-      'Ismeretlen';
+      ui.text('unknown');
     let forced =
       [true, 1, '1', 'true'].includes(x.forced) ||
       [true, 1, '1', 'true'].includes(x.is_forced) ||
       /\bforced\b|kényszerített/i.test((x.title || '') + ' ' + (x.label || ''));
     return {
       i: t.index,
-      hu: lang === 'Magyar',
+      hu: ['hun', 'hu', 'magyar', 'hungarian'].includes(code),
       forced,
-      label: [lang, forced ? 'kényszerített' : '', x.fourCC || ''].filter(Boolean).join(' · '),
+      label: [lang, forced ? ui.text('forced') : '', x.fourCC || ''].filter(Boolean).join(' · '),
     };
   }
   function selectAudio(n) {
@@ -675,7 +689,7 @@
       api.setSelectTrack('AUDIO', audio[n].i);
       ai = n;
     } catch (e) {
-      note('Ezt a hangsávot a tévé nem tudja kiválasztani.');
+      note(ui.text('tvAudioError'));
     }
   }
   function cueTime(s) {
@@ -727,7 +741,7 @@
       r.open('GET', track.url);
       r.timeout = 7500;
       r.onerror = r.ontimeout = () => {
-        if (token === subToken) note('A külső felirat betöltése nem sikerült.');
+        if (token === subToken) note(ui.text('couldNotLoadTheExternalSubtitles'));
       };
       r.onload = () => {
         if (token !== subToken || !ready) return;
@@ -740,7 +754,7 @@
           api.setSilentSubtitle(true);
         } catch (e) {
           if (subs.some((x) => !x.url)) {
-            note('A beágyazott felirat kikapcsolása nem sikerült.');
+            note(ui.text('couldNotTurnOffEmbeddedSubtitles'));
             return;
           }
         }
@@ -764,7 +778,7 @@
         caption();
         if (si >= 0 && subs[si].url) si = -1;
       }
-      if (manual) note('A tévé ezen a fájlon nem engedi a feliratváltást.');
+      if (manual) note(ui.text('tvSubtitleSwitchFailed'));
     }
   }
   function tracks() {
@@ -792,7 +806,7 @@
           if (!Number.isInteger(f.id) || f.id < 0) continue;
           let t = info({ extra_info: { language: f.lang, forced: f.forced, label: f.label } });
           t.url = base + '/subtitle/' + id + '/' + f.id;
-          t.label += ' · külső';
+          t.label += ' ' + ui.text('external');
           subs.push(t);
         }
         if (!subManual && si === -1) {
@@ -817,9 +831,9 @@
       options = isAudio ? audio : subs,
       active = isAudio ? ai : si;
     let labels = options.map((a, i) => i + 1 + '.  ' + a.label);
-    if (!isAudio) labels.unshift('Felirat kikapcsolva');
-    if (!labels.length) labels.push('Alapértelmezett hangsáv');
-    $('pickTitle').textContent = isAudio ? 'Hangsáv' : 'Felirat';
+    if (!isAudio) labels.unshift(ui.text('subtitlesOff'));
+    if (!labels.length) labels.push(ui.text('defaultAudioTrack'));
+    $('pickTitle').textContent = isAudio ? ui.text('audioTrack') : ui.text('subtitles');
     let box = $('choices');
     box.textContent = '';
     box.setAttribute('role', 'radiogroup');
@@ -834,7 +848,7 @@
     });
     if (!isAudio && !subs.length)
       box.appendChild(
-        make('p', 'meta', extLoaded ? 'Nincs választható felirat.' : 'Feliratok keresése…'),
+        make('p', 'meta', extLoaded ? ui.text('noSubtitlesAvailable') : ui.text('lookingForSubtitles')),
       );
     $('chooser').hidden = false;
     box.children[cursor - first].focus();
@@ -896,21 +910,21 @@
     let a = $('actions');
     a.textContent = '';
     const items = [
-      ['restart', 'Elölről'],
-      ['back', '−30 mp'],
-      ['pause', paused ? 'Folytatás' : 'Szünet'],
-      ['forward', '+30 mp'],
+      ['restart', ui.text('restart')],
+      ['back', ui.text('back30')],
+      ['pause', paused ? ui.text('resume') : ui.text('pause')],
+      ['forward', ui.text('forward30')],
       ['speed', speed + '×'],
-      ['audio', 'Hangsáv · ' + (ai < 0 ? 'Alapértelmezett' : ai + 1 + ' ' + audio[ai].label)],
-      ['sub', 'Felirat · ' + (si < 0 ? 'Ki' : si + 1 + ' ' + subs[si].label)],
-      ['close', 'Bezárás'],
+      ['audio', ui.text('audioPrefix') + ' ' + (ai < 0 ? ui.text('default') : ai + 1 + ' ' + audio[ai].label)],
+      ['sub', ui.text('subtitlePrefix') + ' ' + (si < 0 ? ui.text('off') : si + 1 + ' ' + subs[si].label)],
+      ['close', ui.text('close')],
     ];
     items.forEach(([action, label], i) => {
       const button = btn('', label, () => act(i));
       button.dataset.action = action;
       if (action === 'pause') button.className = paused ? 'start' : 'pause';
       if (action === 'speed') {
-        button.setAttribute('aria-label', 'Sebesség ' + label);
+        button.setAttribute('aria-label', ui.text('speed') + ' ' + label);
         button.classList.toggle('fast', speed !== 1);
       }
       a.appendChild(button);
@@ -926,7 +940,7 @@
       return true;
     } catch {
       if (next === 4) maxSpeed = 2;
-      note('Ez a sebesség ennél a videónál nem érhető el.');
+      note(ui.text('unsupportedVideoSpeed'));
       return false;
     }
   }
@@ -938,7 +952,7 @@
     const failed = () => {
       if (token !== req) return;
       seekBusy = false;
-      note('A tekerés nem sikerült.');
+      note(ui.text('couldNotSeek'));
     };
     try {
       api.seekTo(target, () => {
@@ -950,7 +964,7 @@
           saveState(catalog.resumeKey(titleId, playing), '0');
           if (paused) {
             try { api.play(); paused = false; }
-            catch { note('Nyomd meg a Folytatás gombot.'); }
+            catch { note(ui.text('pressResume')); }
           }
           control = 2;
         }
@@ -979,7 +993,7 @@
         jump(Math.max(0, Math.min(duration - 1000, next)), false);
       }
     } catch {
-      note('A művelet nem érhető el.');
+      note(ui.text('actionUnavailable'));
     }
     hud();
   }
@@ -1017,7 +1031,7 @@
   function play() {
     if (!videos[ep]) return;
     if (!api) {
-      note('A Samsung AVPlay lejátszó csak a tévén érhető el.');
+      note(ui.text('avplayTvOnly'));
       return;
     }
     let token = ++req;
@@ -1034,12 +1048,12 @@
     subs = [];
     $('library').hidden = true;
     $('movie').hidden = false;
-    note('Videó megnyitása…', 0);
+    note(ui.text('openingVideo'), 0);
     function fail(e) {
       if (token === req)
-        close('Lejátszási hiba · ' + String((e && e.name) || e || 'ismeretlen formátum'));
+        close(ui.text('playbackError') + ' ' + String((e && e.name) || e || ui.text('unknownFormat')));
     }
-    loadTimer = setTimeout(() => fail('A tévé nem tudta megnyitni a videót.'), 25000);
+    loadTimer = setTimeout(() => fail(ui.text('tvPlaybackError')), 25000);
     try {
       api.open(base + '/video/' + playing.id);
       api.setDisplayRect(0, 0, 1920, 1080);
@@ -1066,7 +1080,7 @@
           }
         },
         onbufferingstart: () => {
-          if (token === req && ready) note('Pufferelés…', 0);
+          if (token === req && ready) note(ui.text('buffering'), 0);
         },
         onbufferingcomplete: () => {
           if (token === req && ready) note('');
@@ -1086,7 +1100,7 @@
             const failed = () => {
               if (token !== req) return;
               seekBusy = false;
-              note('A folytatás nem sikerült. Lejátszás az elejétől.');
+              note(ui.text('resumeFailed'));
             };
             try {
               api.seekTo(
@@ -1105,7 +1119,7 @@
           try {
             tracks();
           } catch (e) {
-            note('A sávok adatai nem érhetők el.');
+            note(ui.text('trackInformationIsUnavailable'));
           }
           externalTracks(token);
           hud();
@@ -1121,7 +1135,7 @@
     try {
       tizen.application.getCurrentApplication().exit();
     } catch (e) {
-      note('Kilépés csak a tévén érhető el.');
+      note(ui.text('tvExitOnly'));
     }
   }
   function stay() {
@@ -1182,7 +1196,7 @@
   }
   document.addEventListener('keydown', (e) => {
     const k = e.keyCode;
-    if (mode === 'find' || mode === 'genres') {
+    if (mode === 'find' || mode === 'genres' || mode === 'language') {
       e.preventDefault();
       browseKey(e);
       return;

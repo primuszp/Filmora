@@ -30,17 +30,17 @@ public partial class PlayerWindow : Window
     {
         lib = library; item = video; resume = position;
         InitializeComponent();
-        Speed.ItemsSource = Rates.Select(r => r.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("hu-HU")) + "×").ToArray();
+        Speed.ItemsSource = Rates.Select(r => r.ToString("0.##", Ui.Culture) + "×").ToArray();
         Speed.SelectedIndex = 1;
-        Title = Caption.Text = title + (video.Episode > 0 ? $"    •    {video.Season}. évad   {video.Episode}. rész" : "");
+        Title = Caption.Text = title + (video.Episode > 0 ? "    •    " + Ui.Text("seasonEpisode", video.Season, video.Episode) : "");
     }
     async void Start(object sender, RoutedEventArgs e)
     {
         try
         {
-            Feedback.Text = "Betöltés…";
+            Feedback.Text = Ui.Text("loading");
             string vlc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VideoLAN", "VLC");
-            if (!File.Exists(Path.Combine(vlc, "libvlc.dll"))) throw new FileNotFoundException("A lejátszáshoz a 64 bites VLC 3 szükséges a Program Files mappában.");
+            if (!File.Exists(Path.Combine(vlc, "libvlc.dll"))) throw new FileNotFoundException(Ui.Text("vlcRequired"));
             Core.Initialize(vlc);
             engine = new LibVLC("--no-video-title-show", "--no-osd", "--no-metadata-network-access");
             player = new MediaPlayer(engine);
@@ -48,7 +48,7 @@ public partial class PlayerWindow : Window
             player.EnableMouseInput = false;
             Surface.MediaPlayer = player;
             player.EndReached += (_, _) => Dispatcher.InvokeAsync(() => { if (!closed) { Finished = true; Close(); } });
-            player.EncounteredError += (_, _) => Dispatcher.InvokeAsync(() => Error("A videó nem indítható. Ellenőrizd a kapcsolatot és a fájlt."));
+            player.EncounteredError += (_, _) => Dispatcher.InvokeAsync(() => Error(Ui.Text("desktopVideoError")));
             using var media = new Media(engine, TestFile != null ? new Uri(TestFile) : lib.Url("video/" + item.Id));
             media.AddOption(":audio-language=hun,hu,mag");
             media.AddOption(":network-caching=1800");
@@ -65,7 +65,7 @@ public partial class PlayerWindow : Window
                 catch (Exception) { /* A missing subtitle listing should not prevent playback. */ }
             }
             if (closed) return;
-            if (!player.Play(media)) throw new InvalidOperationException("Nem sikerült elindítani a lejátszást.");
+            if (!player.Play(media)) throw new InvalidOperationException(Ui.Text("musicPlaybackError"));
             player.Volume = (int)Volume.Value;
             timer.Tick += Tick;
             timer.Start();
@@ -104,7 +104,7 @@ public partial class PlayerWindow : Window
                 var tracks = player.SpuDescription.Where(t => t.Id >= 0).ToArray();
                 sCount = player.SpuCount;
                 Subs.Items.Clear();
-                Subs.Items.Add(new ComboBoxItem { Content = "Kikapcsolva", Tag = -1 });
+                Subs.Items.Add(new ComboBoxItem { Content = Ui.Text("disabled"), Tag = -1 });
                 foreach (var t in tracks) Subs.Items.Add(new ComboBoxItem { Content = t.Name, Tag = t.Id });
                 var index = Array.FindIndex(tracks, t => Hungarian(t.Name) && Forced(t.Name));
                 int choice = manualSub ? player.Spu : index < 0 ? -1 : tracks[index].Id;
@@ -121,7 +121,7 @@ public partial class PlayerWindow : Window
         if (!player.IsPlaying && player.State != VLCState.Paused) return;
         Feedback.Text = "";
         Pause.Content = player.IsPlaying ? "\uE769" : "\uE768";
-        Pause.ToolTip = player.IsPlaying ? "Szünet   Space" : "Folytatás   Space";
+        Pause.ToolTip = player.IsPlaying ? Ui.Text("pauseSpace") : Ui.Text("resumeSpace");
         System.Windows.Automation.AutomationProperties.SetName(Pause, (string)Pause.ToolTip);
         MuteIcon(player.Mute); // Windows keeps the mute of the previous video.
         Tracks();
@@ -181,7 +181,7 @@ public partial class PlayerWindow : Window
             changing = true;
             Speed.SelectedIndex = previous < 0 ? 1 : previous;
             changing = false;
-            Feedback.Text = "Ez a sebesség nem érhető el.";
+            Feedback.Text = Ui.Text("thisSpeedIsUnavailable");
         }
         ShowBar();
     }

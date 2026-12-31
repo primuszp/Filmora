@@ -29,12 +29,12 @@
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Name="TopBar" Background="#0A111C" Height="56">
-   <Button DockPanel.Dock="Left" Content="←   Vissza" Click="Leave" Margin="14,8"/>
+   <Button DockPanel.Dock="Left" Content="{DynamicResource lang.playerBack}" Click="Leave" Margin="14,8"/>
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,18,0">
-    <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Hang" Foreground="{StaticResource Muted}"/>
-    <ComboBox Name="Audio" Width="174" SelectionChanged="AudioChanged" AutomationProperties.Name="Hangsáv"/>
-    <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="Felirat" Foreground="{StaticResource Muted}"/>
-    <ComboBox Name="Subs" Width="174" SelectionChanged="SubChanged" AutomationProperties.Name="Felirat"/>
+    <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource lang.audio}" Foreground="{StaticResource Muted}"/>
+    <ComboBox Name="Audio" Width="174" SelectionChanged="AudioChanged" AutomationProperties.Name="{DynamicResource lang.audioTrack}"/>
+    <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="{DynamicResource lang.subtitles}" Foreground="{StaticResource Muted}"/>
+    <ComboBox Name="Subs" Width="174" SelectionChanged="SubChanged" AutomationProperties.Name="{DynamicResource lang.subtitles}"/>
    </StackPanel>
    <TextBlock Name="Caption" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
   </DockPanel>
@@ -43,28 +43,28 @@
    <DockPanel Margin="24,10,24,0" Height="28">
     <TextBlock Name="Feedback" DockPanel.Dock="Left" Foreground="#FFBC61" VerticalAlignment="Center" Margin="0,0,12,0"/>
     <TextBlock Name="TimeText" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" Margin="16,0,0,0"/>
-    <Slider Name="Seek" Maximum="1" AutomationProperties.Name="Lejátszási pozíció"
+    <Slider Name="Seek" Maximum="1" AutomationProperties.Name="{DynamicResource lang.playbackPosition}"
             PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd"/>
    </DockPanel>
    <Grid Margin="20,6,20,16">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Name="Restart" Click="RestartPlay" ToolTip="Lejátszás elölről   Home" AutomationProperties.Name="Elölről" Padding="12,9">
-      <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" Margin="0,3,7,0"/><TextBlock Text="Elölről"/></StackPanel>
+     <Button Name="Restart" Click="RestartPlay" ToolTip="{DynamicResource lang.desktopRestart}" AutomationProperties.Name="{DynamicResource lang.restart}" Padding="12,9">
+      <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" Margin="0,3,7,0"/><TextBlock Text="{DynamicResource lang.restart}"/></StackPanel>
      </Button>
-     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" Margin="8,0,0,0" ToolTip="Némítás   M"/>
-     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="84" VerticalAlignment="Center" ValueChanged="VolumeChanged" ToolTip="Hangerő   ↑ ↓" AutomationProperties.Name="Hangerő"/>
+     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" Margin="8,0,0,0" ToolTip="{DynamicResource lang.muteM}"/>
+     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="84" VerticalAlignment="Center" ValueChanged="VolumeChanged" ToolTip="{DynamicResource lang.volumeShortcut}" AutomationProperties.Name="{DynamicResource lang.volume}"/>
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal">
-     <Button Content="−10" Style="{StaticResource Round}" Click="Rewind" ToolTip="10 másodperccel vissza   ←"/>
+     <Button Content="−10" Style="{StaticResource Round}" Click="Rewind" ToolTip="{DynamicResource lang.back10Seconds}"/>
      <Button Name="Pause" Click="PausePlay" Style="{StaticResource Round}" Background="{StaticResource Orange}" Foreground="#111B29"
-             Width="58" Height="58" Margin="16,0" FontFamily="Segoe MDL2 Assets" FontSize="23" ToolTip="Szünet" Content="&#xE769;"/>
-     <Button Name="ForwardButton" Content="+10" Style="{StaticResource Round}" Click="Forward" ToolTip="10 másodperccel előre   →"/>
+             Width="58" Height="58" Margin="16,0" FontFamily="Segoe MDL2 Assets" FontSize="23" ToolTip="{DynamicResource lang.pause}" Content="&#xE769;"/>
+     <Button Name="ForwardButton" Content="+10" Style="{StaticResource Round}" Click="Forward" ToolTip="{DynamicResource lang.forward10Seconds}"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <TextBlock Text="Sebesség" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-     <ComboBox Name="Speed" Width="95" SelectionChanged="RateChanged" AutomationProperties.Name="Sebesség"/>
-     <Button Style="{StaticResource Glyph}" Content="&#xE740;" Click="Fullscreen" Margin="12,0,0,0" ToolTip="Teljes képernyő   F"/>
+     <TextBlock Text="{DynamicResource lang.speed}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+     <ComboBox Name="Speed" Width="95" SelectionChanged="RateChanged" AutomationProperties.Name="{DynamicResource lang.speed}"/>
+     <Button Style="{StaticResource Glyph}" Content="&#xE740;" Click="Fullscreen" Margin="12,0,0,0" ToolTip="{DynamicResource lang.fullscreenF}"/>
     </StackPanel>
    </Grid>
   </StackPanel>

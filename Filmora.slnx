@@ -26,6 +26,7 @@
   </Folder>
   <Folder Name="/apps/shared/">
     <File Path="apps/shared/catalog.js" />
+    <File Path="apps/shared/i18n.js" />
     <File Path="apps/shared/music.css" />
     <File Path="apps/shared/music.js" />
     <File Path="apps/shared/remove.css" />
@@ -55,6 +56,7 @@
     <Project Path="tests/wpf/Checks.csproj" />
   </Folder>
   <Folder Name="/tests/shared/">
+    <File Path="tests/shared/locales.py" />
     <File Path="tests/shared/portable.cjs" />
   </Folder>
   <Folder Name="/tests/server/">
@@ -64,7 +66,12 @@
     <File Path="tests/server/remove_movie.py" />
     <File Path="tests/server/setup_test.py" />
   </Folder>
+  <Folder Name="/locales/">
+    <File Path="locales/en.json" />
+    <File Path="locales/hu.json" />
+  </Folder>
   <Folder Name="/docs/">
+    <File Path="docs/Localization.md" />
     <File Path="docs/A210.md" />
     <File Path="docs/Architecture.md" />
     <File Path="docs/README.md" />

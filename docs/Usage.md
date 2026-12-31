@@ -2,6 +2,8 @@
 
 [Áttekintés](../README.hu.md) · [Tizen](tizen/README.md) · [Web](web/README.md) · [Windows és billentyűparancsok](wpf/README.md) · [Telepítés](A210.md)
 
+[Nyelvválasztás](Localization.md) – A felület nyelve a hangsávtól és a filmfelirattól független.
+
 ## A tévén
 
 A borítók között a nyilakkal mozoghatsz. A felső sorból a **Fel** nyíl a menübe visz. A menü két vége összeér, így a Minden fülről gyorsan elérhető a kereső.

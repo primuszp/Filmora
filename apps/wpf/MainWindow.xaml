@@ -17,9 +17,9 @@
      <StackPanel.Resources>
       <Style TargetType="Button" BasedOn="{StaticResource Btn}"><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="11,0"/></Style>
      </StackPanel.Resources>
-     <Button Content="Minden" Click="SelectTab" Tag="all"/><Button Content="Filmek" Click="SelectTab" Tag="1"/>
-     <Button Content="Sorozatok" Click="SelectTab" Tag="2"/><Button Content="Kedvencek" Click="SelectTab" Tag="fav"/>
-     <Button Content="♫  Zenék" Name="MusicTab" Click="OpenMusic" Tag="music"/>
+     <Button Content="{DynamicResource lang.all}" Click="SelectTab" Tag="all"/><Button Content="{DynamicResource lang.movies}" Click="SelectTab" Tag="1"/>
+     <Button Content="{DynamicResource lang.series}" Click="SelectTab" Tag="2"/><Button Content="{DynamicResource lang.favorites}" Click="SelectTab" Tag="fav"/>
+     <Button Content="{DynamicResource lang.desktopMusicTab}" Name="MusicTab" Click="OpenMusic" Tag="music"/>
     </StackPanel>
     <Border x:Name="SearchBox" Grid.Column="2" MaxWidth="330" Height="40" Margin="16,0,10,0" BorderThickness="1" CornerRadius="10">
      <Border.Style>
@@ -38,8 +38,8 @@
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
       <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE721;" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#C3D2E0" IsHitTestVisible="False"/>
-      <TextBlock Grid.Column="1" Name="Placeholder" Margin="6,0,0,0" Text="Keresés cím, műfaj vagy év alapján" VerticalAlignment="Center" Foreground="#AFBFD1" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-      <TextBox Grid.Column="1" Name="Search" Padding="0" Foreground="#F6F8FC" CaretBrush="{StaticResource Orange}" SelectionBrush="#486786" FocusVisualStyle="{x:Null}" VerticalContentAlignment="Center" TextChanged="SearchChanged" ToolTip="Keresés   Ctrl+F" AutomationProperties.Name="Keresés">
+      <TextBlock Grid.Column="1" Name="Placeholder" Margin="6,0,0,0" Text="{DynamicResource lang.searchByTitleGenreOrYear}" VerticalAlignment="Center" Foreground="#AFBFD1" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      <TextBox Grid.Column="1" Name="Search" Padding="0" Foreground="#F6F8FC" CaretBrush="{StaticResource Orange}" SelectionBrush="#486786" FocusVisualStyle="{x:Null}" VerticalContentAlignment="Center" TextChanged="SearchChanged" ToolTip="{DynamicResource lang.searchCtrlF}" AutomationProperties.Name="{DynamicResource lang.search}">
        <TextBox.Template>
         <ControlTemplate TargetType="TextBox">
          <Border Background="Transparent">
@@ -48,12 +48,12 @@
         </ControlTemplate>
        </TextBox.Template>
       </TextBox>
-      <Button Grid.Column="2" x:Name="Clear" Style="{StaticResource Glyph}" Content="&#xE711;" FontSize="12" Width="26" Height="26" Margin="0,0,5,0" Visibility="Collapsed" Click="ClearQuery" ToolTip="Keresés törlése"/>
+      <Button Grid.Column="2" x:Name="Clear" Style="{StaticResource Glyph}" Content="&#xE711;" FontSize="12" Width="26" Height="26" Margin="0,0,5,0" Visibility="Collapsed" Click="ClearQuery" ToolTip="{DynamicResource lang.clearSearch}"/>
      </Grid>
     </Border>
     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Style="{StaticResource Glyph}" Height="40" Click="Refresh" Content="&#xE72C;" ToolTip="Frissítés   F5"/>
-     <Button Style="{StaticResource Glyph}" Height="40" Click="Settings" Content="&#xE713;" ToolTip="Kiszolgáló beállítása"/>
+     <Button Style="{StaticResource Glyph}" Height="40" Click="Refresh" Content="&#xE72C;" ToolTip="{DynamicResource lang.refreshF5}"/>
+     <Button Style="{StaticResource Glyph}" Height="40" Click="Settings" Content="&#xE713;" ToolTip="{DynamicResource lang.serverSettings}"/>
     </StackPanel>
    </Grid>
    <ScrollViewer Grid.Row="1" x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" ScrollChanged="ScrollChanged" SizeChanged="Resize">
@@ -68,7 +68,7 @@
        <GradientStop Color="#000A111C" Offset=".45"/><GradientStop Color="#420A111C" Offset=".72"/><GradientStop Color="#FF0A111C" Offset="1"/>
       </LinearGradientBrush></Rectangle.Fill></Rectangle>
       <StackPanel Name="HeroText" Margin="38,0,0,4" HorizontalAlignment="Left" VerticalAlignment="Center" Width="560">
-       <Button Name="Return" Click="Back" HorizontalAlignment="Left" Background="#BC1B2939" Content="←   Katalógus" Padding="12,6" Margin="0,0,0,20" Visibility="Collapsed"/>
+       <Button Name="Return" Click="Back" HorizontalAlignment="Left" Background="#BC1B2939" Content="{DynamicResource lang.desktopBackToCatalog}" Padding="12,6" Margin="0,0,0,20" Visibility="Collapsed"/>
        <TextBlock Name="Kicker" FontSize="12" Foreground="{StaticResource Orange}" FontWeight="Bold"/>
        <TextBlock Name="Headline" Margin="0,4,0,6" FontWeight="Bold" FontSize="41" TextWrapping="Wrap" MaxHeight="112" TextTrimming="CharacterEllipsis"/>
        <DockPanel>
@@ -77,25 +77,25 @@
        </DockPanel>
        <TextBlock Name="Story" Margin="0,15,0,0" LineHeight="22" FontSize="15" Foreground="#DAE2EC" TextWrapping="Wrap" MaxHeight="66" TextTrimming="CharacterEllipsis"/>
        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-        <Button Name="Play" Style="{StaticResource Primary}" Click="PlayMain" Padding="21,11" Content="▶   Lejátszás"/>
-        <Button Name="More" Margin="10,0,0,0" Click="MoreInfo" Padding="18,11" Content="Adatlap"/>
+        <Button Name="Play" Style="{StaticResource Primary}" Click="PlayMain" Padding="21,11" Content="{DynamicResource lang.desktopPlay}"/>
+        <Button Name="More" Margin="10,0,0,0" Click="MoreInfo" Padding="18,11" Content="{DynamicResource lang.details}"/>
         <Button Name="Favorite" Margin="10,0,0,0" Style="{StaticResource Glyph}" Background="#CE203044" Height="42" Width="44" Click="ToggleFavorite"/>
-        <Button Name="RemoveFilm" Visibility="Collapsed" Content="Törlés" Margin="10,0,0,0" Padding="16,10" Foreground="#FFB6B4" Click="RemoveSelected"/>
+        <Button Name="RemoveFilm" Visibility="Collapsed" Content="{DynamicResource lang.delete}" Margin="10,0,0,0" Padding="16,10" Foreground="#FFB6B4" Click="RemoveSelected"/>
        </StackPanel>
       </StackPanel>
       <StackPanel Name="Carousel" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,36,26">
-       <Button Style="{StaticResource Glyph}" Background="#B11A293B" Content="&#xE76B;" ToolTip="Előző ajánlat" Click="Prev"/>
-       <Button Style="{StaticResource Glyph}" Background="#B11A293B" Margin="8,0,0,0" Content="&#xE76C;" ToolTip="Következő ajánlat" Click="Next"/>
+       <Button Style="{StaticResource Glyph}" Background="#B11A293B" Content="&#xE76B;" ToolTip="{DynamicResource lang.previousPick}" Click="Prev"/>
+       <Button Style="{StaticResource Glyph}" Background="#B11A293B" Margin="8,0,0,0" Content="&#xE76C;" ToolTip="{DynamicResource lang.nextPick}" Click="Next"/>
       </StackPanel>
      </Grid>
      <StackPanel x:Name="Browse" Margin="30,10,30,28">
       <DockPanel Margin="6,8,6,15">
-       <ComboBox x:Name="Sort" DockPanel.Dock="Right" Margin="10,0,0,0" Width="146" SelectedIndex="0" SelectionChanged="FilterChanged" AutomationProperties.Name="Rendezés">
-        <ComboBoxItem>Cím szerint</ComboBoxItem><ComboBoxItem>Értékelés</ComboBoxItem><ComboBoxItem>Legújabb elöl</ComboBoxItem>
+       <ComboBox x:Name="Sort" DockPanel.Dock="Right" Margin="10,0,0,0" Width="146" SelectedIndex="0" SelectionChanged="FilterChanged" AutomationProperties.Name="{DynamicResource lang.sortBy}">
+        <ComboBoxItem Content="{DynamicResource lang.byTitle}"/><ComboBoxItem Content="{DynamicResource lang.byRating}"/><ComboBoxItem Content="{DynamicResource lang.byYear}"/>
        </ComboBox>
-       <ComboBox x:Name="Genres" DockPanel.Dock="Right" Width="175" SelectionChanged="FilterChanged" AutomationProperties.Name="Műfaj"/>
+       <ComboBox x:Name="Genres" DockPanel.Dock="Right" Width="175" SelectionChanged="FilterChanged" AutomationProperties.Name="{DynamicResource lang.genre}"/>
        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <TextBlock Name="Section" FontSize="23" FontWeight="SemiBold" Text="Médiatár"/>
+        <TextBlock Name="Section" FontSize="23" FontWeight="SemiBold" Text="{DynamicResource lang.mediaLibrary}"/>
         <TextBlock Name="Count" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,4,0,0"/>
        </StackPanel>
       </DockPanel>
@@ -118,13 +118,17 @@
   <Grid Name="Preferences" Visibility="Collapsed" Background="#CD040A12" KeyboardNavigation.TabNavigation="Cycle">
    <Border VerticalAlignment="Center" HorizontalAlignment="Center" Background="#162335" Width="480" Padding="30" CornerRadius="16">
     <StackPanel>
-     <TextBlock Text="Kapcsolódás a filmtárhoz" FontWeight="SemiBold" FontSize="24"/>
-     <TextBlock Text="A Filmora-kiszolgáló helyi IP-címe és portja" Foreground="{StaticResource Muted}" Margin="0,14,0,8"/>
-     <TextBox x:Name="Address" Padding="10,7" FontSize="16" AutomationProperties.Name="Kiszolgáló címe"/>
-     <TextBlock Text="Például 192.168.1.40:8095" Foreground="{StaticResource Muted}" Margin="0,8,0,8"/>
+     <TextBlock Text="{DynamicResource lang.interfaceLanguage}" Foreground="{StaticResource Muted}" Margin="0,0,0,7"/>
+     <ComboBox Name="UiLanguage" DisplayMemberPath="Value" SelectedValuePath="Key"
+               AutomationProperties.Name="{DynamicResource lang.interfaceLanguage}"
+               Margin="0,0,0,20" SelectionChanged="ChangeLanguage"/>
+     <TextBlock Text="{DynamicResource lang.connectToYourLibrary}" FontWeight="SemiBold" FontSize="24"/>
+     <TextBlock Text="{DynamicResource lang.serverAddressHelp}" Foreground="{StaticResource Muted}" Margin="0,14,0,8"/>
+     <TextBox x:Name="Address" Padding="10,7" FontSize="16" AutomationProperties.Name="{DynamicResource lang.serverAddress}"/>
+     <TextBlock Text="{DynamicResource lang.addressExample}" Foreground="{StaticResource Muted}" Margin="0,8,0,8"/>
      <TextBlock Name="ErrorText" TextWrapping="Wrap" Foreground="{StaticResource Orange}"/>
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-      <Button Content="Mégse" Click="CancelSettings" Margin="0,0,10,0"/><Button Name="Connect" Style="{StaticResource Primary}" Content="Kapcsolódás" Click="ConnectServer"/>
+      <Button Content="{DynamicResource lang.cancel}" Click="CancelSettings" Margin="0,0,10,0"/><Button Name="Connect" Style="{StaticResource Primary}" Content="{DynamicResource lang.connect}" Click="ConnectServer"/>
      </StackPanel>
     </StackPanel>
    </Border>

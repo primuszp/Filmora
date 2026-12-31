@@ -50,6 +50,9 @@ public partial class MainWindow : Window
         }
 #endif
         history = new History(profile);
+        ApplyLanguage(history.Language);
+        UiLanguage.ItemsSource = Ui.Choices;
+        UiLanguage.SelectedValue = Ui.Code;
         toast.Tick += (_, _) => { toast.Stop(); Message.Visibility = Visibility.Collapsed; };
         debounce.Tick += (_, _) => { debounce.Stop(); Render(); };
     }
@@ -74,7 +77,7 @@ public partial class MainWindow : Window
     void Save()
     {
         try { history.Save(); }
-        catch (Exception ex) { Tell("A helyi előzmények mentése sikertelen. " + ex.Message); }
+        catch (Exception ex) { Tell(Ui.Text("couldNotSaveLocalHistory") + " " + ex.Message); }
     }
     void ClosingApp(object? sender, CancelEventArgs e)
     {
@@ -82,6 +85,34 @@ public partial class MainWindow : Window
         session.Cancel();
         debounce.Stop(); toast.Stop();
         if (server != null) Save();
+    }
+    void ApplyLanguage(string code)
+    {
+        Ui.Select(code);
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(Ui.Code);
+        foreach (var key in Ui.Keys) Application.Current.Resources["lang." + key] = Ui.Text(key);
+    }
+    void ChangeLanguage(object sender, SelectionChangedEventArgs e)
+    {
+        if (UiLanguage.SelectedValue is not string code || code == Ui.Code) return;
+        var genre = Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "";
+        ApplyLanguage(code);
+        history.Language = Ui.Code;
+        Save();
+        ErrorText.Text = "";
+        if (server == null) return;
+        updating = true;
+        SetGenres();
+        if (genre != "") Genres.SelectedItem = Ui.Genre(genre);
+        updating = false;
+        if (detail != null) { Paint(detail, true); ListParts(); }
+        else Render();
+    }
+    void SetGenres()
+    {
+        Genres.ItemsSource = new[] { Ui.Text("allGenres") }.Concat(movies.SelectMany(t => t.Genres).Distinct()
+            .OrderBy(x => x, StringComparer.Create(Ui.Culture, true))).ToArray();
+        Genres.SelectedIndex = 0;
     }
     void Settings(object sender, RoutedEventArgs e)
     {
@@ -97,7 +128,7 @@ public partial class MainWindow : Window
         if (connecting) return;
         Preferences.Visibility = Visibility.Collapsed;
         Shell.IsEnabled = true;
-        if (server == null) Empty.Text = "A fogaskerékkel kapcsolódhatsz a Filmora-kiszolgálóhoz.";
+        if (server == null) Empty.Text = Ui.Text("connectHint");
     }
     async void ConnectServer(object sender, RoutedEventArgs e) => await LoadServer(Address.Text);
     async void Refresh(object sender, RoutedEventArgs e)
@@ -109,14 +140,14 @@ public partial class MainWindow : Window
         if (connecting) return;
         connecting = true;
         Connect.IsEnabled = Shell.IsEnabled = false;
-        ErrorText.Text = "Kapcsolódás…";
-        if (server == null) Empty.Text = "A filmtár betöltése…";
+        ErrorText.Text = Ui.Text("connecting");
+        if (server == null) Empty.Text = Ui.Text("loadingYourLibrary");
         try
         {
             var next = new Library(Library.Address(host));
             var index = await next.Fetch<Catalog>("api/catalog", session.Token);
             var titles = index.Titles.Where(x => x.Id > 0 && x.Playable > 0 && x.Type is "1" or "2").ToList();
-            if (titles.Count == 0) throw new InvalidDataException("A katalógusban nincs lejátszható videó.");
+            if (titles.Count == 0) throw new InvalidDataException(Ui.Text("noPlayableVideosInThisCatalog"));
             var art = Path.Combine(Root, "artwork.json");
             var home = Path.Combine(Root, "home.txt");
             artwork = index.Library == "legacy" && File.Exists(art) && File.Exists(home)
@@ -138,9 +169,7 @@ public partial class MainWindow : Window
             if (first > 0) (features[0], features[first]) = (features[first], features[0]);
             updating = true;
             Search.Clear();
-            Genres.ItemsSource = new[] { "Minden műfaj" }.Concat(movies.SelectMany(t => t.Genres).Distinct()
-                .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)).ToArray();
-            Genres.SelectedIndex = 0;
+            SetGenres();
             Sort.SelectedIndex = state.SortIndex is 1 or 2 ? state.SortIndex : 0;
             updating = false;
             Preferences.Visibility = Visibility.Collapsed;
@@ -152,7 +181,7 @@ public partial class MainWindow : Window
             if (session.IsCancellationRequested) return;
             Address.Text = host;
             Preferences.Visibility = Visibility.Visible;
-            ErrorText.Text = "Nem sikerült kapcsolódni. " + ex.Message;
+            ErrorText.Text = Ui.Text("couldNotConnect") + " " + ex.Message;
             Address.Focus();
         }
         finally { connecting = false; Connect.IsEnabled = true; }
@@ -201,13 +230,13 @@ public partial class MainWindow : Window
         front = front && features.Count > 0;
         Hero.Visibility = ShowIf(front);
         if (front) _ = ShowFeature();
-        Section.Text = Search.Text.Length > 0 ? "Találatok" : tab switch { "1" => "Filmek", "2" => "Sorozatok", "fav" => "Kedvencek", _ => "Médiatár" };
+        Section.Text = Search.Text.Length > 0 ? Ui.Text("results") : tab switch { "1" => Ui.Text("movies"), "2" => Ui.Text("series"), "fav" => Ui.Text("favorites"), _ => Ui.Text("mediaLibrary") };
         Shelf.Children.Clear();
         foreach (var m in result) Shelf.Children.Add(Card(m));
         int size = Shelf.Children.Count;
-        Count.Text = front ? $"{movies.Count(m => !m.Series)} film   ·   {movies.Count(m => m.Series)} sorozat" : size + " cím";
+        Count.Text = front ? Ui.Count("movie", movies.Count(m => !m.Series)) + "   ·   " + Ui.Count("show", movies.Count(m => m.Series)) : Ui.Count("title", size);
         Empty.Visibility = ShowIf(size == 0);
-        Empty.Text = tab == "fav" && state.Favorites.Count == 0 ? "A szív ikonnal mentheted ide a kedvenceidet." : "Nincs találat. Próbálj más címet vagy műfajt.";
+        Empty.Text = tab == "fav" && state.Favorites.Count == 0 ? Ui.Text("favoriteHelp") : Ui.Text("noMatchesDesktop");
         SizeCards();
         Scroll.ScrollToVerticalOffset(restore ? savedScroll : 0);
         Dispatcher.InvokeAsync(VisiblePosters, DispatcherPriority.Loaded);
@@ -243,7 +272,7 @@ public partial class MainWindow : Window
         if (m.Rating > 0) box.Children.Add(Badge(m.RatingText, HorizontalAlignment.Right, VerticalAlignment.Top, Orange));
         if (state.Favorites.Contains(m.Id)) box.Children.Add(Badge("♥", HorizontalAlignment.Left, VerticalAlignment.Top, Orange));
         var n = state.Completed.GetValueOrDefault(m.Id);
-        if (n > 0) box.Children.Add(Badge(n == m.Playable ? "✓ Megnézve" : $"{n} / {m.Playable}", HorizontalAlignment.Left, VerticalAlignment.Bottom, Brushes.White));
+        if (n > 0) box.Children.Add(Badge(n == m.Playable ? Ui.Text("watched") : $"{n} / {m.Playable}", HorizontalAlignment.Left, VerticalAlignment.Bottom, Brushes.White));
         var ring = new Border { BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(10), IsHitTestVisible = false };
         box.Children.Add(ring);
         box.SizeChanged += (_, _) => box.Clip = new RectangleGeometry(new Rect(box.RenderSize), 10, 10);
@@ -262,7 +291,7 @@ public partial class MainWindow : Window
         });
         stack.Children.Add(new TextBlock
         {
-            Text = string.Join("   ·   ", new[] { m.Year, m.Series ? m.Playable + " rész" : m.Genres.FirstOrDefault() ?? m.Kind }.Where(s => s.Length > 0)),
+            Text = string.Join("   ·   ", new[] { m.Year, m.Series ? Ui.Count("part", m.Playable) : m.Genres.FirstOrDefault() ?? m.Kind }.Where(s => s.Length > 0)),
             Foreground = Muted,
             TextTrimming = TextTrimming.CharacterEllipsis,
             FontSize = 13
@@ -381,7 +410,7 @@ public partial class MainWindow : Window
         var token = session.Token;
         var data = await server!.Fetch<Movie>("api/title/" + movie.Id, token);
         token.ThrowIfCancellationRequested();
-        if (data.Id != movie.Id || !data.Parts.Any()) throw new InvalidDataException("Nincs elérhető videó.");
+        if (data.Id != movie.Id || !data.Parts.Any()) throw new InvalidDataException(Ui.Text("noVideoAvailable"));
         data.Playable = data.Parts.Count();
         return loaded[movie.Id] = data;
     }
@@ -391,7 +420,7 @@ public partial class MainWindow : Window
         var pick = features[feature];
         Paint(pick, false);
         try { var data = await Get(pick); if (ticket == request) Paint(data, false); }
-        catch (Exception) { if (ticket == request) Tell("Az ajánlat adatlapja nem érhető el."); }
+        catch (Exception) { if (ticket == request) Tell(Ui.Text("detailsForThisPickAreUnavailable")); }
     }
     void Prev(object s, RoutedEventArgs e) { feature = (feature + features.Count - 1) % features.Count; _ = ShowFeature(); }
     void Next(object s, RoutedEventArgs e) { feature = (feature + 1) % features.Count; _ = ShowFeature(); }
@@ -417,7 +446,7 @@ public partial class MainWindow : Window
             Scroll.ScrollToTop();
             Return.Focus();
         }
-        catch (Exception ex) { if (ticket == request) Tell("Az adatlap nem tölthető be. " + ex.Message); }
+        catch (Exception ex) { if (ticket == request) Tell(Ui.Text("couldNotLoadDetails") + " " + ex.Message); }
     }
     void Back(object s, RoutedEventArgs e) { if (detail != null) Render(true); }
     void Paint(Movie movie, bool full)
@@ -427,7 +456,7 @@ public partial class MainWindow : Window
         Hero.Height = full ? 305 : Math.Clamp(ActualHeight * .39, 320, 400);
         RemoveFilm.Visibility = ShowIf(full && !movie.Series && movie.CanDelete);
         Return.Visibility = ShowIf(full); Carousel.Visibility = More.Visibility = ShowIf(!full);
-        Kicker.Text = full ? movie.Kind.ToUpperInvariant() : movie.Series ? "KIEMELT SOROZAT" : "KIEMELT FILM";
+        Kicker.Text = full ? movie.Kind.ToUpperInvariant() : movie.Series ? Ui.Text("featuredShow") : Ui.Text("featuredMovie");
         Headline.Text = movie.Name; Headline.FontSize = movie.Name.Length > 36 ? 31 : 41;
         Stars.Text = movie.Rating > 0 ? movie.RatingText + "     " : ""; Metadata.Text = movie.Metadata;
         Story.Visibility = ShowIf(!full && movie.Storyline.Length > 0); Story.Text = movie.Storyline;
@@ -455,25 +484,25 @@ public partial class MainWindow : Window
             if (plan.State != "preview" || plan.Id != movie.Id || plan.Title != movie.Title ||
                 plan.Token?.Length != 32 || plan.Paths is not {Length: > 0})
             {
-                Tell("A film fájljai nem törölhetők biztonságosan.");
+                Tell(Ui.Text("desktopDeleteUnsafe"));
                 return;
             }
             var panel = new StackPanel { Margin = new Thickness(24) };
             var box = new Window {
-                Owner = this, Title = "Filmora · Törlés", WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this, Title = Ui.Text("filmoraDelete"), WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 540, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
                 Background = Navy, Foreground = Brushes.White, Content = panel, ShowInTaskbar = false
             };
-            panel.Children.Add(new TextBlock { Text = "Biztosan törlöd ezt a filmet?", FontSize = 23, FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(new TextBlock { Text = Ui.Text("deleteThisMovie"), FontSize = 23, FontWeight = FontWeights.SemiBold });
             panel.Children.Add(new TextBlock { Text = movie.Name, Foreground = Orange, TextWrapping = TextWrapping.Wrap, FontSize = 18, Margin = new Thickness(0,12,0,12) });
             panel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 15,
-                Text = $"A film végleg törlődik a katalógusból és a Popcorn merevlemezéről. {plan.Paths.Length} elem · {plan.Bytes / 1e9:F2} GB." +
-                (plan.Shared ? " A közös mappa és a többi fájl megmarad." : "") });
+                Text = Ui.Text("deleteWarning") + " " + Ui.Count("item", plan.Paths.Length) + " · " + (plan.Bytes / 1e9).ToString("F2", Ui.Culture) + " GB." +
+                (plan.Shared ? " " + Ui.Text("sharedFolderSafe") : "") });
             panel.Children.Add(new ScrollViewer { MaxHeight = 210, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Margin = new Thickness(0,16,0,18), Content = new TextBlock { Foreground = Muted, TextWrapping = TextWrapping.Wrap,
                 Text = string.Join("\n\n", plan.Paths) } });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var cancel = new Button { Content = "Mégsem", IsCancel = true, Width = 120, Height = 42 };
+            var cancel = new Button { Content = Ui.Text("dismiss"), IsCancel = true, Width = 120, Height = 42 };
             var ok = new Button { Content = "OK", Background = Brushes.Firebrick, Foreground = Brushes.White,
                 Width = 110, Height = 42, Margin = new Thickness(12,0,0,0) };
             buttons.Children.Add(cancel); buttons.Children.Add(ok); panel.Children.Add(buttons);
@@ -492,11 +521,11 @@ public partial class MainWindow : Window
                 features.RemoveAll(m => m.Id == movie.Id); feature = 0;
                 if (features.Count == 0) features.AddRange(movies.Take(8));
                 Render(true);
-                Tell(result.State == "deleted" ? "A film törölve." : "A film kikerült a katalógusból. Néhány fájl vagy mappa megmaradt.");
+                Tell(result.State == "deleted" ? Ui.Text("movieDeleted") : Ui.Text("deletePartial"));
             }
-            else Tell(result.State == "recovery" ? "A visszaállítás elakadt. Ellenőrizd a Popcorn lemezét." : "A törlés elmaradt. Frissítsd a katalógust.");
+            else Tell(result.State == "recovery" ? Ui.Text("desktopRecoveryFailed") : Ui.Text("nothingWasDeletedRefreshTheCatalog"));
         }
-        catch (Exception) { Tell(sent ? "A törlés eredménye ismeretlen. Frissítsd a katalógust." : "Az ellenőrzés sikertelen. Törlés nem indult."); }
+        catch (Exception) { Tell(sent ? Ui.Text("desktopDeleteStatusUnknown") : Ui.Text("deleteCheckFailed")); }
         finally { RemoveFilm.IsEnabled = true; if (sent) Shell.IsEnabled = true; }
     }
     void FavoriteIcon()
@@ -504,7 +533,7 @@ public partial class MainWindow : Window
         bool liked = hero != null && state.Favorites.Contains(hero.Id);
         Favorite.Content = liked ? "\uEB52" : "\uEB51";
         Favorite.Foreground = liked ? Orange : Brushes.White;
-        Favorite.ToolTip = liked ? "Eltávolítás a kedvencekből" : "Hozzáadás a kedvencekhez";
+        Favorite.ToolTip = liked ? Ui.Text("desktopRemoveFavorite") : Ui.Text("addToFavorites");
     }
     void ToggleFavorite(object s, RoutedEventArgs e)
     {
@@ -525,7 +554,7 @@ public partial class MainWindow : Window
     void PlayLabel()
     {
         var v = Suggested();
-        Play.Content = "▶   " + (v != null && state.Positions.ContainsKey(v.Id) ? "Folytatás" : "Lejátszás") +
+        Play.Content = "▶   " + (v != null && state.Positions.ContainsKey(v.Id) ? Ui.Text("resume") : Ui.Text("play")) +
             (hero?.Series == true && v != null ? $"    S{v.Season:00} E{v.Episode:00}" : "");
     }
     void ListParts()
@@ -536,34 +565,34 @@ public partial class MainWindow : Window
         if (m.Series) foreach (var group in m.Parts.GroupBy(v => v.Season))
         {
             int n = group.Key;
-            var b = new Button { Content = n > 0 ? n + ". évad" : "Különkiadások", Margin = new Thickness(0, 0, 8, 7) };
+            var b = new Button { Content = n > 0 ? Ui.Text("season", n) : Ui.Text("specials"), Margin = new Thickness(0, 0, 8, 7) };
             if (n == season) { b.Background = Selected; b.Foreground = Orange; }
             int at = Seasons.Children.Count;
             b.Click += (_, _) => { season = n; state.Seasons[m.Id] = n; Save(); ListParts(); Seasons.Children[at].Focus(); };
             Seasons.Children.Add(b);
         }
         var list = Current(m).ToList();
-        if (m.Series) Seasons.Children.Add(new TextBlock { Text = $"{list.Count(v => state.Seen.Contains(v.Id))} / {list.Count} megnézve", Foreground = Muted, Margin = new Thickness(10, 8, 0, 0) });
+        if (m.Series) Seasons.Children.Add(new TextBlock { Text = Ui.Text("watchedRatio", list.Count(v => state.Seen.Contains(v.Id)), list.Count), Foreground = Muted, Margin = new Thickness(10, 8, 0, 0) });
         foreach (var v in list)
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
             var marked = state.Seen.Contains(v.Id);
             var mark = new Button
             {
-                Content = marked ? "✓   Megnézve" : "○   Jelölés",
+                Content = marked ? Ui.Text("desktopWatched") : Ui.Text("desktopMark"),
                 Width = 138,
                 Foreground = marked ? Brushes.Aquamarine : Muted,
-                ToolTip = marked ? "Jelölés visszavonása" : "Megjelölés megnézettként",
+                ToolTip = marked ? Ui.Text("markAsUnwatched") : Ui.Text("markAsWatched"),
                 Margin = new Thickness(8, 0, 0, 0)
             };
             int at = Episodes.Children.Count;
             mark.Click += (_, _) => { Mark(m, v, !marked); ListParts(); ((DockPanel)Episodes.Children[at]).Children[0].Focus(); };
             DockPanel.SetDock(mark, Dock.Right); row.Children.Add(mark);
             string label = Movie.Clean(v.Title);
-            if (m.Series) label = v.Episode + ". rész" + (label == m.Name || label == "" ? "" : "   ·   " + label);
+            if (m.Series) label = Ui.Text("episode", v.Episode) + (label == m.Name || label == "" ? "" : "   ·   " + label);
             var line = new DockPanel();
             var pos = state.Positions.GetValueOrDefault(v.Id);
-            var meta = new TextBlock { Text = (pos > 0 ? "Folytatás " + Clock(pos) + "    " : "") + v.Info, Opacity = 0.85, FontWeight = FontWeights.Normal };
+            var meta = new TextBlock { Text = (pos > 0 ? Ui.Text("resume") + " " + Clock(pos) + "    " : "") + v.Info, Opacity = 0.85, FontWeight = FontWeights.Normal };
             DockPanel.SetDock(meta, Dock.Right); line.Children.Add(meta);
             line.Children.Add(new TextBlock { Text = "▶     " + label, TextTrimming = TextTrimming.CharacterEllipsis });
             var play = new Button { Content = line, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(18, 14, 18, 14) };
@@ -597,7 +626,7 @@ public partial class MainWindow : Window
             int at = Current(m).ToList().FindIndex(p => p.Id == v.Id) + (window.Finished ? 1 : 0);
             ((DockPanel)Episodes.Children[Math.Min(at, Episodes.Children.Count - 1)]).Children[1].Focus();
         }
-        catch (Exception ex) { Tell("A lejátszót nem sikerült elindítani. " + ex.Message); }
+        catch (Exception ex) { Tell(Ui.Text("couldNotStartThePlayer") + " " + ex.Message); }
     }
     void OpenMusic(object sender, RoutedEventArgs e)
     {
@@ -623,6 +652,7 @@ public partial class MainWindow : Window
         }
         if (Preferences.Visibility == Visibility.Visible)
         {
+            if (UiLanguage.IsDropDownOpen) return;
             if (e.Key == Key.Escape) CancelSettings(sender, e);
             else if (e.Key == Key.Enter && Address.IsKeyboardFocused) ConnectServer(sender, e); else return;
         }

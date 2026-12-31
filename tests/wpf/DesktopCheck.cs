@@ -36,6 +36,15 @@ public partial class MainWindow
             Check(movies.Count > 0, "catalog " + movies.Count);
             await Task.Delay(3200);
             Snap("desktop-shelf");
+            Settings(this, new RoutedEventArgs());
+            UiLanguage.SelectedValue = "en";
+            await Task.Delay(150);
+            Check((string)MusicTab.Content == "♫  Music" && (string)Connect.Content == "Connect" &&
+                  Count.Text.Contains("series") && (string)Genres.Items[0] == "All genres", "English UI and live language switch");
+            UiLanguage.SelectedValue = "hu";
+            CancelSettings(this, new RoutedEventArgs());
+            await Task.Delay(350);
+            Check((string)Connect.Content == "Kapcsolódás", "restore Hungarian");
             Check(Tabs.Children.OfType<Button>().All(b=>b.ActualHeight==40),"film menu heights");
             Check(Backdrop.Source != null, "hero image");
             Check(Shelf.Children.OfType<Button>().Take(3).All(b => ((Image)((Grid)((StackPanel)b.Content).Children[0]).Children[0]).Source != null), "first posters");

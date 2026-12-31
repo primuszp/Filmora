@@ -2,6 +2,8 @@
 
 A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi. Az NMJ-t a Windows-kliens közvetlenül nem írja.
 
+A fogaskerék alatt a **Felület nyelve** mezőben válthatsz magyar és angol között. A beállítás kapcsolódás előtt is elérhető, és a Windows-fiókodban megmarad.
+
 ## Indítás
 
 1. Windows x64 gépen telepítsd a .NET 10 Desktop Runtime x64-et és a VLC 3 x64 asztali kiadását az alapértelmezett Program Files mappába. A filmek lejátszását a VLC motorja végzi a Filmora saját lejátszóablakában.

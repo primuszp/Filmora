@@ -2,6 +2,8 @@
 
 [Dokumentáció](../README.md) · [Forrás és fordítás](../../apps/web/README.hu.md) · [Szervertelepítés](../A210.md)
 
+A **Beállítások → Felület nyelve** listában válassz magyar vagy angol nyelvet. Az oldal újratöltődik, és megjegyzi a választást ebben a böngészőben. A hangsáv és a filmfelirat nyelve külön állítható.
+
 ## Megnyitás
 
 1. Csatlakozz a Popcorn helyi hálózatához.

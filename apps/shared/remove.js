@@ -6,14 +6,14 @@ function confirmRemoval(movie, address, trigger, done) {
   box.setAttribute('role','alertdialog');
   box.setAttribute('aria-modal','true');
   box.setAttribute('aria-labelledby','remove-question');
-  const question = make('h2', '', 'Biztosan törlöd ezt a filmet?');
+  const question = make('h2', '', ui.text('deleteThisMovie'));
   question.id = 'remove-question';
   const title = make('strong', '', movie.title);
-  const info = make('p', '', 'A fájlok ellenőrzése…');
+  const info = make('p', '', ui.text('checkingFiles'));
   info.setAttribute('aria-live','polite');
   const paths = make('div', 'remove-files');
   const controls = make('div', 'remove-actions');
-  const cancel = make('button', '', 'Mégsem'), yes = make('button', '', 'OK');
+  const cancel = make('button', '', ui.text('dismiss')), yes = make('button', '', 'OK');
   yes.disabled = true;
   controls.append(cancel, yes);
   box.append(question, title, info, paths, controls);
@@ -57,10 +57,10 @@ function confirmRemoval(movie, address, trigger, done) {
     });
   }
   function message(text) {
-    question.textContent = finished ? 'A film kikerült a katalógusból' : 'Törlés';
+    question.textContent = finished ? ui.text('movieRemovedFromTheCatalog') : ui.text('delete');
     info.textContent = text;
     yes.hidden = true;
-    cancel.textContent = 'Bezárás';
+    cancel.textContent = ui.text('close');
     cancel.disabled = busy = false;
     cancel.focus();
   }
@@ -71,20 +71,20 @@ function confirmRemoval(movie, address, trigger, done) {
     if (!layer.isConnected) return;
     if (p.state !== 'preview' || p.id !== movie.id || clean(p.title) !== movie.title ||
         !p.paths.length || !/^[0-9a-f]{32}$/.test(p.token)) {
-      message('A film fájljai nem törölhetők biztonságosan. A tartalom változatlan.');
+      message(ui.text('deleteUnsafe'));
       return;
     }
-    info.textContent = 'A film végleg törlődik a katalógusból és a Popcorn merevlemezéről. ' +
-      p.paths.length + ' elem · ' + (p.bytes / 1e9).toFixed(2).replace('.',',') + ' GB.' +
-      (p.shared ? ' A közös mappa és a többi fájl megmarad.' : '');
+    info.textContent = ui.text('deleteWarning') + ' ' +
+      ui.count('item', p.paths.length) + ' · ' + ui.number(p.bytes / 1e9, 2) + ' GB.' +
+      (p.shared ? ' ' + ui.text('sharedFolderSafe') : '');
     p.paths.forEach(path => paths.appendChild(make('div','',path)));
     token = p.token;
     yes.disabled = false;
-  }).catch(() => { if (layer.isConnected) message('Az ellenőrzés sikertelen. Törlés nem indult.'); });
+  }).catch(() => { if (layer.isConnected) message(ui.text('deleteCheckFailed')); });
   yes.onclick = async () => {
     if (busy || !token) return;
     busy = cancel.disabled = yes.disabled = true;
-    info.textContent = 'Törlés folyamatban…';
+    info.textContent = ui.text('deleting');
     try {
       const result = await request(token);
       busy = false;
@@ -96,12 +96,12 @@ function confirmRemoval(movie, address, trigger, done) {
           catalog.save(catalog.resumeKey(movie.id,v),'0');
         });
         if (result.state === 'deleted') return close();
-        message('Néhány fájl vagy mappa megmaradt. Ellenőrizd a lemezt.');
+        message(ui.text('deleteIncomplete'));
       } else if (result.state === 'recovery') {
-        message('A visszaállítás elakadt. Ellenőrizd a .filmora-pending mappát a Popcornon.');
+        message(ui.text('recoveryFailed'));
       } else {
-        message('A törlés elmaradt. Frissítsd az adatlapot, és ellenőrizd a fájlokat.');
+        message(ui.text('nothingWasDeletedRefreshTheDetails'));
       }
-    } catch { message('A törlés eredménye ismeretlen. Frissítsd a katalógust az ellenőrzéshez.'); }
+    } catch { message(ui.text('deleteStatusUnknown')); }
   };
 }

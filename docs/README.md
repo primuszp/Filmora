@@ -12,6 +12,7 @@ A használati útmutatóban a kezelés és a hibakeresés, a kliens README-jébe
 
 ## Közös rendszer
 
+- [Nyelvek és fordítások](Localization.md) – nyelvválasztás és új nyelv hozzáadása.
 - [Popcorn Hour A-210](A210.md) – szervertelepítés, meghajtó, jogosultságok és ReadyMedia.
 - [Használat](Usage.md) – lejátszási lehetőségek, párosítás, törlés és zene.
 - [Architektúra](Architecture.md) – az NMJ és a ReadyMedia adatútja, HTTP API, fájlkezelés.

@@ -21,10 +21,10 @@
     const audio = $('audio-track'), subs = $('subtitle-track');
     audio.replaceChildren();
     subs.replaceChildren();
-    option(subs, 'off', 'Kikapcsolva');
+    option(subs, 'off', ui.text('disabled'));
     audio.disabled = subs.disabled = true;
     if (!mkv.ready) {
-      $('track-note').textContent = 'MKV-sávok keresése…';
+      $('track-note').textContent = ui.text('lookingForMkvTracks');
       return;
     }
     const p = mkv.player;
@@ -39,7 +39,7 @@
     });
     audio.disabled = variants.length < 2;
     subs.disabled = !texts.length;
-    $('track-note').textContent = mkv.note || 'MKV a Popcornról · A böngészőben támogatott sávok.';
+    $('track-note').textContent = mkv.note || ui.text('mkvTrackHelp');
   }
 
   function chooseMkvSub(value) {
@@ -49,7 +49,7 @@
       texts.find(t => lang(t) === pref.sub && !forced(t)) || texts.find(t => lang(t) === pref.sub);
     p.selectTextTrack(pick || null);
     mkv.note = value === undefined && pref.sub === 'forced' && !pick ?
-      'Nincs azonosított magyar kényszerített felirat. A felirat kikapcsolva marad.' : '';
+      ui.text('mkvForcedMissing') : '';
     $('subtitle-track').value = pick ? String(pick.id) : 'off';
   }
 
@@ -66,7 +66,7 @@
     function failure() {
       if (!alive()) return;
       clearTimeout(streamTimer);
-      streamHelp('Az MKV vagy valamelyik sáv nem játszható le ebben a böngészőben. Próbáld meg VLC-ben.');
+      streamHelp(ui.text('mkvPlaybackError'));
     }
     try {
       if (!mediaReady) {
@@ -107,7 +107,7 @@
       if (playback) playback.catch(e => {
         if (!alive() || !playerVideo.paused) return;
         if (e.name !== 'NotAllowedError') return failure();
-        $('playstatus').textContent = 'A lejátszáshoz érintsd meg a ▶ gombot.';
+        $('playstatus').textContent = ui.text('tapToPlay');
         revealChrome();
       });
       for (const s of (await sidecars).subtitles || []) {
@@ -115,7 +115,7 @@
         const url = location.origin + '/subtitle/' + video.id + '/' + s.id;
         try {
           await p.addTextTrackAsync(url, s.lang || 'und', 'subtitles', 'text/vtt', '', s.label, !!s.forced);
-        } catch { if (alive()) mkv.note = 'Egy külső felirat nem tölthető be.'; }
+        } catch { if (alive()) mkv.note = ui.text('externalTrackError'); }
       }
       if (!alive()) return;
       if (!manualSub) chooseMkvSub();

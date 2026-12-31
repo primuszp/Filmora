@@ -8,17 +8,17 @@
   </Grid.Background>
   <Grid.RowDefinitions><RowDefinition Height="80"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Margin="32,0" VerticalAlignment="Center">
-   <Button Name="ReturnButton" Height="40" Content="‹   Filmtár" Click="GoBack" Background="Transparent" Margin="0,0,14,0"/>
+   <Button Name="ReturnButton" Height="40" Content="{DynamicResource lang.desktopLibrary}" Click="GoBack" Background="Transparent" Margin="0,0,14,0"/>
    <StackPanel Orientation="Horizontal" Name="Nav">
-    <Button Content="Albumok" Height="40" Click="SelectSection" Tag="0"/>
-    <Button Content="Hangoskönyvek" Height="40" Click="SelectSection" Tag="1"/>
-    <Button Content="Listáim" Height="40" Click="SelectSection" Tag="2"/>
+    <Button Content="{DynamicResource lang.albums}" Height="40" Click="SelectSection" Tag="0"/>
+    <Button Content="{DynamicResource lang.audiobooks}" Height="40" Click="SelectSection" Tag="1"/>
+    <Button Content="{DynamicResource lang.myPlaylists}" Height="40" Click="SelectSection" Tag="2"/>
    </StackPanel>
-   <Button DockPanel.Dock="Right" Name="AddList" Height="40" Content="＋  Új lista" Click="NewList" HorizontalAlignment="Right" Style="{StaticResource Primary}" Visibility="Collapsed"/>
+   <Button DockPanel.Dock="Right" Name="AddList" Height="40" Content="{DynamicResource lang.desktopNewPlaylist}" Click="NewList" HorizontalAlignment="Right" Style="{StaticResource Primary}" Visibility="Collapsed"/>
    <Border Name="SearchBox" HorizontalAlignment="Right" MaxWidth="310" Height="40" Background="#111D2A" BorderBrush="#425670" BorderThickness="1" CornerRadius="10">
     <Grid Margin="12,0">
-     <TextBlock Name="Placeholder" Text="Album, előadó, szám, műfaj…" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
-     <TextBox Name="Query" Width="264" TextChanged="SearchChanged" BorderThickness="0" Background="Transparent" Foreground="White" VerticalContentAlignment="Center" AutomationProperties.Name="Keresés a zenékben"/>
+     <TextBlock Name="Placeholder" Text="{DynamicResource lang.albumArtistTrackGenre}" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+     <TextBox Name="Query" Width="264" TextChanged="SearchChanged" BorderThickness="0" Background="Transparent" Foreground="White" VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource lang.searchMusic}"/>
     </Grid>
    </Border>
   </DockPanel>
@@ -36,13 +36,13 @@
      </StackPanel>
     </DockPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Style="{StaticResource Glyph}" Height="44" Width="44" Content="&#xE892;" Click="Previous" ToolTip="Előző"/>
-     <Button Name="PlayButton" Content="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="17" Padding="0" Width="48" Height="44" Click="Pause" Style="{StaticResource Primary}" Margin="6,0" ToolTip="Lejátszás vagy szünet"/>
-     <Button Style="{StaticResource Glyph}" Height="44" Width="44" Content="&#xE893;" Click="Next" ToolTip="Következő"/>
+     <Button Style="{StaticResource Glyph}" Height="44" Width="44" Content="&#xE892;" Click="Previous" ToolTip="{DynamicResource lang.previous}"/>
+     <Button Name="PlayButton" Content="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="17" Padding="0" Width="48" Height="44" Click="Pause" Style="{StaticResource Primary}" Margin="6,0" ToolTip="{DynamicResource lang.playOrPause}"/>
+     <Button Style="{StaticResource Glyph}" Height="44" Width="44" Content="&#xE893;" Click="Next" ToolTip="{DynamicResource lang.next}"/>
     </StackPanel>
     <DockPanel Grid.Column="2" Margin="20,0,0,0" VerticalAlignment="Center">
      <TextBlock DockPanel.Dock="Right" Name="Clock" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource Muted}"/>
-     <Slider Name="Seek" Maximum="1000" VerticalAlignment="Center" ValueChanged="SeekTo" AutomationProperties.Name="Pozíció"/>
+     <Slider Name="Seek" Maximum="1000" VerticalAlignment="Center" ValueChanged="SeekTo" AutomationProperties.Name="{DynamicResource lang.position}"/>
     </DockPanel>
    </Grid>
   </Border>

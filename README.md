@@ -6,7 +6,9 @@
 
 **Applications** · [Tizen](apps/tizen/README.md) · [WPF](apps/wpf/README.md) · [Web](apps/web/README.md) · [Documentation](docs/README.md)
 
-A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. The interface is currently in Hungarian.
+A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. Choose Hungarian or English on each device. The default is Hungarian.
+
+**Switch to English** in the web or Windows settings under *Felület nyelve*. On a Samsung TV, press Up from the top poster row, select **HU**, choose **English** and press OK. This changes the interface independently of audio tracks and subtitles. See [localization](docs/Localization.md) for details and instructions for adding a language.
 
 The A-210 serves the catalogue and streams original files to the phone, TV or PC for local decoding. In **Popcorn HDMI** mode the A-210 itself decodes the video for a directly connected TV. The development PC can stay off in either case.
 
@@ -73,25 +75,25 @@ Look for `STARTED`, then check `server.log` for `READY` and try [the API checks]
 <a id="play"></a>
 ## Browse and play
 
-**All clients.** Choose *Minden* (all), *Filmek* (movies), *Sorozatok* (series) or *Kedvencek* (favourites). Combine a genre with an accent-insensitive title, genre or year search. Sort by title A–Z, newest year or highest rating. The heart applies to a whole title. On a series page, choose a season and then an episode. The watched control applies to that video. Reaching the end marks it watched. Closing early saves a resume point when sufficiently far from either end.
+**All clients.** Choose *All*, *Movies*, *Series* or *Favorites*. Combine a genre with an accent-insensitive title, genre or year search. Sort by title A–Z, newest year or highest rating. The heart applies to a whole title. On a series page, choose a season and then an episode. The watched control applies to that video. Reaching the end marks it watched. Closing early saves a resume point when sufficiently far from either end.
 
 ### Playback controls
 
-Resume is automatic. **Elölről** (start over) jumps to zero and plays, even from pause. It clears the previous resume point for that video only. Use the orange play/pause button or Space in the web and Windows players. Home starts over with focus on the video. The skip buttons move ten seconds and the timeline seeks to a specific point.
+Resume is automatic. **Start over** jumps to zero and plays, even from pause. It clears the previous resume point for that video only. Use the orange play/pause button or Space in the web and Windows players. Home starts over with focus on the video. The skip buttons move ten seconds and the timeline seeks to a specific point.
 
 - **Web and Windows** support 0.75×, 1×, 1.25×, 1.5×, 1.75× and 2× when the decoder permits. New videos start at 1×.
-- **Samsung** starts with play/pause selected. Press Left twice and OK for *Elölről*, or Right twice and OK to cycle 1× → 2× → 4× → 1×. The adjacent buttons skip 30 seconds. AVPlay uses repeated seeks for fast playback over HTTP. Sound may drop out. A jump or restart restores 1×. If controls are hidden, press OK to reveal them first.
+- **Samsung** starts with play/pause selected. Press Left twice and OK for *Start over*, or Right twice and OK to cycle 1× → 2× → 4× → 1×. The adjacent buttons skip 30 seconds. AVPlay uses repeated seeks for fast playback over HTTP. Sound may drop out. A jump or restart restores 1×. If controls are hidden, press OK to reveal them first.
 - **External VLC and the iOS system player** use their own controls. In Safari, use Filmora’s built-in player for the Filmora controls. If iOS reports no support for AVI or MKV, Filmora offers VLC immediately. You can still try playback in Safari. A compatible MP4 opens directly.
 
 ### Browser and iPhone
 
-Bookmark the server URL. **Böngésző** plays the original HTTP stream in the browser. Under *Beállítások* (settings), choose your audio and subtitle preferences. Filmora prefers Hungarian audio and forced Hungarian subtitles when the tracks can be identified and selected. You can change tracks or turn subtitles off. Browser support varies by container, codec and exposed tracks.
+Bookmark the server URL. **Browser** plays the original HTTP stream in the browser. Under *Settings*, choose your audio and subtitle preferences. Filmora prefers Hungarian audio and forced Hungarian subtitles when the tracks can be identified and selected. You can change tracks or turn subtitles off. Browser support varies by container, codec and exposed tracks.
 
 On iPhone or iPad, **VLC** passes the same network URL to the installed VLC app. Try it if the browser reports an unsupported format or offers VLC after 12 seconds without a playable frame. External playback has its own controls and does not report completion or position to Filmora. Mark the episode manually when finished.
 
 ### MKV playback on the web
 
-Upgrade both the A-210 service and web page to 0.8.0 or later. Open Filmora on your LAN. On iPhone, tap **Böngésző** beside the film or episode. If Safari requires another gesture to start playback with sound, tap ▶. The development PC can stay off. No internet or HDMI connection is required.
+Upgrade both the A-210 service and web page to 0.8.0 or later. Open Filmora on your LAN. On iPhone, tap **Browser** beside the film or episode. If Safari requires another gesture to start playback with sound, tap ▶. The development PC can stay off. No internet or HDMI connection is required.
 
 The browser reads the necessary parts of the MKV from the Popcorn. The original remains intact. Choose from supported audio and subtitle tracks. The default is Hungarian audio and identifiable forced Hungarian subtitles. Resume positions stay in this browser.
 
@@ -99,7 +101,7 @@ The web bundle includes the experimental MKV module from [Shaka Player](https://
 
 ### AVI and DTS audio on the web
 
-Choose **Böngésző** to play legacy XviD, DivX 3 and DivX 5 videos. From version 0.9.0, Filmora loads [libav-wasm](https://github.com/banou26/libav-wasm) 0.8.22 from the Popcorn on demand. The first launch may take a few seconds. The browser requests the file index and the byte ranges needed for playback. It leaves the movie on disk unchanged.
+Choose **Browser** to play legacy XviD, DivX 3 and DivX 5 videos. From version 0.9.0, Filmora loads [libav-wasm](https://github.com/banou26/libav-wasm) 0.8.22 from the Popcorn on demand. The first launch may take a few seconds. The browser requests the file index and the byte ranges needed for playback. It leaves the movie on disk unchanged.
 
 The browser decodes AVI frames in software, which can increase battery use. It converts the soundtrack to AAC. When Shaka reports no usable MKV audio, Filmora also tries this conversion for tracks such as DTS while preserving the original video codec. High-resolution HEVC playback still depends on device support.
 
@@ -109,11 +111,11 @@ The public GitHub package installs offline by default. For legacy AVI and DTS pl
 
 ### Send video to a Samsung TV from the web app
 
-Choose **Tévére** next to a film or episode, then **Indítás** on the desired TV. The TV icon in the player also opens the list. Opening the list does not switch inputs. Starting playback may switch the TV input or trigger a permission prompt.
+Choose **Send to TV** next to a film or episode, then **Start** on the desired TV. The TV icon in the player also opens the list. Opening the list does not switch inputs. Starting playback may switch the TV input or trigger a permission prompt.
 
-The TV requests the original file directly from the Popcorn over DLNA and starts at the beginning. No PC or phone relay is needed. Closing the panel leaves playback running. Open it again for the same video to pause (**Szünet**), resume (**Folytatás**) or stop (**Leállítás**). Filmora will not replace another active DLNA video.
+The TV requests the original file directly from the Popcorn over DLNA and starts at the beginning. No PC or phone relay is needed. Closing the panel leaves playback running. Open it again for the same video to pause (**Pause**), resume (**Resume**) or stop (**Stop**). Filmora will not replace another active DLNA video.
 
-The TV handles codecs, audio tracks and subtitles. Browser position and track settings stay in the browser. If the file plays only in the browser, try **Böngésző** on an iPhone and use **Control Center → Screen Mirroring** with an AirPlay receiver. Keep the phone playing in this mode.
+The TV handles codecs, audio tracks and subtitles. Browser position and track settings stay in the browser. If the file plays only in the browser, try **Browser** on an iPhone and use **Control Center → Screen Mirroring** with an AirPlay receiver. Keep the phone playing in this mode.
 
 With both server and page at 0.10.0 or later, put an optional `samsung.conf` beside `pch-jukebox` on the A-210. Use UTF-8 without a BOM and one IPv4 address and name per line, for example `192.168.1.50 Living room`. Configure up to four TVs in the same /24 as the player. Make the file readable by the service and writable only by the administrator. Reopen the picker to reload it. Keep this file out of source control.
 
@@ -121,7 +123,7 @@ The Samsung renderer must respond on TCP port 9197 and reach the Popcorn on port
 
 ### Permanently delete a movie
 
-On web, Samsung TV or Windows, open a movie and choose **Törlés**. On TV press Up from the playback row, then Left from favourites. Scroll the preview with Up and Down. **Mégsem** (cancel) has initial focus. Right and **OK** permanently remove the listed files and directories from the Popcorn and the corresponding movie records from NMJ. Refresh the catalogue on other devices.
+On web, Samsung TV or Windows, open a movie and choose **Delete**. On TV press Up from the playback row, then Left from favourites. Scroll the preview with Up and Down. **Cancel** (cancel) has initial focus. Right and **OK** permanently remove the listed files and directories from the Popcorn and the corresponding movie records from NMJ. Refresh the catalogue on other devices.
 
 Review the paths, including subtitles, artwork and nested folders. A movie can have several videos. Shared folders, other movies, shared artwork and unknown file types are retained. The preview expires after two minutes. Request a fresh preview if the list changed. There is no recycle bin. Series are excluded.
 
@@ -131,8 +133,8 @@ Local HTTP and IP filtering do not authenticate individuals. Anyone using an all
 
 ### Pair a browser
 
-1. Open Filmora in a regular browser tab on the phone. Choose **Beállítások → Törlési jogosultság → Párosítás kérése**. Choosing **Törlés** for the first time also opens this panel.
-2. On the management computer open **Beállítások → Törlési jogosultság** in Filmora Web. Refresh the list if already open. Match the eight digits shown on both screens before pressing **Engedélyezés**. Requests expire after five minutes.
+1. Open Filmora in a regular browser tab on the phone. Choose **Settings → Delete permission → Request pairing**. Choosing **Delete** for the first time also opens this panel.
+2. On the management computer open **Settings → Delete permission** in Filmora Web. Refresh the list if already open. Match the eight digits shown on both screens before pressing **Allow**. Requests expire after five minutes.
 3. The phone picks up approval within seconds. Pairing never deletes a film. Check the preview and select **OK** to confirm each removal.
 
 Pairing applies to one browser profile and the Popcorn host. The phone may change IP addresses and the management computer may stay off after approval. Revoke access on the management computer or in the paired browser. The cookie has a maximum age of one year. Clearing site data, switching browsers or losing the cookie requires pairing again. Revoke old entries on the management computer.
@@ -150,7 +152,7 @@ This integration is disabled by default. It requires the custom A-210 controller
 Connect the A-210 to a TV by HDMI and select that input. Open Filmora on your phone using the Popcorn's local IPv4 address. Tap **Popcorn HDMI** beside a film or episode. The factory player reads from disk and sends picture and sound to its own output. The phone acts as a remote. This mode cannot cast to a wireless TV or send decoded video to the phone.
 
 - Pause, resume, restart, skip ±30 seconds or drag the timeline. Speed, audio and subtitle choices depend on what the player reports. Track numbers follow the device.
-- Closing the remote leaves playback running. Tap **Popcorn HDMI** on the same episode to reconnect. Use **Leállítás** to stop. Filmora leaves other content playing and won't replace it. Mark watched items manually.
+- Closing the remote leaves playback running. Tap **Popcorn HDMI** on the same episode to reconnect. Use **Stop** to stop. Filmora leaves other content playing and won't replace it. Mark watched items manually.
 - Use web and server builds 0.7.0 or later. The browser needs access to the factory HTTP controls on port 8008. Keep this on a trusted LAN and never forward the port to the internet.
 
 ### Samsung Tizen
@@ -159,9 +161,9 @@ Use a Samsung TV compatible with the project's Tizen 6.5 target and AVPlay. Enab
 
 | Action | Remote control |
 | --- | --- |
-| Search from the first poster under *Minden* | Up → Left → OK, enter text and select *Találatok* (results). |
+| Search from the first poster under *All* | Up → Left → OK, enter text and select *Results*. |
 | Choose a genre from the same poster | Up → Left → Left → OK. |
-| Change sort order | Select *Cím A–Z* in the top menu. OK cycles through year, rating and title. Down returns to posters. |
+| Change sort order | Select *Title A–Z* in the top menu. OK cycles through year, rating and title. Down returns to posters. |
 | Select a season | Left or Right on the season tabs, then OK or Down for episodes. |
 | Favourite or mark watched | Move up from the first play button, via the season tab if present, to the heart. On an episode, Right → OK toggles watched. |
 | During playback | Up opens audio, Down opens subtitles. Select with arrows and OK. Back closes the menu or leaves playback. |
@@ -172,11 +174,11 @@ Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Wi
 
 ## Music and audiobooks
 
-Open **Zenék** after **Kedvencek** in the browser, on Samsung TVs or on Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. On TV, use the arrows to navigate 12 covers or 8 tracks per page. Back restores your selection. Back returns to the album grid while music continues. Leaving the music section stops playback.
+Open **Music** after **Favorites** in the browser, on Samsung TVs or on Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. On TV, use the arrows to navigate 12 covers or 8 tracks per page. Back restores your selection. Back returns to the album grid while music continues. Leaving the music section stops playback.
 
-- Browse **Albumok** (albums) and **Hangoskönyvek** (audiobooks) separately. Search the current collection by artist, album, track, genre or year. Accents are optional.
+- Browse **Albums** and **Audiobooks** separately. Search the current collection by artist, album, track, genre or year. Accents are optional.
 - Album details show available tags, track durations and the first track’s audio format. Play in order, shuffle or start at a track. The player bar supports pause, previous, next and seeking.
-- Use **＋** beside a track or **Listához** for an album. Open **Listáim** to create, rename or delete playlists. Use the arrows to reorder tracks and minus to remove an entry. Deleting a playlist leaves the original audio files intact.
+- Use **＋** beside a track or **Add to playlist** for an album. Open **My playlists** to create, rename or delete playlists. Use the arrows to reorder tracks and minus to remove an entry. Deleting a playlist leaves the original audio files intact.
 - Each device stores its own lists. Use the same address and port in the browser. Clearing site data removes local playlists. Add tracks again if you move or rename their files.
 
 Music requires a separately configured ReadyMedia 1.3.3 index for the `Music` directory on the NMJ drive. Files in `Music/Audiobooks/` or tagged with the genre `Audiobook` appear as audiobooks. Filmora checks for an optional local high-resolution cover, the original NMJ album poster, folder artwork and ReadyMedia artwork in that order. A music note appears if none is available. Reopen Music after indexing new files. The server offers MP3, FLAC, M4A, Ogg and WAV. Codec support depends on the browser, TV or VLC on Windows.

@@ -6,4 +6,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup><Compile Remove="DesktopCheck.cs"/><Compile Include="../../apps/wpf/Catalog.cs" Link="Catalog.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../apps/wpf/Ui.cs" Link="Ui.cs" />
+    <EmbeddedResource Include="../../locales/*.json" LogicalName="Filmora.Locales.%(Filename).json" WithCulture="false" />
+  </ItemGroup>
 </Project>

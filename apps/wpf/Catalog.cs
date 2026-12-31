@@ -31,13 +31,13 @@ public sealed class Library(Uri address)
             IPAddress.TryParse(u.Host, out var ip) && ip.GetAddressBytes() is
                 [10, _, _, _] or [192, 168, _, _] or [172, >= 16 and <= 31, _, _])
             return new UriBuilder("http", u.Host, s.LastIndexOf(':') > 5 ? u.Port : 8095).Uri;
-        throw new ArgumentException("Adj meg egy helyi IPv4-címet, szükség esetén porttal.");
+        throw new ArgumentException(Ui.Text("invalidAddress"));
     }
 
     public async Task<T> Fetch<T>(string path, CancellationToken token = default)
     {
         var data = await Http.GetFromJsonAsync<T>(Url(path), token);
-        return data ?? throw new InvalidDataException("A szerver üres választ adott.");
+        return data ?? throw new InvalidDataException(Ui.Text("theServerReturnedAnEmptyResponse"));
     }
     public async Task<Removal> RemoveMovie(int id, string confirmation, CancellationToken token)
     {
@@ -46,7 +46,7 @@ public sealed class Library(Uri address)
         using var response = await Http.SendAsync(request, token);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<Removal>(token)
-            ?? throw new InvalidDataException("Üres válasz.");
+            ?? throw new InvalidDataException(Ui.Text("emptyResponse"));
     }
     public Task<byte[]> Image(string path, CancellationToken token) => Http.GetByteArrayAsync(Url(path), token);
 }
@@ -77,41 +77,21 @@ public sealed class Movie
     public List<Video> Videos { get; set; } = [];
     public string Name => Clean(Title);
     public bool Series => Type == "2";
-    public string Kind => Series ? "Sorozat" : "Film";
+    public string Kind => Series ? Ui.Text("seriesKind") : Ui.Text("movie");
     public string Storyline => Clean(Summary);
     public string Actors => string.Join("  ·  ", People.Take(5).Select(Clean));
     public IEnumerable<Video> Parts => Videos.Where(v => v.Available && v.Id > 0).OrderBy(v => v.Season).ThenBy(v => v.Episode);
     public string[] Genres => Genre.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Select(g => Hungarian.GetValueOrDefault(g, g)).Distinct().ToArray();
+        .Select(Ui.Genre).Distinct().ToArray();
     public string Metadata => string.Join("   ·   ", new[]{Year,Kind, string.Join(", ",Genres.Take(3)),
-        Series && Playable > 0 ? Playable+" rész" : ""}.Where(s => s.Length > 0));
+        Series && Playable > 0 ? Ui.Count("part", Playable) : ""}.Where(s => s.Length > 0));
     public string RatingText => Rating > 0 ? "★  " + Rating.ToString("0.0", CultureInfo.InvariantCulture) : "";
     static string Fold(string input) => Regex.Replace(input.Normalize(NormalizationForm.FormD), @"\p{Mn}+", "").ToLowerInvariant();
     public bool Matches(string query, string genre) =>
         (genre.Length == 0 || Genres.Contains(genre)) &&
         (string.IsNullOrWhiteSpace(query) || Fold($"{Name} {Year} {Genre} {string.Join(" ", Genres)}").Contains(Fold(query.Trim())));
     public static string Clean(string value) => WebUtility.HtmlDecode(Regex.Replace(value ?? "", "<[^>]*>", " ")).Trim();
-    static readonly Dictionary<string, string> Hungarian = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Science Fiction"] = "Sci-fi",
-        ["Science-Fiction"] = "Sci-fi",
-        ["Sci-Fi"] = "Sci-fi",
-        ["Drama"] = "Dráma",
-        ["Comedy"] = "Vígjáték",
-        ["Action"] = "Akció",
-        ["Adventure"] = "Kaland",
-        ["Action and Adventure"] = "Akció és kaland",
-        ["Romance"] = "Romantikus",
-        ["Family"] = "Családi",
-        ["Crime"] = "Krimi",
-        ["Animation"] = "Animáció",
-        ["Documentary"] = "Dokumentumfilm",
-        ["History"] = "Történelmi",
-        ["Mini-Series"] = "Minisorozat",
-        ["Mystery"] = "Rejtély",
-        ["War"] = "Háborús",
-        ["TV Movie"] = "Tévéfilm"
-    };
+
 }
 
 public sealed record Video
@@ -151,12 +131,14 @@ public sealed class History
     public sealed class Data
     {
         public string Server { get; set; } = "";
+        public string Language { get; set; } = "hu";
         public int Volume { get; set; } = 80;
         public Dictionary<string, Viewing> Libraries { get; set; } = [];
     }
     private readonly string file;
     private readonly Data data = new();
     public string Server { get => data.Server; set => data.Server = value; }
+    public string Language { get => data.Language; set => data.Language = value; }
     public int Volume { get => data.Volume; set => data.Volume = value; }
     public History(string directory)
     {

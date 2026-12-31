@@ -17,6 +17,7 @@ const root = path.join(__dirname, '../../dist/Filmtar'),
     args: ['--disable-gpu', '--no-first-run'],
   });
   try {
+    let catalog;
     const page = await browser.newPage(),
       errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -34,6 +35,7 @@ const root = path.join(__dirname, '../../dist/Filmtar'),
           )
         ) {
           let r = await fetch(req.url(), { signal: AbortSignal.timeout(6000) });
+          if (p === '/api/catalog') catalog = (await r.clone().json()).titles.filter(t => t.playable !== 0 && t.id > 0);
           await req.respond({
             status: r.status,
             body: Buffer.from(await r.arrayBuffer()),
@@ -208,11 +210,11 @@ const root = path.join(__dirname, '../../dist/Filmtar'),
     await page.evaluate(() => listener.onstreamcompleted());
     assert.doesNotMatch(await page.$eval('.episode', (b) => b.textContent), /Folytatás/);
     await keys('Escape', 'ArrowUp', 'ArrowRight', 'Enter');
-    assert((await page.$eval('#count', (n) => n.textContent)).includes('53 cím'));
+    assert((await page.$eval('#count', (n) => n.textContent)).startsWith(catalog.filter(t => Number(t.type) === 1).length + ' cím'));
     await keys('ArrowDown', 'ArrowDown');
     assert((await page.$eval('#count', (n) => n.textContent)).includes('2 / '));
     await keys('ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'Enter');
-    assert((await page.$eval('#count', (n) => n.textContent)).includes('12 cím'));
+    assert((await page.$eval('#count', (n) => n.textContent)).startsWith(catalog.filter(t => Number(t.type) === 2).length + ' cím'));
     await keys('ArrowRight', 'ArrowRight', 'Enter');
     console.log('opening', await focused());
     await ready();

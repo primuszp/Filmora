@@ -29,8 +29,22 @@ def artwork(portable):
         raise ValueError('Invalid artwork.json')
     return mapping
 
+def translations():
+    languages = {}
+    for path in sorted((ROOT/'locales').glob('*.json')):
+        messages = json.loads(path.read_text(encoding='utf-8'))
+        if not messages.get('languageName'):
+            raise ValueError(f'Missing languageName in {path.name}')
+        languages[path.stem] = messages
+    if 'hu' not in languages:
+        raise ValueError('Missing default locale')
+    # The web build embeds this script directly inside HTML.
+    return json.dumps(languages, ensure_ascii=False).replace('<', r'\u003c')
+
 def client_js(name, mapping):
-    shared = (ROOT / 'apps/shared/catalog.js').read_text(encoding='utf-8')
+    language = (ROOT / 'apps/shared/i18n.js').read_text(encoding='utf-8')
+    shared = language.replace('/* FILMORA_LOCALES */ {}', translations())
+    shared += '\n' + (ROOT / 'apps/shared/catalog.js').read_text(encoding='utf-8')
     shared += '\n' + (ROOT / 'apps/shared/remove.js').read_text(encoding='utf-8')
     shared += '\n' + (ROOT / 'apps/shared/music.js').read_text(encoding='utf-8')
     js = (ROOT / 'apps' / name / 'app.js').read_text(encoding='utf-8')

@@ -58,7 +58,7 @@ public partial class MusicView : UserControl, IDisposable
         Loaded -= LoadLibrary;
         Nav.IsEnabled = Query.IsEnabled = false;
         ReturnButton.Focus();
-        LabelIn(Body,"Zenetár betöltése…",20);
+        LabelIn(Body,Ui.Text("loadingMusic"),20);
         try
         {
             var result = await server.Fetch<MusicCatalog>("api/music", life.Token);
@@ -75,7 +75,7 @@ public partial class MusicView : UserControl, IDisposable
         catch (Exception)
         {
             Body.Children.Clear();
-            LabelIn(Body,"A zenetár nem elérhető. Ellenőrizd a ReadyMedia szolgáltatást.",18);
+            LabelIn(Body,Ui.Text("musicServerError"),18);
         }
     }
     TextBlock LabelIn(Panel parent, string text, double size=14, Brush? color=null)
@@ -169,7 +169,7 @@ public partial class MusicView : UserControl, IDisposable
     {
         Body.Children.Clear(); rows.Clear(); Scroll.ScrollToTop();
         bool list=tab==2;
-        ReturnButton.Content=detail==null?"‹   Filmtár":"‹   Vissza";
+        ReturnButton.Content=detail==null?Ui.Text("desktopLibrary"):Ui.Text("musicBack");
         Nav.Visibility=Show(detail==null);
         SearchBox.Visibility=Show(detail==null&&!list);
         AddList.Visibility=Show(detail==null&&list);
@@ -183,17 +183,17 @@ public partial class MusicView : UserControl, IDisposable
         if (!string.IsNullOrWhiteSpace(Query.Text))
         {
             var found=selected.Where(t=>t.Matches(Query.Text.Trim())).ToList();
-            LabelIn(Body,$"{found.Count} találat",26);
+            LabelIn(Body,Ui.Count("result", found.Count),26);
             Songs(Body,found,false);
             return;
         }
         var groups = list ? lists.ToDictionary(l=>l.Key,l=>l.Value.Where(tracks.ContainsKey).Select(k=>tracks[k]).ToList()) :
-            selected.GroupBy(t=>t.Album.Length>0?t.Album:"Ismeretlen album").OrderBy(g=>g.First().By).ThenBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.ToList());
+            selected.GroupBy(t=>t.Album.Length>0?t.Album:Ui.Text("unknownAlbum")).OrderBy(g=>g.First().By).ThenBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.ToList());
         if (detail!=null) { Album(detail,groups[detail],list);return; }
         LabelIn(Body,"F I L M O R A    /    Z E N E",12,Gold);
-        LabelIn(Body,new[]{"Albumok","Hangoskönyvek","Lejátszási listák"}[tab],35);
-        LabelIn(Body,groups.Count+new[]{" album"," könyv"," lista"}[tab]+"   ·   "+groups.Values.Sum(g=>g.Count)+(tab==1?" fejezet":" szám"),15,Muted);
-        if (list&&groups.Count==0) LabelIn(Body,"Új listát a számok melletti ＋ gombbal is készíthetsz.",16);
+        LabelIn(Body,new[]{Ui.Text("albums"),Ui.Text("audiobooks"),Ui.Text("playlists")}[tab],35);
+        LabelIn(Body,Ui.Count(new[]{"album","book","list"}[tab], groups.Count)+"   ·   "+Ui.Count(tab==1?"chapter":"track", groups.Values.Sum(g=>g.Count)),15,Muted);
+        if (list&&groups.Count==0) LabelIn(Body,Ui.Text("desktopNewPlaylistHelp"),16);
         WrapPanel shelf=new(){Margin=new(-8,18,0,0)};
         Body.Children.Add(shelf);
         foreach (var (name,songs) in groups)
@@ -204,7 +204,7 @@ public partial class MusicView : UserControl, IDisposable
             StackPanel tile=new(){Width=181};
             Cover(tile,first,181);
             LabelIn(tile,name,16);
-            LabelIn(tile,list?$"{songs.Count} szám":Join(first!.By,first.Year)).Opacity=.75;
+            LabelIn(tile,list?Ui.Count("track", songs.Count):Join(first!.By,first.Year)).Opacity=.75;
             card.Content=tile;
         }
     }
@@ -215,7 +215,7 @@ public partial class MusicView : UserControl, IDisposable
         layout.Children.Add(meta);
         var first=songs.FirstOrDefault();
         Cover(meta,first,245);
-        LabelIn(meta,list?"SAJÁT LISTA":tab==1?"HANGOSKÖNYV":"ALBUM",13,Gold);
+        LabelIn(meta,list?Ui.Text("playlist"):tab==1?Ui.Text("audiobook"):Ui.Text("albumTag"),13,Gold);
         LabelIn(meta,name,25).TextWrapping=TextWrapping.Wrap;
         if (!list&&first!=null)
         {
@@ -224,22 +224,22 @@ public partial class MusicView : UserControl, IDisposable
             LabelIn(meta,Join(first.Format.ToUpperInvariant(),first.Bitrate>0?$"{first.Bitrate/1000} kbps":"",
                 first.Hz>0?$"{first.Hz/1000.0:g} kHz":""),14,Muted);
         }
-        LabelIn(meta,Join(songs.Count+(tab==1?" fejezet":" szám"),Time(songs.Sum(s=>s.Seconds))),15,Muted);
+        LabelIn(meta,Join(Ui.Count(tab==1?"chapter":"track", songs.Count),Time(songs.Sum(s=>s.Seconds))),15,Muted);
         StackPanel right=new();layout.Children.Add(right);
         WrapPanel actions=new(){Margin=new(0,0,0,14)};right.Children.Add(actions);
         if (songs.Count>0)
         {
-            ActionIn(actions,"▶   Lejátszás",()=>Play(songs,0),true);
-            ActionIn(actions,"Keverés",()=>Play(songs.OrderBy(_=>Random.Shared.Next()).ToList(),0));
-            if (!list) ActionIn(actions,"＋  Listához",()=>AddSongs(songs));
+            ActionIn(actions,Ui.Text("desktopPlay"),()=>Play(songs,0),true);
+            ActionIn(actions,Ui.Text("shuffle"),()=>Play(songs.OrderBy(_=>Random.Shared.Next()).ToList(),0));
+            if (!list) ActionIn(actions,Ui.Text("desktopAddToPlaylist"),()=>AddSongs(songs));
         }
-        else LabelIn(right,"Az albumokban a ＋ gombbal adhatsz hozzá számokat.");
+        else LabelIn(right,Ui.Text("selectOnAnAlbumToAdd"));
         if (list)
         {
-            ActionIn(actions,"Átnevezés",()=>Edit(name,[]));
-            ActionIn(actions,"Lista törlése",()=>
+            ActionIn(actions,Ui.Text("rename"),()=>Edit(name,[]));
+            ActionIn(actions,Ui.Text("deletePlaylist"),()=>
             {
-                if (MessageBox.Show(Window.GetWindow(this),$"Törlöd a(z) „{name}” listát? A hangfájlok megmaradnak.",
+                if (MessageBox.Show(Window.GetWindow(this),Ui.Text("deletePlaylistPrompt", name),
                     "Filmora",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
                 lists.Remove(name);save();detail=null;Render();
             });
@@ -263,11 +263,11 @@ public partial class MusicView : UserControl, IDisposable
                     if (step!=0) keys.Insert(target,song.Key);
                     var y=Scroll.VerticalOffset;save();Render();Scroll.ScrollToVerticalOffset(y);
                 }
-                if (i>0) ActionIn(tools,"↑",()=>Move(-1)).ToolTip="Feljebb";
-                if (i+1<songs.Count) ActionIn(tools,"↓",()=>Move(1)).ToolTip="Lejjebb";
-                ActionIn(tools,"−",()=>Move(0)).ToolTip="Levétel a listáról";
+                if (i>0) ActionIn(tools,"↑",()=>Move(-1)).ToolTip=Ui.Text("moveUp");
+                if (i+1<songs.Count) ActionIn(tools,"↓",()=>Move(1)).ToolTip=Ui.Text("moveDown");
+                ActionIn(tools,"−",()=>Move(0)).ToolTip=Ui.Text("removeFromPlaylist");
             }
-            else ActionIn(tools,"＋",()=>AddSongs([song])).ToolTip="Hozzáadás listához";
+            else ActionIn(tools,"＋",()=>AddSongs([song])).ToolTip=Ui.Text("addToPlaylist");
             var b=ActionIn(row,"",()=>Play(songs,i));
             rows[song.Key]=b;
             b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
@@ -287,7 +287,7 @@ public partial class MusicView : UserControl, IDisposable
     {
         if (lists.Count==0) {Edit(null,songs);return;}
         ContextMenu menu=new();
-        MenuItem create=new(){Header="＋  Új lista"};
+        MenuItem create=new(){Header=Ui.Text("desktopNewPlaylist")};
         create.Click+=(_,_)=>Edit(null,songs);
         menu.Items.Add(create);
         foreach (var (name,keys) in lists)
@@ -297,7 +297,7 @@ public partial class MusicView : UserControl, IDisposable
             {
                 int count=keys.Count;
                 foreach(var song in songs) if (!keys.Contains(song.Key)) keys.Add(song.Key);
-                tell(keys.Count==count?"Már szerepel a listán.":"Hozzáadva · "+name);
+                tell(keys.Count==count?Ui.Text("alreadyOnThisPlaylist"):Ui.Text("added") + " "+name);
                 save();
             };
             menu.Items.Add(option);
@@ -312,28 +312,28 @@ public partial class MusicView : UserControl, IDisposable
         Window dialog=new(){Owner=Window.GetWindow(this),Title="Filmora",Width=420,SizeToContent=SizeToContent.Height,
             ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,
             Background=(Brush)FindResource("Panel"),Foreground=Brushes.White,Content=box};
-        LabelIn(box,old==null?"Új lejátszási lista":"Lista átnevezése",21);
+        LabelIn(box,old==null?Ui.Text("newPlaylist"):Ui.Text("renamePlaylist"),21);
         TextBox input=new(){MaxLength=56,Text=old??"",Margin=new(0,14,0,6),Padding=new(10),FontSize=16};
         box.Children.Add(input);
         var warning=LabelIn(box,"",14,Gold);
         StackPanel actions=new(){Orientation=Orientation.Horizontal};
         box.Children.Add(actions);
-        ActionIn(actions,"Mentés",()=>
+        ActionIn(actions,Ui.Text("save"),()=>
         {
             var name=input.Text.Trim();
             if (name==""||lists.Keys.Any(k=>k!=old&&k.Equals(name,StringComparison.CurrentCultureIgnoreCase)))
-            {warning.Text="Adj meg egy egyedi nevet.";return;}
+            {warning.Text=Ui.Text("enterAUniqueName");return;}
             var keys=old==null?add.Select(s=>s.Key).Distinct().ToList():lists[old];
             if (old!=null) { lists.Remove(old);detail=name; }
             lists[name]=keys;
             save();dialog.DialogResult=true;
         },true).IsDefault=true;
-        ActionIn(actions,"Mégse",()=>dialog.DialogResult=false).IsCancel=true;
+        ActionIn(actions,Ui.Text("cancel"),()=>dialog.DialogResult=false).IsCancel=true;
         dialog.Loaded+=(_,_)=>{ input.Focus();input.SelectAll(); };
         if (dialog.ShowDialog()==true)
         {
             if (tab==2) Render();
-            else tell("Lista létrehozva · "+input.Text.Trim());
+            else tell(Ui.Text("playlistCreated") + " "+input.Text.Trim());
         }
     }
     void Highlight()
@@ -369,14 +369,14 @@ public partial class MusicView : UserControl, IDisposable
             active.EncounteredError+=(_,_)=>Dispatcher.InvokeAsync(()=>
             {
                 if (player!=active) return;
-                timer.Stop();ReleasePlayer();PlayButton.Content="\uE768";tell("A hangfájl nem érhető el.");
+                timer.Stop();ReleasePlayer();PlayButton.Content="\uE768";tell(Ui.Text("audioFileUnavailable"));
             });
             SongTitle.Text=t.Title;SongArtist.Text=Join(t.Artist,t.Album);
             SetCover(Art,t,120);
             Highlight();
             Bar.Visibility=Visibility.Visible;
             using var media=new Media(engine,server.Url("audio/"+t.Id));
-            if (!active.Play(media)) throw new InvalidOperationException("Nem indult el a lejátszás.");
+            if (!active.Play(media)) throw new InvalidOperationException(Ui.Text("couldNotStartPlayback"));
             timer.Start();Tick(this,EventArgs.Empty);
         }
         catch (Exception ex) { timer.Stop();ReleasePlayer();tell("VLC · "+ex.Message); }

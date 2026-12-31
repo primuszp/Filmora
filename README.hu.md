@@ -6,7 +6,9 @@
 
 **Alkalmazások** · [Tizen](apps/tizen/README.hu.md) · [WPF](apps/wpf/README.hu.md) · [Web](apps/web/README.hu.md) · [Dokumentáció](docs/README.md)
 
-**Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A kezelőfelület magyar nyelvű.
+**Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A felület magyarul és angolul használható.
+
+**Nyelvváltás** a weben és Windowson a Beállítások → Felület nyelve menüben, Samsung tévén a felső menü HU vagy EN gombjával. A választás eszközönként megmarad. A hangsáv és a filmfelirat beállításait külön kezeli az alkalmazás. [Új nyelv hozzáadása](docs/Localization.md).
 
 Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a telefonnak, tévének vagy számítógépnek. A **Popcorn HDMI** módban maga az A-210 dekódolja a videót a hozzá csatlakoztatott tévé számára. A fejlesztői számítógépet mindkét esetben kikapcsolhatod.
 

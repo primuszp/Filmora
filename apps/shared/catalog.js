@@ -1,7 +1,7 @@
 // Bundled inside each client's private scope. The server never stores viewing history.
 const fold = (text) =>
   String(text || '')
-    .toLocaleLowerCase('hu')
+    .toLocaleLowerCase(ui.code)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
@@ -26,7 +26,7 @@ const catalog = (() => {
     load(data) {
       const library = data.library || 'legacy';
       if (!/^[\w-]{1,64}$/.test(library) || !Array.isArray(data.titles))
-        throw Error('Érvénytelen katalógus.');
+        throw Error(ui.text('invalidCatalog'));
       prefix = library === 'legacy' ? 'filmora.v1.' : 'filmora.v2.' + library + '.';
       return data.titles
         .filter((t) => t.playable !== 0 && Number.isSafeInteger(t.id) && t.id > 0)
@@ -40,8 +40,8 @@ const catalog = (() => {
     },
     genres(items) {
       const unique = new Map();
-      for (const item of items) for (const name of genres(item)) unique.set(name.toLowerCase(), name);
-      return Array.from(unique.values()).sort((a, b) => a.localeCompare(b, 'hu'));
+      for (const item of items) for (const name of genres(item)) unique.set(ui.genre(name).toLowerCase(), name);
+      return Array.from(unique.values()).sort((a, b) => ui.genre(a).localeCompare(ui.genre(b), ui.code));
     },
     favorite(id) {
       return this.read('fav.' + id) === 'yes';
@@ -72,7 +72,7 @@ const catalog = (() => {
       if (!seconds) return '';
       const two = (n) => String(n).padStart(2, '0');
       return (
-        'Folytatás ' +
+        ui.text('resume') + ' ' +
         Math.floor(seconds / 3600) +
         ':' +
         two(Math.floor(seconds / 60) % 60) +
@@ -85,8 +85,8 @@ const catalog = (() => {
       return items.filter(
         (t) =>
           (type === 'fav' ? this.favorite(t.id) : !type || type === 'all' || t.type === String(type)) &&
-          (!genre || genres(t).some((g) => g.toLowerCase() === genre.toLowerCase())) &&
-          (!needle || fold([t.title, t.genre, t.year].join(' ')).includes(needle)),
+          (!genre || genres(t).some((g) => ui.genre(g).toLowerCase() === ui.genre(genre).toLowerCase())) &&
+          (!needle || fold([t.title, t.genre, ui.genres(t.genre), t.year].join(' ')).includes(needle)),
       );
     },
     read(key) {

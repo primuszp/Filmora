@@ -20,119 +20,113 @@
       </header>
       <section id="catalog">
         <div class="controls">
-          <div class="tabs" role="group" aria-label="Média típusa">
-            <button class="tab" data-filter="all" aria-pressed="true">Minden</button
-            ><button class="tab" data-filter="1" aria-pressed="false">Filmek</button
-            ><button class="tab" data-filter="2" aria-pressed="false">Sorozatok</button>
-            <button class="tab" data-filter="fav" aria-pressed="false">Kedvencek</button>
-            <button type="button" class="tab" id="music-open">Zenék</button>
+          <div class="tabs" role="group" data-i18n-aria-label="mediaType">
+            <button class="tab" data-filter="all" aria-pressed="true" data-i18n="all"></button
+            ><button class="tab" data-filter="1" aria-pressed="false" data-i18n="movies"></button
+            ><button class="tab" data-filter="2" aria-pressed="false" data-i18n="series"></button>
+            <button class="tab" data-filter="fav" aria-pressed="false" data-i18n="favorites"></button>
+            <button type="button" class="tab" id="music-open" data-i18n="musicTab"></button>
           </div>
-          <select id="genres" aria-label="Műfajok" class="action">
-            <option value="">Minden műfaj</option>
+          <select id="genres" data-i18n-aria-label="genres" class="action">
+            <option value="" data-i18n="allGenres"></option>
           </select>
-          <select id="sort" aria-label="Rendezés" class="action">
-            <option value="title">Cím A–Z</option>
-            <option value="year">Év ↓</option>
-            <option value="rating">Értékelés ↓</option>
+          <select id="sort" data-i18n-aria-label="sortBy" class="action">
+            <option value="title" data-i18n="sortTitle"></option>
+            <option value="year" data-i18n="sortYear"></option>
+            <option value="rating" data-i18n="sortRating"></option>
           </select>
           <input
             id="search"
             class="find"
             type="search"
-            placeholder="Keresés…"
-            aria-label="Keresés cím, műfaj vagy év alapján"
+            data-i18n-placeholder="searchPlaceholder"
+            data-i18n-aria-label="searchByTitleGenreOrYear"
           /><button
             type="button"
             class="action settings-toggle"
             id="settings-toggle"
             aria-expanded="false"
             aria-controls="prefs"
-          >
-            ⚙ Beállítások
-          </button>
+           data-i18n="settingsButton"></button>
         </div>
-        <section id="prefs" class="prefs" aria-label="Beállítások" hidden>
+        <section id="prefs" class="prefs" data-i18n-aria-label="settings" hidden>
+          <label><span data-i18n="interfaceLanguage"></span><select id="ui-language"></select></label>
           <label
-            >Elsődleges hangsáv<select id="pref-audio">
-              <option value="hu">Magyar, ha elérhető</option>
-              <option value="en">Angol, ha elérhető</option>
-              <option value="auto">A fájl alapértelmezése</option>
-              <option value="de">Német, ha elérhető</option>
-              <option value="fr">Francia, ha elérhető</option>
+            ><span data-i18n="preferredAudioTrack"></span><select id="pref-audio">
+              <option value="hu" data-i18n="hungarianIfAvailable"></option>
+              <option value="en" data-i18n="englishIfAvailable"></option>
+              <option value="auto" data-i18n="fileDefault"></option>
+              <option value="de" data-i18n="germanIfAvailable"></option>
+              <option value="fr" data-i18n="frenchIfAvailable"></option>
             </select></label
           ><label
-            >Alapértelmezett felirat<select id="pref-sub">
-              <option value="forced">Magyar kényszerített</option>
-              <option value="off">Kikapcsolva</option>
-              <option value="hu">Magyar felirat</option>
-              <option value="en">Angol felirat</option>
-              <option value="de">Német felirat</option>
-              <option value="fr">Francia felirat</option>
+            ><span data-i18n="defaultSubtitles"></span><select id="pref-sub">
+              <option value="forced" data-i18n="forcedHungarian"></option>
+              <option value="off" data-i18n="disabled"></option>
+              <option value="hu" data-i18n="hungarianSubtitles"></option>
+              <option value="en" data-i18n="englishSubtitles"></option>
+              <option value="de" data-i18n="germanSubtitles"></option>
+              <option value="fr" data-i18n="frenchSubtitles"></option>
             </select></label
           >
-          <button type="button" class="action" id="device-settings" hidden>Törlési jogosultság</button>
-          <p class="hint" id="pref-note" aria-live="polite">
-            Eszközönként megjegyezzük. Bármelyik filmnél átállíthatod.
-          </p>
+          <button type="button" class="action" id="device-settings" hidden data-i18n="deletePermission"></button>
+          <p class="hint" id="pref-note" aria-live="polite" data-i18n="preferenceHelp"></p>
         </section>
         <div id="grid" class="grid"></div>
-        <p id="status" class="blank" role="status">A Filmora betöltése…</p>
+        <p id="status" class="blank" role="status" data-i18n="loadingFilmora"></p>
       </section>
       <section id="detail" hidden>
         <div class="detail-tools">
-          <button id="remove-film" class="action" hidden>Törlés</button>
-          <button id="favorite" class="action" aria-label="Kedvenc" aria-pressed="false" hidden>
+          <button id="remove-film" class="action" hidden data-i18n="delete"></button>
+          <button id="favorite" class="action" data-i18n-aria-label="favorite" aria-pressed="false" hidden>
             ♡
           </button>
-          <button id="back" class="action back">← Katalógus</button>
+          <button id="back" class="action back" data-i18n="backToCatalog"></button>
         </div>
         <div id="detail-body"></div>
-        <p id="storage-note" role="status" hidden>
-          A jelölések csak ebben a munkamenetben maradnak meg.
-        </p>
-        <section id="player" class="player" aria-label="Videólejátszó" hidden>
+        <p id="storage-note" role="status" hidden data-i18n="sessionOnly"></p>
+        <section id="player" class="player" data-i18n-aria-label="videoPlayer" hidden>
           <div class="playerbar" id="playerbar">
             <h3 id="playing"></h3>
             <div class="player-actions">
-              <button id="send-tv" class="action" aria-label="Küldés tévére" title="Küldés tévére">
-                <span class="tv-icon" aria-hidden="true"></span><span class="tv-label">Tévére</span>
+              <button id="send-tv" class="action" data-i18n-aria-label="castToTv" data-i18n-title="castToTv">
+                <span class="tv-icon" aria-hidden="true"></span><span class="tv-label" data-i18n="sendToTv"></span>
               </button>
               <button
                 id="player-options"
                 class="action"
                 aria-expanded="false"
                 aria-controls="player-drawer"
-              >
-                Hangsáv és felirat</button
-              ><button id="fullscreen-toggle" class="action">Teljes képernyő</button
-              ><button id="close-player" class="action close-action">✕ Bezárás</button>
+               data-i18n="audioAndSubtitles"></button
+              ><button id="fullscreen-toggle" class="action" data-i18n="fullscreen"></button
+              ><button id="close-player" class="action close-action" data-i18n="closeButton"></button>
             </div>
           </div>
-          <video id="video" playsinline preload="metadata" tabindex="0" aria-label="Videó"></video>
-          <div id="avi-screen"><canvas id="avi-canvas" aria-label="AVI-videó"></canvas><div id="avi-caption"></div></div>
-          <div id="transport" role="group" aria-label="Lejátszás vezérlése">
+          <video id="video" playsinline preload="metadata" tabindex="0" data-i18n-aria-label="video"></video>
+          <div id="avi-screen"><canvas id="avi-canvas" data-i18n-aria-label="aviVideo"></canvas><div id="avi-caption"></div></div>
+          <div id="transport" role="group" data-i18n-aria-label="playbackControls">
             <div class="timeline">
               <span id="elapsed">0:00</span>
-              <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Lejátszási pozíció">
+              <input id="seek" type="range" min="0" max="1" step="0.1" value="0" data-i18n-aria-label="playbackPosition">
               <span id="duration">0:00</span>
             </div>
             <div class="transport-row">
-              <button id="restart" title="Elölről (Home)" aria-label="Elölről">
+              <button id="restart" data-i18n-title="startOverHome" data-i18n-aria-label="restart">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
-                <span>Elölről</span>
+                <span data-i18n="restart"></span>
               </button>
               <div class="shuttle">
-                <button id="jump-back" aria-label="10 másodperccel vissza" title="Vissza 10 mp (←)">
+                <button id="jump-back" data-i18n-aria-label="back10" data-i18n-title="back10S">
                   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 5a12 12 0 1 1-7 7M12 5l4-4M12 5l4 4"/></svg>10
                 </button>
-                <button id="toggle-play" aria-label="Lejátszás">
+                <button id="toggle-play" data-i18n-aria-label="play">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-symbol" d="M6 3L21 12L6 21Z"/></svg>
                 </button>
-                <button id="jump-forward" aria-label="10 másodperccel előre" title="Előre 10 mp (→)">
+                <button id="jump-forward" data-i18n-aria-label="forward10" data-i18n-title="forward10S">
                   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 5a12 12 0 1 1-7 7M12 5l4-4M12 5l4 4"/></svg>10
                 </button>
               </div>
-              <select id="rate" aria-label="Lejátszási sebesség" title="Lejátszási sebesség">
+              <select id="rate" data-i18n-aria-label="playbackSpeed" data-i18n-title="playbackSpeed">
                 <option value="0.75">0,75×</option><option value="1" selected>1×</option>
                 <option value="1.25">1,25×</option><option value="1.5">1,5×</option>
                 <option value="1.75">1,75×</option><option value="2">2×</option>
@@ -140,48 +134,40 @@
             </div>
           </div>
           <div id="player-drawer" class="player-drawer" hidden>
-            <h4>Lejátszási beállítások</h4>
+            <h4 data-i18n="playbackSettings"></h4>
             <div class="track-controls">
               <label
-                >Hangsáv<select id="audio-track" aria-describedby="track-note">
-                  <option value="">Betöltés…</option>
+                ><span data-i18n="audioTrack"></span><select id="audio-track" aria-describedby="track-note">
+                  <option value="" data-i18n="loading"></option>
                 </select></label
               ><label
-                >Felirat<select id="subtitle-track">
-                  <option value="off">Kikapcsolva</option>
+                ><span data-i18n="subtitles"></span><select id="subtitle-track">
+                  <option value="off" data-i18n="disabled"></option>
                 </select></label
               >
             </div>
             <p class="track-note" id="track-note" aria-live="polite"></p>
-            <button id="native-player" class="action" hidden>iPhone-lejátszó és AirPlay</button>
-            <label class="volume-row">Hangerő <input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+            <button id="native-player" class="action" hidden data-i18n="iphonePlayerAndAirplay"></button>
+            <label class="volume-row"><span data-i18n="volume"></span><input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
             <div class="drawer-actions">
-              <button id="mute" class="action" aria-pressed="false">Hang kikapcsolása</button
+              <button id="mute" class="action" aria-pressed="false" data-i18n="mute"></button
               ><button
                 id="external-toggle"
                 type="button"
                 class="action"
                 aria-expanded="false"
                 aria-controls="external-panel"
-              >
-                Megnyitás másik lejátszóban
-              </button>
+               data-i18n="openInAnotherPlayer"></button>
             </div>
             <div id="external-panel" class="external-player" hidden>
-              <a id="vlc-open" class="action vlc-link" hidden>▶ Megnyitás VLC-ben</a>
-              <p class="hint">
-                Ha a böngésző nem támogatja a videót vagy a hangsávok közötti váltást, másold a címet a
-                VLC vagy más hálózati médialejátszó „Hálózati adatfolyam megnyitása” mezőjébe. Ott az
-                elérhető beágyazott sávok közül választhatsz.
-              </p>
+              <a id="vlc-open" class="action vlc-link" hidden data-i18n="openVlcButton"></a>
+              <p class="hint" data-i18n="externalPlayerHelp"></p>
               <div class="stream-row">
-                <input id="stream-url" readonly aria-label="Videó hálózati címe" /><button
+                <input id="stream-url" readonly data-i18n-aria-label="videoUrl" /><button
                   id="copy-stream"
                   class="action"
                   type="button"
-                >
-                  Cím másolása
-                </button>
+                 data-i18n="copyLink"></button>
               </div>
               <p id="copy-status" class="hint" aria-live="polite"></p>
             </div>
@@ -190,20 +176,20 @@
         </section>
         <div id="episodes" class="play-list"></div>
       </section>
-      <footer class="foot">Filmora · Popcorn Hour · Helyi médiatár</footer>
+      <footer class="foot" data-i18n="filmoraPopcornHourLocalMediaLibrary"></footer>
     </main>
     <dialog id="device-panel" aria-labelledby="device-title" aria-describedby="device-note">
       <div class="pch-head">
-        <h2 id="device-title">Törlési jogosultság</h2>
-        <button id="device-close" type="button" class="action" aria-label="Bezárás" autofocus>✕</button>
+        <h2 id="device-title" data-i18n="deletePermission"></h2>
+        <button id="device-close" type="button" class="action" data-i18n-aria-label="close" autofocus>✕</button>
       </div>
       <p id="device-note" aria-live="polite"></p>
       <div id="device-content"></div>
     </dialog>
     <dialog id="tv-picker" aria-labelledby="tv-name" aria-describedby="tv-note">
       <div class="pch-head">
-        <span class="pch-device"><span class="tv-icon" aria-hidden="true"></span> Küldés tévére</span>
-        <button class="action" id="tv-close" aria-label="Bezárás" autofocus>✕</button>
+        <span class="pch-device"><span class="tv-icon" aria-hidden="true"></span> <span data-i18n="castToTv"></span></span>
+        <button class="action" id="tv-close" data-i18n-aria-label="close" autofocus>✕</button>
       </div>
       <h2 id="tv-name"></h2>
       <p id="tv-note"></p>
@@ -214,31 +200,31 @@
     <dialog id="pch-remote" aria-labelledby="pch-title" aria-describedby="pch-output">
       <div class="pch-head">
         <span class="pch-device"><span class="tv-icon" aria-hidden="true"></span> Popcorn Hour · HDMI</span>
-        <button id="pch-close" aria-label="Távirányító bezárása" autofocus>✕</button>
+        <button id="pch-close" data-i18n-aria-label="closeRemote" autofocus>✕</button>
       </div>
       <h2 id="pch-title"></h2>
-      <p id="pch-output">A kép és a hang a Popcorn kimenetére kerül. Ez az eszköz a távirányító.</p>
+      <p id="pch-output" data-i18n="hdmiRemoteHelp"></p>
       <p id="pch-status" role="status"></p>
       <div id="pch-panel" hidden>
         <div class="pch-time"><span id="pch-now"></span><span id="pch-end"></span></div>
-        <input id="pch-seek" type="range" min="0" max="1" value="0" aria-label="Ugrás a filmben">
+        <input id="pch-seek" type="range" min="0" max="1" value="0" data-i18n-aria-label="seekInMovie">
         <div class="pch-row">
-          <button id="pch-back" aria-label="Vissza 30 másodpercet">−30 mp</button>
-          <button id="pch-toggle">Szünet</button>
-          <button id="pch-next" aria-label="Előre 30 másodpercet">+30 mp</button>
+          <button id="pch-back" data-i18n-aria-label="back30Seconds" data-i18n="back30"></button>
+          <button id="pch-toggle" data-i18n="pause"></button>
+          <button id="pch-next" data-i18n-aria-label="forward30Seconds" data-i18n="forward30"></button>
         </div>
         <div class="pch-row">
-          <button id="pch-start">↺ Elölről</button>
-          <button id="pch-stop">■ Leállítás</button>
+          <button id="pch-start" data-i18n="startOver"></button>
+          <button id="pch-stop" data-i18n="stop"></button>
         </div>
         <div class="pch-settings">
-          <label hidden>Sebesség<select id="pch-speed"></select></label>
-          <label hidden>Hangsáv<select id="pch-audio"></select></label>
-          <label hidden>Felirat<select id="pch-sub"></select></label>
+          <label hidden><span data-i18n="speed"></span><select id="pch-speed"></select></label>
+          <label hidden><span data-i18n="audioTrack"></span><select id="pch-audio"></select></label>
+          <label hidden><span data-i18n="subtitles"></span><select id="pch-sub"></select></label>
         </div>
-        <p>A távirányító bezárása után a film tovább fut.</p>
+        <p data-i18n="remoteCloseHelp"></p>
       </div>
-      <button id="pch-retry" hidden>Újrapróbálás</button>
+      <button id="pch-retry" hidden data-i18n="retry"></button>
     </dialog>
     <!-- FILMORA_JS -->
   </body>

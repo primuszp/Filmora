@@ -16,4 +16,7 @@
     <Resource Include="../../assets/icon.png" Link="logo.png" />
     <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../locales/*.json" LogicalName="Filmora.Locales.%(Filename).json" WithCulture="false" />
+  </ItemGroup>
 </Project>

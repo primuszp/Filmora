@@ -17,7 +17,8 @@ const edge = [
     args: ['--disable-gpu', '--no-first-run'],
   });
   try {
-    for (const width of [1440, 390, 320]) {
+    const languages = process.argv.includes('--live') ? ['hu'] : ['hu', 'en'];
+    for (const lang of languages) for (const width of [1440, 390, 320]) {
       const ctx = await browser.createBrowserContext();
       const page = await ctx.newPage(),
         errs = [];
@@ -59,11 +60,17 @@ const edge = [
           }
         });
       }
+      await page.evaluateOnNewDocument(code => localStorage.setItem('filmora.ui.language', code), lang);
       await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('.card[data-id="3606"]');
       const fits = () =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
       assert(await fits());
+      assert.equal(await page.evaluate(()=>document.documentElement.lang), lang);
+      await page.click('#settings-toggle');
+      assert(await fits());
+      assert.equal(await page.$eval('#ui-language', el=>el.value),lang);
+      await page.click('#settings-toggle');
       assert.equal(await page.title(), 'Filmora');
       const tabs = await page.$$eval('.controls .tabs button',buttons=>buttons.map(b=>({
         id:b.id, y:b.offsetTop, height:b.offsetHeight, clipped:b.scrollWidth>b.clientWidth
@@ -117,7 +124,7 @@ const edge = [
       await page.click('.card[data-id="910002"]');
       await page.waitForSelector('#episodes .episode');
       if (width < 720) {
-        for (const [selector, label] of [['.browser-play', 'Böngésző'], ['.hdmi-play', 'Popcorn HDMI']]) {
+        for (const [selector, label] of [['.browser-play', lang === 'hu' ? 'Böngésző' : 'Browser'], ['.hdmi-play', 'Popcorn HDMI']]) {
           const direct = await page.$$eval('#episodes ' + selector, (buttons, name) =>
             buttons.map((b) => b.textContent.includes(name) && b.offsetWidth >= b.scrollWidth && b.offsetHeight >= 44), label);
           assert.equal(direct.length, 6);
@@ -142,6 +149,7 @@ const edge = [
       const count = () => page.$$eval('#episode-list .episode', (els) => els.length);
       const marked = () => page.$eval('.mark', (e) => e.getAttribute('aria-pressed'));
       await page.click('#season-2');
+      assert.equal(await page.$eval('#season-2',el=>el.innerText),lang === 'hu' ? '2. évad' : 'Season 2');
       assert.equal(await count(), 7);
       await page.click('.mark');
       assert.equal(await marked(), 'true');

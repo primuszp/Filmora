@@ -2,6 +2,8 @@
 
 [Dokumentáció](../README.md) · [Forrás és fordítás](../../apps/tizen/README.hu.md) · [Telepítés az A-210-re](../A210.md)
 
+A felső menüben a Zenék mellett válaszd a **HU** vagy **EN** gombot, majd a nyelvet és az OK-t. Az alkalmazás a kiválasztott nyelven újratölti a kezdőképernyőt.
+
 ## Első indítás
 
 A tévé és a Popcorn legyen ugyanazon az otthoni hálózaton. Az alkalmazás a csomag készítésekor beállított szervercímet használja. Ha a Popcorn címe megváltozik, frissítsd a címet a fejlesztői beállításokban, majd készíts új tévés csomagot. Minden célkészülékhez megfelelő Samsung tanúsítvány szükséges. A kulcsokat és az aláírt csomagot tartsd a nyilvános forráson kívül.

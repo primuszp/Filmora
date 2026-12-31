@@ -4,7 +4,7 @@ const devices = (() => {
   let timer, sequence = 0, pending = false, finish = null;
   const type = ['iPhone','iPad','Android','Windows','Mac'].find(n => navigator.userAgent.includes(n)) || 'Browser';
   const kind = type === 'Mac' && navigator.maxTouchPoints > 1 ? 'iPad' : type;
-  const labels = {Browser:'Böngésző',Windows:'Windows',Mac:'Mac',Android:'Android',iPad:'iPad',iPhone:'iPhone'};
+  const labels = {Browser:ui.text('browser'),Windows:'Windows',Mac:'Mac',Android:'Android',iPad:'iPad',iPhone:'iPhone'};
   const label = d => labels[d.kind] || labels.Browser;
   const number = d => d.code.slice(0,4) + ' ' + d.code.slice(4);
   async function send(operation) {
@@ -30,27 +30,27 @@ const devices = (() => {
     const card = make('div','device-row');
     card.appendChild(make('strong','',label(d) + ' · ' + number(d)));
     if (request) {
-      action(card,'Elutasítás','deny-' + d.code);
-      action(card,'Engedélyezés','approve-' + d.code,'device-ok');
-    } else action(card,'Visszavonás','revoke-' + d.code,'device-warn');
+      action(card,ui.text('deny'),'deny-' + d.code);
+      action(card,ui.text('allow'),'approve-' + d.code,'device-ok');
+    } else action(card,ui.text('revoke'),'revoke-' + d.code,'device-warn');
     content.appendChild(card);
   }
   function paint(data, op) {
     content.replaceChildren();
     if (data.state === 'admin') {
-      message.textContent = 'Csak akkor engedélyezd a törlést, ha a két képernyőn ugyanazt a számot látod.';
-      content.appendChild(make('h3','','Párosítási kérelmek'));
-      if (!data.pending.length) content.appendChild(make('p','','Nincs új kérés. A másik böngészőben indíts párosítást, majd frissítsd ezt a listát.'));
+      message.textContent = ui.text('verifyPairingNumber');
+      content.appendChild(make('h3','',ui.text('pairingRequests')));
+      if (!data.pending.length) content.appendChild(make('p','',ui.text('pairingEmpty')));
       data.pending.forEach(d => row(d,true));
-      action(content,'Lista frissítése','status');
-      content.appendChild(make('h3','','Párosított böngészők'));
-      if (!data.devices.length) content.appendChild(make('p','','Még nincs párosított böngésző.'));
+      action(content,ui.text('refreshList'),'status');
+      content.appendChild(make('h3','',ui.text('pairedBrowsers')));
+      if (!data.devices.length) content.appendChild(make('p','',ui.text('noPairedBrowsersYet')));
       data.devices.forEach(d => row(d,false));
     } else if (data.state === 'fixed') {
-      message.textContent = 'Ezen az eszközön a törlés már engedélyezett.';
+      message.textContent = ui.text('deletionEnabled');
     } else if (data.state === 'paired') {
-      message.textContent = 'A törlés engedélyezett ebben a böngészőben. Azonosító · ' + number(data);
-      action(content,'Engedély visszavonása','forget','device-warn');
+      message.textContent = ui.text('deletionBrowserId') + ' ' + number(data);
+      action(content,ui.text('revokePermission'),'forget','device-warn');
       if (finish) {
         const callback = finish;
         finish = null;
@@ -58,17 +58,17 @@ const devices = (() => {
         callback();
       }
     } else if (data.state === 'waiting') {
-      message.textContent = 'A jóváhagyáshoz nyisd meg a Filmorát a kezelőgépen. A Beállítások → Törlési jogosultság menüben engedélyezd az alábbi számot. A kérés öt percig érvényes.';
+      message.textContent = ui.text('pairInstructions');
       content.appendChild(make('strong','pair-number',number(data)));
-      content.appendChild(make('p','','Jóváhagyásra vár…'));
-      action(content,'Kérés visszavonása','cancel');
+      content.appendChild(make('p','',ui.text('waitingForApproval')));
+      action(content,ui.text('cancelRequest'),'cancel');
       timer = setTimeout(() => update('status'),3500);
     } else if (data.state === 'unpaired') {
       message.textContent = op === 'request-' + kind ?
-        'A böngésző nem jegyezte meg a párosítást. Engedélyezd a sütiket, és próbáld újra.' :
-        'A párosítás után bárki, aki ezt a böngészőt használja, végleg törölhet filmeket a Popcornról. Csak saját készüléken engedélyezd.';
-      action(content,'Párosítás kérése','request-' + kind,'device-ok');
-    } else message.textContent = 'A böngészők párosítása nincs bekapcsolva ezen a kiszolgálón.';
+        ui.text('cookiesRequired') :
+        ui.text('pairWarning');
+      action(content,ui.text('requestPairing'),'request-' + kind,'device-ok');
+    } else message.textContent = ui.text('pairingDisabled');
   }
   async function update(op) {
     if (pending || !panel.open) return;
@@ -87,15 +87,15 @@ const devices = (() => {
     } catch (e) {
       if (!panel.open || sequence !== id) return;
       content.replaceChildren();
-      message.textContent = e.message === 'full' ? 'A lista megtelt. Várj öt percet, vagy vonj vissza egy régi engedélyt.' :
-        'A jogosultság nem ellenőrizhető. Frissítsd a listát.';
-      action(content,'Frissítés','status');
+      message.textContent = e.message === 'full' ? ui.text('pairingLimit') :
+        ui.text('permissionError');
+      action(content,ui.text('refresh'),'status');
     } finally { if (sequence === id) pending = false; }
   }
   function open(callback) {
     if (panel.open) return;
     finish = callback || null;
-    message.textContent = 'Ellenőrzés…';
+    message.textContent = ui.text('checking');
     content.replaceChildren();
     panel.showModal();
     update('status');

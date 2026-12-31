@@ -4,9 +4,9 @@
     if (modal.open || !video?.available) return;
     const session = new AbortController();
     const messages = {
-      offline: 'Nem érhető el', busy: 'Másik videó fut', playing: 'Lejátszás a tévén',
-      paused: 'Szünet', loading: 'Kapcsolódás…', stopped: 'Indítás a tévén',
-      rejected: 'A tévé elutasította a kérést', error: 'Kapcsolati hiba',
+      offline: ui.text('unavailable'), busy: ui.text('playingAnotherVideo'), playing: ui.text('playingOnTv'),
+      paused: ui.text('pause'), loading: ui.text('connecting'), stopped: ui.text('startOnTv'),
+      rejected: ui.text('tvDeclinedTheRequest'), error: ui.text('connectionError'),
     };
     async function request(url, method='GET') {
       const r = await fetch(url,{method,signal:session.signal,cache:'no-store',redirect:'error',
@@ -16,8 +16,8 @@
     }
     function addScreen(tv) {
       const row = make('div','tv-target'), block = make('div','');
-      const info = make('small','','Ellenőrzés…');
-      const main = make('button','action','…'), stop = make('button','action','Leállítás');
+      const info = make('small','',ui.text('checking'));
+      const main = make('button','action','…'), stop = make('button','action',ui.text('stopAction'));
       main.disabled = stop.hidden = true;
       main.dataset.tv = tv.id;
       stop.dataset.stop = tv.id;
@@ -29,7 +29,7 @@
         if (pending || session.signal.aborted) return;
         pending = main.disabled = stop.disabled = true;
         clearTimeout(timer);
-        if (op !== 'status') info.textContent = 'Kapcsolódás…';
+        if (op !== 'status') info.textContent = ui.text('connecting');
         try {
           const result = await request('/api/tv/'+tv.id+'/'+op+'/'+video.id,op==='status'?'GET':'POST');
           if (session.signal.aborted) return;
@@ -44,8 +44,8 @@
         row.dataset.state = state;
         info.textContent = messages[state] || messages.error;
         const connected = state==='playing'||state==='paused';
-        main.textContent = state==='playing'?'Szünet':state==='paused'?'Folytatás':
-          state==='stopped'?'Indítás':state==='loading'?'…':'Frissítés';
+        main.textContent = state==='playing'?ui.text('pause'):state==='paused'?ui.text('resume'):
+          state==='stopped'?ui.text('start'):state==='loading'?'…':ui.text('refresh');
         stop.hidden = !connected;
         main.disabled = state==='loading';
         pending = stop.disabled = false;
@@ -57,21 +57,21 @@
       session.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
       send('status');
     }
-    $('tv-name').textContent = title.title + (video.episode ? ' · '+video.season+'. évad, '+video.episode+'. rész' : '');
+    $('tv-name').textContent = title.title + (video.episode ? ' · '+ui.text('seasonEpisode', video.season, video.episode) : '');
     list.replaceChildren();
-    note.textContent = 'A tévé közvetlenül a Popcornról, az elejétől nyitja meg a filmet. Az indítás átválthatja a tévé képét.';
+    note.textContent = ui.text('sendToTvNotice');
     const air = $('tv-airplay');
     air.hidden = activeVideo?.id !== video.id || !playerVideo.webkitShowPlaybackTargetPicker ||
       !playerVideo.currentSrc.startsWith(location.origin+'/video/');
     air.onclick = () => {modal.close();playerVideo.webkitShowPlaybackTargetPicker();};
-    $('tv-hint').textContent = 'Ha a tévé nem támogatja a fájlt, indítsd el a Böngésző gombbal. iPhone-on a Vezérlőközpont → Képernyőtükrözés menüben válassz tévét.';
+    $('tv-hint').textContent = ui.text('screenMirrorHelp');
     $('tv-close').onclick=()=>modal.close();
     modal.onclose=()=>session.abort();
     modal.showModal();
     try {
       const screens=await request('/api/tv');
       if (session.signal.aborted) return;
-      if (!screens.length) note.textContent='Nincs beállított Samsung tévé. A kiszolgálón a samsung.conf fájlban adhatsz meg készülékeket.';
+      if (!screens.length) note.textContent=ui.text('noTvConfigured');
       screens.forEach(addScreen);
-    } catch { if(!session.signal.aborted) note.textContent='A tévélista nem érhető el. Ellenőrizd a Filmora kiszolgálót.'; }
+    } catch { if(!session.signal.aborted) note.textContent=ui.text('tvListError'); }
   }

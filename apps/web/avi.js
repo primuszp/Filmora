@@ -76,7 +76,7 @@
       el.pause();
       clearTimeout(streamTimer);
       close();
-      streamHelp('A videó nem játszható le ezen az eszközön. Próbáld meg VLC-ben.');
+      streamHelp(ui.text('devicePlaybackError'));
     }
     avi = {close, tracks: [], selected: null, change(track) {
       if (!track || !alive()) return;
@@ -85,7 +85,7 @@
     }};
     $('player').classList.toggle('avi', software);
     $('native-player').hidden = true;
-    $('playstatus').textContent = software ? 'AVI megnyitása a Popcornról…' : 'A hangsáv előkészítése…';
+    $('playstatus').textContent = software ? ui.text('openingAviFromThePopcorn') : ui.text('preparingAudio');
     $('avi-screen').onclick = () => el.click();
     function paint() {
       if (!alive()) return;
@@ -119,7 +119,7 @@
         if (row.type === 'header' && !subtitles.has(row.streamIndex)) {
           const node = make('track');
           node.kind = 'subtitles';
-          node.label = (row.title || row.language || 'Felirat') + (row.flags?.forced ? ' · forced' : '');
+          node.label = (row.title || row.language || ui.text('subtitles')) + (row.flags?.forced ? ' · ' + ui.text('forced') : '');
           node.srclang = row.language || 'und';
           node.src = 'data:text/vtt,WEBVTT%0A%0A';
           el.appendChild(node);

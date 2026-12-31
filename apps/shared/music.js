@@ -77,7 +77,7 @@ function musicRoom(baseUrl, tv) {
   const items = l => l.keys.map(k => tracks.get(k)).filter(Boolean);
   function save() {
     try { localStorage.setItem(storeKey, JSON.stringify(lists)); }
-    catch (_) { message('A listát csak erre a munkamenetre sikerült menteni.'); }
+    catch (_) { message(ui.text('playlistSessionOnly')); }
   }
   function closePanel() {
     panel.hidden = true;
@@ -93,40 +93,40 @@ function musicRoom(baseUrl, tv) {
     return box;
   }
   function edit(list, add) {
-    const box = modal(list ? 'Lista átnevezése' : 'Új lejátszási lista');
+    const box = modal(list ? ui.text('renamePlaylist') : ui.text('newPlaylist'));
     const input = node(box,'input','input');
     input.type = 'text'; input.maxLength = 56;
-    input.placeholder = 'Lista neve'; input.setAttribute('aria-label','Lista neve');
+    input.placeholder = ui.text('playlistName'); input.setAttribute('aria-label',ui.text('playlistName'));
     input.value = list ? list.name : '';
     const ok = () => {
       const name = input.value.trim();
       if (!name || lists.some(l=>l!==list && fold(l.name)===fold(name))) {
-        message('Adj meg egy egyedi nevet.');return;
+        message(ui.text('enterAUniqueName'));return;
       }
       if (list) list.name = name;
       else lists.push({name,keys:add ? add.map(t=>t.key) : []});
       save();closePanel();render();
     };
-    button(box,'Mentés',ok,'primary');
-    button(box,'Mégse',closePanel);
+    button(box,ui.text('save'),ok,'primary');
+    button(box,ui.text('cancel'),closePanel);
     focus(input);
   }
   function addToList(songs) {
-    const box = modal('Hozzáadás listához');
-    const create = button(box,'＋ Új lista',()=>edit(null,songs),'primary');
+    const box = modal(ui.text('addToPlaylist'));
+    const create = button(box,ui.text('newPlaylistButton'),()=>edit(null,songs),'primary');
     lists.forEach(l=>button(box,l.name,()=>{
       const before = l.keys.length;
       songs.forEach(t=>{if (!l.keys.includes(t.key)) l.keys.push(t.key);});
-      closePanel();message(before===l.keys.length?'Már szerepel a listán.':'Hozzáadva · '+l.name);save();
+      closePanel();message(before===l.keys.length?ui.text('alreadyOnThisPlaylist'):ui.text('added') + ' '+l.name);save();
     }));
-    button(box,'Mégse',closePanel);
+    button(box,ui.text('cancel'),closePanel);
     focus(create);
   }
   function deleteList(l) {
-    const box = modal('Törlöd a listát?');
-    node(box,'p',null,l.name + ' · A hangfájlok megmaradnak.');
-    focus(button(box,'Mégse',closePanel));
-    button(box,'Lista törlése',()=>{
+    const box = modal(ui.text('deleteThisPlaylist'));
+    node(box,'p',null,l.name + ' ' + ui.text('yourAudioFilesWillBeKept'));
+    focus(button(box,ui.text('cancel'),closePanel));
+    button(box,ui.text('deletePlaylist'),()=>{
       lists.splice(lists.indexOf(l),1);save();closePanel();detail=null;render();
     });
   }
@@ -155,14 +155,14 @@ function musicRoom(baseUrl, tv) {
       n.classList.toggle('is-playing',!!current && current.key===n.dataset.song);
     });
     playButton.querySelector('path').setAttribute('d',audio.paused ? transportIcons.play : transportIcons.pause);
-    playButton.title = audio.paused?'Lejátszás':'Szünet';
+    playButton.title = audio.paused?ui.text('play'):ui.text('pause');
     playButton.setAttribute('aria-label',playButton.title);
   }
   function toggle() {
     if (!current) return;
     if (!audio.paused) {audio.pause();return;}
     const task = audio.play();
-    if (task) task.catch(err=>{if(root && err.name!=='AbortError')message('Nem indult el a lejátszás. Próbáld újra.');});
+    if (task) task.catch(err=>{if(root && err.name!=='AbortError')message(ui.text('playbackDidNotStartTryAgain'));});
   }
   function play(songs, i) {
     if (!songs[i]) return;
@@ -190,18 +190,18 @@ function musicRoom(baseUrl, tv) {
     bar=node(root,'div','player');bar.hidden=true;
     playerTitle=node(bar,'div','now');
     const controls=node(bar,'div','transport');
-    transportButton(controls,'previous','Előző',()=>jump(-1));
-    playButton=transportButton(controls,'play','Lejátszás',toggle);
-    transportButton(controls,'next','Következő',()=>jump(1));
+    transportButton(controls,'previous',ui.text('previous'),()=>jump(-1));
+    playButton=transportButton(controls,'play',ui.text('play'),toggle);
+    transportButton(controls,'next',ui.text('next'),()=>jump(1));
     const clock=node(bar,'div','clock');
     elapsed=node(clock,'span',null,'0:00');
     scrub=node(clock,'input');scrub.type='range';scrub.min=0;scrub.max=1000;
-    scrub.setAttribute('aria-label','Pozíció');
+    scrub.setAttribute('aria-label',ui.text('position'));
     scrub.oninput=()=>{if(isFinite(audio.duration))audio.currentTime=scrub.value*audio.duration/1000;};
     audio=node(root,'audio');audio.hidden=true;
     audio.onplay=audio.onpause=highlight;
     audio.onended=()=>{if(position+1<order.length)play(order,position+1);else highlight();};
-    audio.onerror=()=>{if(audio.hasAttribute('src'))message('Ez a hangfájl nem érhető el.');};
+    audio.onerror=()=>{if(audio.hasAttribute('src'))message(ui.text('thisAudioFileIsUnavailable'));};
     audio.ontimeupdate=()=>{
       if(!isFinite(audio.duration))return;
       scrub.value=audio.currentTime*1000/(audio.duration||1);
@@ -216,7 +216,7 @@ function musicRoom(baseUrl, tv) {
     const b=button(grid,'',()=>show(entry),'card');
     cover(b,songs[0]);
     node(b,'strong',null,entry.name);
-    node(b,'small',null,entry.keys?songs.length+' szám':[entry.artist,entry.year].filter(Boolean).join(' · '));
+    node(b,'small',null,entry.keys?ui.count('track', songs.length):[entry.artist,entry.year].filter(Boolean).join(' · '));
     return b;
   }
   function rows(container,songs,list) {
@@ -240,10 +240,10 @@ function musicRoom(baseUrl, tv) {
           if(tv && pageNav) pageNav.select(i+offset);
           else focus(body.querySelectorAll('.mu-song')[Math.min(i+offset,items(list).length-1)]||body.querySelector('button'));
         };
-        if(i>0)button(row,'↑',()=>change(-1),'icon','Feljebb');
-        if(i+1<songs.length)button(row,'↓',()=>change(1),'icon','Lejjebb');
-        button(row,'−',()=>change(0),'icon','Levétel a listáról');
-      }else button(row,'＋',()=>addToList([t]),'icon','Hozzáadás listához');
+        if(i>0)button(row,'↑',()=>change(-1),'icon',ui.text('moveUp'));
+        if(i+1<songs.length)button(row,'↓',()=>change(1),'icon',ui.text('moveDown'));
+        button(row,'−',()=>change(0),'icon',ui.text('removeFromPlaylist'));
+      }else button(row,'＋',()=>addToList([t]),'icon',ui.text('addToPlaylist'));
       return row;
     }
     if(tv) tvPages(host,songs.length,1,body.querySelector('.mu-page'),draw);
@@ -256,17 +256,17 @@ function musicRoom(baseUrl, tv) {
     body.textContent='';body.scrollTop=0;
     if(tv)releaseDetachedArt();
     const head=node(body,'div','heading');
-    const back=button(head,detail?'‹ Vissza':'‹ Filmtár',leave,'back');
+    const back=button(head,detail?ui.text('back'):ui.text('library'),leave,'back');
     if(!detail){
-      ['Albumok','Hangoskönyvek','Listáim'].forEach((name,i)=>{
+      [ui.text('albums'),ui.text('audiobooks'),ui.text('myPlaylists')].forEach((name,i)=>{
         const b=button(head,name,()=>{tab=i;query='';render(false);focus(body.querySelector('[aria-pressed=true]'));},'tab');
         b.setAttribute('aria-pressed',String(tab===i));
       });
-      if(tab===2)button(head,'＋ Új lista',()=>edit(),'primary');
+      if(tab===2)button(head,ui.text('newPlaylistButton'),()=>edit(),'primary');
       else{
         const search=node(head,'input','input');search.type='search';
-        search.placeholder='Album, előadó, szám, műfaj…';search.value=query;
-        search.setAttribute('aria-label','Keresés a zenékben');
+        search.placeholder=ui.text('albumArtistTrackGenre');search.value=query;
+        search.setAttribute('aria-label',ui.text('searchMusic'));
         search.oninput=()=>{query=search.value;libraryView();};
       }
     }
@@ -284,14 +284,14 @@ function musicRoom(baseUrl, tv) {
           if(!t.search)t.search=fold([t.title,t.album,t.artist,t.creator,t.genre,t.date].join(' '));
           if(t.search.includes(matches))songs.push(t);
         }));
-        node(content,'h2',null,songs.length+' találat');rows(content,songs);highlight();return;
+        node(content,'h2',null,ui.count('result', songs.length));rows(content,songs);highlight();return;
       }
       const heading=node(content,'div','intro');
       node(heading,'span','eyebrow','FILMORA   /   ZENE');
-      node(heading,'h1',null,['Albumok','Hangoskönyvek','Lejátszási listák'][tab]);
+      node(heading,'h1',null,[ui.text('albums'),ui.text('audiobooks'),ui.text('playlists')][tab]);
       const total=selected.reduce((sum,a)=>sum+(a.keys?items(a):a.songs).length,0);
-      if(selected.length)node(heading,'small',null,selected.length+[' album',' könyv',' lista'][tab]+'   ·   '+total+(tab===1?' fejezet':' szám'));
-      else node(content,'p',null,tab===2?'Hozz létre egy listát, vagy válaszd a ＋ gombot egy szám mellett.':'Még nincs elérhető album.');
+      if(selected.length)node(heading,'small',null,ui.count(['album','book','list'][tab], selected.length)+'   ·   '+ui.count(tab===1?'chapter':'track', total));
+      else node(content,'p',null,tab===2?ui.text('playlistEmpty'):ui.text('noAlbumsAvailableYet'));
       const grid=node(content,'div','grid');
       function draw(i) {
         const b=card(grid,selected[i]);
@@ -307,21 +307,21 @@ function musicRoom(baseUrl, tv) {
       const layout=node(content,'div','layout'),meta=node(layout,'div','meta');
       cover(meta,t);
       const data=node(meta,'div','about');
-      node(data,'span','eyebrow',list?'SAJÁT LISTA':detail.book?'HANGOSKÖNYV':'ALBUM');
+      node(data,'span','eyebrow',list?ui.text('playlist'):detail.book?ui.text('audiobook'):ui.text('albumTag'));
       node(data,'h2',null,detail.name);
       if(!list)node(data,'strong',null,detail.artist);
-      node(data,'p',null,[detail.year,!list&&t.genre,songs.length+(detail.book?' fejezet':' szám'),time(songs.reduce((s,x)=>s+seconds(x),0))].filter(Boolean).join('  ·  '));
+      node(data,'p',null,[detail.year,!list&&t.genre,ui.count(detail.book?'chapter':'track', songs.length),time(songs.reduce((s,x)=>s+seconds(x),0))].filter(Boolean).join('  ·  '));
       if(!list)node(data,'small',null,[t.format.toUpperCase(),t.bitrate&&Math.round(t.bitrate/1000)+' kbps',t.hz&&t.hz/1000+' kHz'].filter(Boolean).join(' · '));
       const right=node(layout,'div','songs'),actions=node(right,'div','actions');
       if(t){
-        button(actions,'▶ Lejátszás',()=>start(songs,false),'primary');
-        button(actions,'Keverés',()=>start(songs,true));
-        if(!list)button(actions,'＋ Listához',()=>addToList(songs));
+        button(actions,ui.text('playIconPlay'),()=>start(songs,false),'primary');
+        button(actions,ui.text('shuffle'),()=>start(songs,true));
+        if(!list)button(actions,ui.text('addToPlaylistButton'),()=>addToList(songs));
       }
       if(list){
-        button(actions,'Átnevezés',()=>edit(list));
-        button(actions,'Lista törlése',()=>deleteList(list));
-        if(!t)node(right,'p',null,'Az albumokban a ＋ gombbal adhatsz hozzá számokat.');
+        button(actions,ui.text('rename'),()=>edit(list));
+        button(actions,ui.text('deletePlaylist'),()=>deleteList(list));
+        if(!t)node(right,'p',null,ui.text('selectOnAnAlbumToAdd'));
       }
       rows(right,songs,list);highlight();
     }
@@ -490,8 +490,8 @@ function musicRoom(baseUrl, tv) {
       entries.forEach(e=>{if(e.isIntersecting && e.target.isConnected){pending.push(e.target);observer.unobserve(e.target);}});
       loadArt();
     },{rootMargin:'250px'});
-    focus(button(body,'‹ Filmtár',leave,'back'));
-    node(body,'p',null,'Zenetár betöltése…');
+    focus(button(body,ui.text('library'),leave,'back'));
+    node(body,'p',null,ui.text('loadingMusic'));
     document.addEventListener('keydown',keys,true);
     const page=root, req=new XMLHttpRequest();
     request=req;
@@ -500,8 +500,8 @@ function musicRoom(baseUrl, tv) {
       if(root!==page)return;
       body.textContent='';
       pageNav=null;
-      focus(button(body,'‹ Filmtár',leave,'back'));
-      node(body,'p',null,'A zenetár nem elérhető. Ellenőrizd a ReadyMedia szolgáltatást.');
+      focus(button(body,ui.text('library'),leave,'back'));
+      node(body,'p',null,ui.text('musicServerError'));
     };
     req.onerror=req.ontimeout=error;
     req.onload=()=>{
@@ -516,12 +516,12 @@ function musicRoom(baseUrl, tv) {
         data.tracks.forEach(t=>{
           for(const field of ['title','artist','creator','album','genre'])t[field]=unescapeTag(t[field]);
           tracks.set(t.key,t);
-          const name=t.album||'Ismeretlen album',artist=t.creator||t.artist||'Ismeretlen előadó',year=t.date.slice(0,4);
+          const name=t.album||ui.text('unknownAlbum'),artist=t.creator||t.artist||ui.text('unknownArtist'),year=t.date.slice(0,4);
           const key=JSON.stringify([t.book,name]);
           if(!groups.has(key))groups.set(key,{name,artist,year,book:t.book,songs:[]});
           groups.get(key).songs.push(t);
         });
-        const compare=window.Intl && Intl.Collator ? new Intl.Collator('hu').compare : (a,b)=>a.localeCompare(b);
+        const compare=window.Intl && Intl.Collator ? new Intl.Collator(ui.code).compare : (a,b)=>a.localeCompare(b);
         albums=Array.from(groups.values()).sort((a,b)=>compare(a.artist,b.artist)||compare(a.name,b.name));
         render();
       }catch(_){error();}
