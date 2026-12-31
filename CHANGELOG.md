@@ -10,6 +10,10 @@
 - A tévén a borítók és az epizódsorok feliratai egy vonalba kerültek.
 - A Windows-kliens zenelejátszója ugyanazokat az ikonokat és csúszkát használja, mint a videólejátszó. Az albumborítók legfeljebb hármasával töltődnek, így nagy zenetárnál sem maradnak ki.
 - A Windows-kliens kapcsolódási ablakában a Mégse gombon nyomott Enter már nem indít kapcsolódást.
+- Egy epizód végén mindhárom kliensben a következő rész lesz kijelölve. A weben a teljes képernyőből kilépve is visszakerül a fókusz az epizódra.
+- A web és a Windows-kliens megjegyzi a hangerőt. Az M mindkettőben némít, Windowson a Fel és a Le nyíl a hangerőt állítja, és a némítás ikonja az előző videóról megmaradt némítást is mutatja.
+- A Windows-kliens az utolsó három másodpercben bezárt videóhoz már nem ment folytatási pontot. A kiválasztott évad színe elkülönül a lejátszás gombtól, a jelölés és az évadváltás után megmarad a billentyűzetfókusz.
+- Ha a webes katalógus nem tölthető be, az Újrapróbálás gombbal újra kérhető. A zenei címek vékonyabb betűvel jelennek meg.
 - A szerver egy megszakadt kapcsolat vagy átmeneti erőforráshiány miatt már nem áll le.
 
 ## 0.14.2 · 2026. december 31.

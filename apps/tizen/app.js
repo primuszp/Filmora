@@ -1052,6 +1052,7 @@
             ready = false;
             saveState(catalog.resumeKey(titleId, playing), '0');
             saveState(watchKey(playing), 'yes');
+            ep = Math.min(ep + 1, videos.length - 1);
             close();
           }
         },

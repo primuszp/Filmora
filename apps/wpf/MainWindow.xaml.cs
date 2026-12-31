@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     Brush Orange => (Brush)FindResource("Orange");
     Brush Muted => (Brush)FindResource("Muted");
     Brush Navy => (Brush)FindResource("Panel");
+    static readonly Brush Selected = new SolidColorBrush(Color.FromRgb(0x34, 0x48, 0x61));
     static Visibility ShowIf(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
     public MainWindow()
@@ -536,8 +537,9 @@ public partial class MainWindow : Window
         {
             int n = group.Key;
             var b = new Button { Content = n > 0 ? n + ". évad" : "Különkiadások", Margin = new Thickness(0, 0, 8, 7) };
-            if (n == season) b.Style = (Style)FindResource("Primary");
-            b.Click += (_, _) => { season = n; state.Seasons[m.Id] = n; Save(); ListParts(); };
+            if (n == season) { b.Background = Selected; b.Foreground = Orange; }
+            int at = Seasons.Children.Count;
+            b.Click += (_, _) => { season = n; state.Seasons[m.Id] = n; Save(); ListParts(); Seasons.Children[at].Focus(); };
             Seasons.Children.Add(b);
         }
         var list = Current(m).ToList();
@@ -554,7 +556,8 @@ public partial class MainWindow : Window
                 ToolTip = marked ? "Jelölés visszavonása" : "Megjelölés megnézettként",
                 Margin = new Thickness(8, 0, 0, 0)
             };
-            mark.Click += (_, _) => { Mark(m, v, !marked); ListParts(); };
+            int at = Episodes.Children.Count;
+            mark.Click += (_, _) => { Mark(m, v, !marked); ListParts(); ((DockPanel)Episodes.Children[at]).Children[0].Focus(); };
             DockPanel.SetDock(mark, Dock.Right); row.Children.Add(mark);
             string label = Movie.Clean(v.Title);
             if (m.Series) label = v.Episode + ". rész" + (label == m.Name || label == "" ? "" : "   ·   " + label);
@@ -579,14 +582,20 @@ public partial class MainWindow : Window
         try
         {
             var window = new PlayerWindow(server!, v, m.Name, state.Positions.GetValueOrDefault(v.Id)) { Owner = this };
+            window.Volume.Value = history.Volume;
             window.ShowDialog();
+            history.Volume = (int)window.Volume.Value;
             if (window.Finished) Mark(m, v, true);
             else if (window.Position >= 5000)
             {
                 state.LastVideo[m.Id] = v.Id; state.Positions[v.Id] = window.Position; Save();
             }
             else if (window.Restarted && state.Positions.Remove(v.Id)) Save();
-            if (detail != null) ListParts(); else Render();
+            if (detail == null) { Render(); return; }
+            ListParts();
+            // The rows are new, so put the focus back: on the next part after a finished one.
+            int at = Current(m).ToList().FindIndex(p => p.Id == v.Id) + (window.Finished ? 1 : 0);
+            ((DockPanel)Episodes.Children[Math.Min(at, Episodes.Children.Count - 1)]).Children[1].Focus();
         }
         catch (Exception ex) { Tell("A lejátszót nem sikerült elindítani. " + ex.Message); }
     }

@@ -19,6 +19,8 @@ A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelöl
 | Home | Lejátszás elölről, a korábbi folytatási pont törlésével |
 | Szóköz | Szünet vagy folytatás |
 | Balra, jobbra | 10 másodperces ugrás |
+| Fel, le | Hangerő |
+| M | Némítás vagy a hang visszakapcsolása |
 | F vagy F11 | Teljes képernyő vagy ablak |
 | Esc | Vissza az adatlapra vagy a katalógusba |
 

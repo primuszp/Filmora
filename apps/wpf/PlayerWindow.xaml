@@ -52,8 +52,8 @@
      <Button Name="Restart" Click="RestartPlay" ToolTip="Lejátszás elölről   Home" AutomationProperties.Name="Elölről" Padding="12,9">
       <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72C;" Margin="0,3,7,0"/><TextBlock Text="Elölről"/></StackPanel>
      </Button>
-     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" Margin="8,0,0,0" ToolTip="Némítás"/>
-     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="84" VerticalAlignment="Center" ValueChanged="VolumeChanged" AutomationProperties.Name="Hangerő"/>
+     <Button Name="Mute" Style="{StaticResource Glyph}" Content="&#xE767;" Click="ToggleMute" Margin="8,0,0,0" ToolTip="Némítás   M"/>
+     <Slider Name="Volume" Minimum="0" Maximum="100" Value="80" Width="84" VerticalAlignment="Center" ValueChanged="VolumeChanged" ToolTip="Hangerő   ↑ ↓" AutomationProperties.Name="Hangerő"/>
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal">
      <Button Content="−10" Style="{StaticResource Round}" Click="Rewind" ToolTip="10 másodperccel vissza   ←"/>

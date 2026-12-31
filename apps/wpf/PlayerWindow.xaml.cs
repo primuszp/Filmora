@@ -123,6 +123,7 @@ public partial class PlayerWindow : Window
         Pause.Content = player.IsPlaying ? "\uE769" : "\uE768";
         Pause.ToolTip = player.IsPlaying ? "Szünet   Space" : "Folytatás   Space";
         System.Windows.Automation.AutomationProperties.SetName(Pause, (string)Pause.ToolTip);
+        MuteIcon(player.Mute); // Windows keeps the mute of the previous video.
         Tracks();
         var length = player.Length;
         if (!resumed && length > 0 && player.IsSeekable)
@@ -189,10 +190,12 @@ public partial class PlayerWindow : Window
     void SeekStart(object s, MouseButtonEventArgs e) => seeking = true;
     void SeekEnd(object s, MouseButtonEventArgs e) { seeking = false; if (player?.IsSeekable == true) player.Time = (long)Seek.Value; }
     void VolumeChanged(object s, RoutedPropertyChangedEventArgs<double> e) { if (player != null) player.Volume = (int)e.NewValue; }
+    void MuteIcon(bool muted) => Mute.Content = muted ? "\uE74F" : "\uE767";
     void ToggleMute(object s, RoutedEventArgs e)
     {
         if (player == null) return;
-        player.Mute = !player.Mute; Mute.Content = player.Mute ? "\uE74F" : "\uE767";
+        bool muted = !player.Mute; // VLC applies it later, so reading it back shows the old state.
+        player.Mute = muted; MuteIcon(muted);
     }
     void Fullscreen(object s, RoutedEventArgs e)
     {
@@ -207,12 +210,18 @@ public partial class PlayerWindow : Window
     {
         if (Audio.IsDropDownOpen || Subs.IsDropDownOpen || Speed.IsDropDownOpen) return;
         ShowBar();
+        // Arrows keep adjusting the control they are on.
+        if (Volume.IsKeyboardFocused && e.Key is Key.Left or Key.Right or Key.Up or Key.Down) return;
+        if (Keyboard.FocusedElement is ComboBox && e.Key is Key.Up or Key.Down) return;
         switch (e.Key)
         {
             case Key.Escape: Close(); break;
             case Key.Home: RestartPlay(s, e); break;
             case Key.Space: PausePlay(s, e); break;
+            case Key.M: ToggleMute(s, e); break;
             case Key.F: case Key.F11: Fullscreen(s, e); break;
+            case Key.Up: Volume.Value += 5; break;
+            case Key.Down: Volume.Value -= 5; break;
             case Key.Left: Jump(-10000); break;
             case Key.Right: Jump(10000); break;
             default: return;
@@ -224,6 +233,8 @@ public partial class PlayerWindow : Window
         closed = true; timer.Stop();
         if (player == null) { engine?.Dispose(); return; }
         if (!Finished && player.Time > 0) Position = player.Time;
+        // Closing within the last three seconds leaves no resume point, as in the other clients.
+        if (!Finished && player.Length > 0 && Position > player.Length - 3000) { Position = 0; Restarted = true; }
         Surface.MediaPlayer = null;
         player.Stop(); player.Dispose(); engine?.Dispose();
     }

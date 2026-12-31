@@ -2,6 +2,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -18,11 +19,12 @@ public partial class MainWindow
             if (!success) throw new Exception(what);
             File.AppendAllText(log, "OK " + what + "\n");
         }
-        void Snap(string file)
+        void Snap(string file, Window? window = null)
         {
-            UpdateLayout();
-            var img = new RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
-            img.Render(this);
+            window ??= this;
+            window.UpdateLayout();
+            var img = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            img.Render(window);
             var enc = new JpegBitmapEncoder { QualityLevel = 87 };
             enc.Frames.Add(BitmapFrame.Create(img));
             using var stream = File.Create(Path.Combine(dir, file + ".jpg")); enc.Save(stream);
@@ -137,6 +139,20 @@ public partial class MainWindow
                 player.Restart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Task.Delay(750);
                 Check(player.Restarted && player.Position < 4000 && player.Pause.ToolTip.ToString()!.Contains("Szünet"), "restart");
+                void Press(Key key) => player.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+                    PresentationSource.FromVisual(player)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                double volume = player.Volume.Value;
+                object icon = player.Mute.Content;
+                Press(Key.Down); Press(Key.M);
+                Check(player.Volume.Value == volume - 5 && !icon.Equals(player.Mute.Content), "volume and mute keys");
+                await Task.Delay(700);
+                Check(!icon.Equals(player.Mute.Content), "mute icon follows the player");
+                Snap("desktop-player", player);
+                Press(Key.M); // The mute outlives this window.
+                Press(Key.Right);
+                for (int i = 0; i < 30 && player.Position < 11300; i++) await Task.Delay(100);
+                player.Close();
+                Check(!player.Finished && player.Position == 0, "no resume point in the last seconds");
             }
             finally { player.Close(); }
             File.AppendAllText(log, "PASS\n");

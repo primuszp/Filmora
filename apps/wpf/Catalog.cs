@@ -151,11 +151,13 @@ public sealed class History
     public sealed class Data
     {
         public string Server { get; set; } = "";
+        public int Volume { get; set; } = 80;
         public Dictionary<string, Viewing> Libraries { get; set; } = [];
     }
     private readonly string file;
     private readonly Data data = new();
     public string Server { get => data.Server; set => data.Server = value; }
+    public int Volume { get => data.Volume; set => data.Volume = value; }
     public History(string directory)
     {
         Directory.CreateDirectory(directory);

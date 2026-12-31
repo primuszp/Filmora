@@ -59,7 +59,7 @@ const server = http.createServer((req, res) => {
       return send(
         'application/json',
         Buffer.from(
-          JSON.stringify({ ...movie, videos: [{ id: 2, format, available: true, title: movie.title }] }),
+          JSON.stringify({ ...movie, videos: [2, 3].map((id) => ({ id, format, available: true, title: movie.title + id })) }),
         ),
       );
     case '/api/subtitles/2':
@@ -156,11 +156,19 @@ const server = http.createServer((req, res) => {
       const v = document.querySelector('#video');
       return !v.seeking && v.currentTime < 2;
     });
+    await page.keyboard.press('m');
+    assert(await page.$eval('#video', (v) => v.muted));
+    await page.$eval('#volume', (el) => {
+      el.value = '0.4';
+      el.dispatchEvent(new Event('input'));
+      el.dispatchEvent(new Event('change'));
+    });
     await page.keyboard.press('Escape');
     assert(await page.$eval('#player', (el) => el.hidden));
     assert.doesNotMatch(await page.$eval('.episode', (el) => el.textContent), /Folytatás/);
     await open();
     assert.equal(await page.$eval('#video', (v) => v.playbackRate), 1);
+    assert.deepEqual(await page.$eval('#video', (v) => [v.volume, v.muted]), [0.4, false]);
     for (const [width, height] of [[320, 568], [844, 390], [1280, 720]]) {
       await page.setViewport({ width, height });
       assert(await page.$eval('#transport', (el) => el.scrollWidth <= el.clientWidth + 1));
@@ -170,6 +178,7 @@ const server = http.createServer((req, res) => {
     });
     await page.waitForSelector('.mark[aria-pressed=true]');
     assert.doesNotMatch(await page.$eval('.episode', (b) => b.textContent), /Folytatás/);
+    await page.waitForFunction(() => document.activeElement === document.querySelectorAll('.episode')[1]);
     console.log('PASS', format, 'real HTML video, reload, resume at', t, 'seconds, completion');
   } finally {
     await browser.close();

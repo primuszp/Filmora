@@ -248,7 +248,8 @@ const root = path.join(__dirname, '../../dist/Filmtar'),
       await page.$eval('.episode-row:nth-child(2) .mark', (b) => b.getAttribute('aria-pressed')),
       'true',
     );
-    await keys('ArrowRight', 'Enter');
+    assert(await page.$eval('.episode-row:nth-child(3) .episode', (b) => b === document.activeElement));
+    await keys('ArrowUp', 'ArrowRight', 'Enter');
     assert.equal(await page.$eval('.mark:focus', (b) => b.getAttribute('aria-pressed')), 'false');
     await keys('ArrowLeft', 'Escape');
     async function showSeries(name) {

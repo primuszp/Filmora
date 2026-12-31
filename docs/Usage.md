@@ -79,7 +79,7 @@ Csatlakoztasd az A-210-et HDMI-kábellel a tévéhez, és válaszd ki a megfelel
 A lejátszósáv **Elölről** gombja a kiválasztott epizódot vagy filmet nulláról indítja. A megtekintési jelölést nem változtatja meg. A korábbi folytatási pont helyett a következő megállításkor már az új pozíció számít.
 
 - Tévén az OK megjeleníti a rejtett vezérlőket. A középső lejátszógombról két Balra után az Elölről, két Jobbra után a sebesség érhető el. Az OK 1×, 2× és támogatott fájlnál 4× között vált. Gyorskereséskor kimaradhat a hang. A 30 másodperces ugrás visszaállítja a normál sebességet.
-- Böngészőben és Windowson az idősáv mellett tíz másodperces ugrás, szünet és 0,75×–2× közötti sebességválasztó van. A videón állva Home-mal is újrakezdhetsz.
+- Böngészőben és Windowson az idősáv mellett tíz másodperces ugrás, szünet és 0,75×–2× közötti sebességválasztó van. A videón állva Home-mal is újrakezdhetsz. Az M némít.
 - iPhone-on a Filmora a beépített webes lejátszóhoz szükséges képességek hiányában az AVI- és MKV-fájlokhoz előre felajánlja a VLC-t. A **Próba mégis** az eredeti fájlt próbálja lejátszani. A formátumot a kiszolgáló nem változtatja meg.
 
 ## Folytatás

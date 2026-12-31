@@ -16,11 +16,12 @@
     streamTimer = null,
     nativeOwn = false,
     nativePending = false;
-  var pref = { audio: 'hu', sub: 'forced' };
+  var pref = { audio: 'hu', sub: 'forced', volume: 1 };
   try {
     var stored = JSON.parse(localStorage.getItem('pch-language-v1') || '{}');
     if (['hu', 'en', 'auto', 'de', 'fr'].indexOf(stored.audio) >= 0) pref.audio = stored.audio;
     if (['forced', 'off', 'hu', 'en', 'de', 'fr'].indexOf(stored.sub) >= 0) pref.sub = stored.sub;
+    if (stored.volume >= 0 && stored.volume <= 1) pref.volume = Number(stored.volume);
   } catch (e) {}
   var $ = function (id) {
     return document.getElementById(id);
@@ -1069,8 +1070,12 @@
   };
   $('volume').oninput = () => {
     playerVideo.muted = false;
-    playerVideo.volume = Number($('volume').value);
+    playerVideo.volume = pref.volume = Number($('volume').value);
   };
+  $('volume').onchange = () => {
+    try { localStorage.setItem('pch-language-v1', JSON.stringify(pref)); } catch {}
+  };
+  playerVideo.volume = $('volume').value = pref.volume;
   if (iosDevice) {
     $('volume').parentElement.hidden = true;
     if (playerVideo.webkitEnterFullscreen) {
@@ -1105,10 +1110,15 @@
     saveLocal(watchKey(currentTitle, activeVideo), 'yes');
     activeVideo = null;
     updateWatchUI();
+    const row = previousPlay && previousPlay.closest('.episode-row');
+    if (row && row.nextElementSibling) previousPlay = row.nextElementSibling.querySelector('.episode');
     closePlayer();
   });
   document.addEventListener('fullscreenchange', () => {
-    if (!$('detail').hidden && currentTitle && !activeVideo) updateWatchUI();
+    if ($('detail').hidden || !currentTitle || activeVideo) return;
+    updateWatchUI();
+    // The page behind a fullscreen player cannot take focus until the exit has finished.
+    if (previousPlay && document.body.contains(previousPlay)) previousPlay.focus();
   });
   $('send-tv').onclick = () => showTV(currentTitle, activeVideo);
   $('player-options').onclick = function () {
@@ -1347,6 +1357,10 @@
           return;
         }
       }
+      if (key.toLowerCase() === 'm' && !typing && target.tagName !== 'SELECT') {
+        $('mute').click();
+        return;
+      }
       if (
         (key === 'Escape' || key === 'Backspace' || code === 10009) &&
         !typing
@@ -1417,6 +1431,9 @@
       if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
     })
     .catch(function () {
-      $('status').textContent = 'A Popcorn NMJ-adatbázisa nem érhető el. Frissítsd az oldalt.';
+      $('status').textContent = 'A Popcorn NMJ-adatbázisa nem érhető el. ';
+      const retry = make('button', 'action', 'Újrapróbálás');
+      retry.onclick = () => location.reload();
+      $('status').appendChild(retry);
     });
 })();

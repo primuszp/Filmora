@@ -30,6 +30,7 @@
 .mu-card:focus .mu-cover,.mu-card:hover .mu-cover{box-shadow:0 0 0 4px var(--amber)}
 .mu-card:focus strong,.mu-card:hover strong,.mu-row.is-playing .mu-song:not(:focus) strong{color:var(--amber)}
 .mu-card strong,.mu-card small,.mu-copy strong,.mu-copy small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-room strong{font-weight:600}
 .mu-card strong{margin:.85em 0 .25em}
 .mu-layout{display:grid;grid-template-columns:minmax(14em,25%) minmax(0,1fr);gap:4vw;margin-top:1.8em}
 .mu-meta{position:sticky;top:.2em;align-self:start;min-width:0}

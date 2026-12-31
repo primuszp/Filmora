@@ -68,7 +68,7 @@
        <GradientStop Color="#000A111C" Offset=".45"/><GradientStop Color="#420A111C" Offset=".72"/><GradientStop Color="#FF0A111C" Offset="1"/>
       </LinearGradientBrush></Rectangle.Fill></Rectangle>
       <StackPanel Name="HeroText" Margin="38,0,0,4" HorizontalAlignment="Left" VerticalAlignment="Center" Width="560">
-       <Button Name="Return" Click="Back" HorizontalAlignment="Left" Background="#BC1B2939" Content="←   Katalógus" Padding="12,6" Margin="0,0,0,14" Visibility="Collapsed"/>
+       <Button Name="Return" Click="Back" HorizontalAlignment="Left" Background="#BC1B2939" Content="←   Katalógus" Padding="12,6" Margin="0,0,0,20" Visibility="Collapsed"/>
        <TextBlock Name="Kicker" FontSize="12" Foreground="{StaticResource Orange}" FontWeight="Bold"/>
        <TextBlock Name="Headline" Margin="0,4,0,6" FontWeight="Bold" FontSize="41" TextWrapping="Wrap" MaxHeight="112" TextTrimming="CharacterEllipsis"/>
        <DockPanel>
