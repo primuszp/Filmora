@@ -679,28 +679,18 @@ body.controls #caption {
   padding-inline: 14px;
   font-size: 25px;
 }
-#find:before {
-  content: '';
-  display: inline-block;
-  width: 17px;
-  height: 17px;
-  margin-right: 12px;
-  border: 3px solid currentColor;
-  border-radius: 50%;
-  vertical-align: 1px;
-}
-#find:after {
-  content: '';
-  position: absolute;
-  top: 36px;
-  left: 38px;
-  width: 11px;
-  height: 3px;
-  background: currentColor;
-  transform: rotate(45deg);
-}
-#find {
+#filters #find {
   position: relative;
+  padding-left: 49px;
+}
+#find svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
 }
 .no-results {
   grid-column: 1/-1;

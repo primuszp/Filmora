@@ -156,6 +156,7 @@
     function tool(id, text, active) {
       const b = btn(active ? 'chosen' : '', text, () => browse(id));
       b.id = id;
+      if (id === 'find') b.prepend($('search-icon').content.firstElementChild.cloneNode(true));
       bar.appendChild(b);
     }
     const music = btn('music-entry','♫ Zenék', openMusic);
