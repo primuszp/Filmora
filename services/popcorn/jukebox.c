@@ -55,10 +55,9 @@ static void fail(int fd,int status,const char *msg,int head){
 }
 static int starts(const char*s,const char*p){return strncmp(s,p,strlen(p))==0;}
 /* Walk components with openat and O_NOFOLLOW; never expose arbitrary paths. */
-static int open_media(const char *p,int poster){
+static int walk_file(int base,const char *p){
  if(!p||strlen(p)>=PATH_MAX||!p[0]||p[0]=='/'||strchr(p,'\\'))return -1;
- if(!starts(p,video_prefix)&&!(poster&&starts(p,"nmj_database/media/")))return -1;
- char tmp[PATH_MAX];strcpy(tmp,p);int fd=dup(rootfd);if(fd<0)return -1;
+ char tmp[PATH_MAX];strcpy(tmp,p);int fd=dup(base);if(fd<0)return -1;
  char *cur=tmp;
  while(cur){
   char *slash=strchr(cur,'/');if(slash)*slash=0;
@@ -67,6 +66,11 @@ static int open_media(const char *p,int poster){
   if(next<0)return -1;fd=next;if(!slash)break;cur=slash+1;
  }
  struct stat st;if(fstat(fd,&st)||!S_ISREG(st.st_mode)){close(fd);return -1;}return fd;
+}
+static int open_media(const char *p,int poster){
+ if(!p||strlen(p)>=PATH_MAX||!p[0]||p[0]=='/'||strchr(p,'\\'))return -1;
+ if(!starts(p,video_prefix)&&!(poster&&starts(p,"nmj_database/media/")))return -1;
+ return walk_file(rootfd,p);
 }
 static const char *mime(const char *p,int poster){
  const char *x=strrchr(p,'.');if(!x)return NULL;
@@ -340,6 +344,7 @@ static void subtitle_endpoint(int fd,sqlite3 *db,int video,int idx,int head){
  sqlite3_str_appendall(o,"]}");free(list);send_json(fd,o,head);
 }
 
+#include "music.h"
 #include "samsung.h"
 #include "remove_movie.h"
 
@@ -425,6 +430,10 @@ static void handle(int fd){
   fail(fd,404,"Not found",head);return;
  }
  if(!strcmp(path,"/health")){reply(fd,200,"OK","application/json",removal_channel<0?"{\"app\":\"PCH Jukebox\",\"readOnly\":true}":"{\"app\":\"PCH Jukebox\",\"readOnly\":false}",head);return;}
+ int track=id_path(path,"/audio/"),art=id_path(path,"/album-art/");
+ if(track>0||art>0||!strcmp(path,"/api/music")){
+  music_request(fd,track>0?track:art,art>0,rp,head);return;
+ }
  int remote=id_path(path,"/api/popcorn/");
  if(remote>0&&!hdmi){fail(fd,403,"Player request required",head);return;}
  int wall=id_path(path,"/wallpaper/");int title=id_path(path,"/api/title/"),poster=id_path(path,"/poster/"),video=id_path(path,"/video/");
@@ -467,7 +476,7 @@ static int configure(const char *host,const char *root,const char *folder,const 
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.13.0; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.14.0; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;

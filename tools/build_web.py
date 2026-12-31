@@ -17,6 +17,7 @@ def build(portable=False):
     html = (source / 'index.html').read_text(encoding='utf-8')
     css = (source / 'screen.css').read_text(encoding='utf-8')
     css += '\n' + (ROOT / 'apps/shared/remove.css').read_text(encoding='utf-8')
+    css += '\n' + (ROOT / 'apps/shared/music.css').read_text(encoding='utf-8')
     mapping = artwork(portable)
     js = client_js('web', mapping)
     controller = (source / 'popcorn.js').read_text(encoding='utf-8')

@@ -131,6 +131,7 @@ public sealed record SubtitleList(Subtitle[] Subtitles);
 
 public sealed class Viewing
 {
+    public Dictionary<string,List<string>> MusicLists { get; set; } = [];
     public HashSet<int> Seen { get; set; } = [];
     public int SortIndex { get; set; }
     public HashSet<int> Favorites { get; set; } = [];

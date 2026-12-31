@@ -98,6 +98,7 @@
       .trim();
   }
   /* FILMORA_SHARED */
+  const openMusic = musicRoom(base, true);
   function scene(id) {
     return 'scene-' + catalog.artwork(id) + '.jpg';
   }
@@ -157,6 +158,9 @@
       b.id = id;
       bar.appendChild(b);
     }
+    const music = btn('music-entry','♫ Zenék', openMusic);
+    music.id = 'music-open';
+    bar.appendChild(music);
     const sortNames = { title: 'Cím A–Z', year: 'Év ↓', rating: 'Értékelés ↓' };
     const order = catalog.order();
     const sort = btn('', sortNames[order], () => {

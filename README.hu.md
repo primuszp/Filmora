@@ -4,7 +4,7 @@
 
 [English](README.md) · **Magyar**
 
-**Otthoni filmtár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A kezelőfelület magyar nyelvű.
+**Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A kezelőfelület magyar nyelvű.
 
 Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a telefonnak, tévének vagy számítógépnek. A **Popcorn HDMI** módban maga az A-210 dekódolja a videót a hozzá csatlakoztatott tévé számára. A fejlesztői számítógépet mindkét esetben kikapcsolhatod.
 
@@ -168,6 +168,17 @@ A projekt Tizen 6.5-öt és Samsung AVPlay-t támogató tévére készült. Az A
 
 Telepítsd a **.NET 10 Desktop Runtime x64** és a **VLC 3 x64** programot az alapértelmezett helyre. A kicsomagolt fájlokat tartsd együtt. Első indításkor add meg a kiszolgáló címét, például `192.168.1.40:8095`. Az alapértelmezett port 8095. A WPF-alkalmazás a LibVLCSharp könyvtárral saját ablakában játszik le. A Ctrl+F a keresőre ugrik, az F5 frissít, a szóköz szüneteltet, az F vagy F11 teljes képernyőre vált, a Balra és Jobbra tíz másodpercet ugrik, az Esc visszalép.
 
+## Zenék és hangoskönyvek
+
+A **♫ Zenék** gomb a böngészőben a Filmora felirat mellett, a Samsung és Windows alkalmazásban a Kedvencek után található. A tévén a borítófal első sorából a felfelé nyíllal éred el a menüt. Az OK megnyitja a kiválasztott albumot. A Vissza gombbal visszatérhetsz a borítókhoz, miközben szól a zene. A filmtárba való visszalépés leállítja a zenét.
+
+- Az **Albumok** és a **Hangoskönyvek** külön böngészhetők. A kereső az adott gyűjteményben előadóra, albumra, számcímre, műfajra és évre is keres, ékezet nélkül is.
+- Az album adatlapján a számok és időtartamuk mellett a rendelkezésre álló címkék és az első szám hangformátuma is látható. Indíthatod a teljes albumot, választhatsz kezdőszámot vagy kérhetsz véletlen sorrendet. A lejátszósávon szüneteltethetsz, számot válthatsz és beletekerhetsz a felvételbe.
+- A **＋** gomb egy számot, a **Listához** gomb egy egész albumot ad a saját listádhoz. A **Listáim** nézetben új listát hozhatsz létre, átnevezheted, a nyilakkal átrendezheted, a mínusz gombbal pedig kivehetsz belőle számokat. A lista törlése érintetlenül hagyja a hangfájlokat.
+- A listákat minden készülék helyben tárolja. Böngészőben ugyanazt a címet és portot használd. A webhely adatainak törlése a helyi listákat is eltávolítja. A fájlok áthelyezése vagy átnevezése után újra add hozzá őket a listákhoz.
+
+A zenetárhoz külön beállított ReadyMedia 1.3.3 szükséges, amely az NMJ-köteten található `Music` könyvtárat indexeli. A `Music/Audiobooks/` alatti fájlok és az `Audiobook` műfajú számok hangoskönyvként jelennek meg. A szerver a helyi mappaborítót, majd a ReadyMedia borítóját keresi. Hiányzó képnél hangjegyet látsz. Új fájlok indexelése után nyisd meg újra a Zenék nézetet. MP3, FLAC, M4A, Ogg és WAV fájlokat kínál a szerver. A lejátszhatóság a böngésző, a tévé vagy a Windows alatti VLC képességeitől függ.
+
 <a id="architecture"></a>
 ## Architektúra
 
@@ -209,6 +220,8 @@ A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a 
 
 <a id="api"></a>
 ## HTTP API
+
+A zenetár végpontjai · `GET /api/music`, `GET /audio/<id>`, `GET /album-art/<id>`
 
 A `GET` a tartalmat, a `HEAD` a fejléceket kéri le. Az alábbi PowerShell-példa ellenőrzi a folyamatot, majd videó letöltése nélkül lekéri az első cím adatlapját.
 

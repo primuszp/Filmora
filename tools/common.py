@@ -32,6 +32,7 @@ def artwork(portable):
 def client_js(name, mapping):
     shared = (ROOT / 'apps/shared/catalog.js').read_text(encoding='utf-8')
     shared += '\n' + (ROOT / 'apps/shared/remove.js').read_text(encoding='utf-8')
+    shared += '\n' + (ROOT / 'apps/shared/music.js').read_text(encoding='utf-8')
     js = (ROOT / 'apps' / name / 'app.js').read_text(encoding='utf-8')
     return js.replace('/* FILMORA_SHARED */',shared.replace('window.filmoraArtwork',json.dumps(mapping)))
 
@@ -44,6 +45,7 @@ def stage_tv(portable=False):
         data = client_js('tizen', mapping) if name=='app.js' else (ROOT / 'apps/tizen' / name).read_text(encoding='utf-8')
         if name == 'screen.css':
             data += '\n' + (ROOT / 'apps/shared/remove.css').read_text(encoding='utf-8')
+            data += '\n' + (ROOT / 'apps/shared/music.css').read_text(encoding='utf-8')
         data = data.replace('{{JUKEBOX_URL}}', base)
         (out / name).write_bytes(data.encode('utf-8'))
     for old in out.glob('scene-*.jpg'):

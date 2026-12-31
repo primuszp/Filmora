@@ -4,7 +4,7 @@
 
 **English** · [Magyar](README.hu.md)
 
-A home movie and TV library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. The interface is currently in Hungarian.
+A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. The interface is currently in Hungarian.
 
 The A-210 serves the catalogue and streams original files to the phone, TV or PC for local decoding. In **Popcorn HDMI** mode the A-210 itself decodes the video for a directly connected TV. The development PC can stay off in either case.
 
@@ -168,6 +168,17 @@ Use a Samsung TV compatible with the project's Tizen 6.5 target and AVPlay. Enab
 
 Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Windows location. Keep the extracted files together. Enter `192.168.1.40:8095` at first launch. The default port is 8095. WPF uses LibVLCSharp to play inside the application. Ctrl+F focuses search, F5 refreshes, Space pauses, F or F11 toggles full screen, Left/Right seeks ten seconds and Esc backs out.
 
+## Music and audiobooks
+
+Open **♫ Zenék** beside the Filmora logo in the browser or after **Kedvencek** on Samsung and Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. Back returns to the album grid while music continues. Leaving the music section stops playback.
+
+- Browse **Albumok** (albums) and **Hangoskönyvek** (audiobooks) separately. Search the current collection by artist, album, track, genre or year. Accents are optional.
+- Album details show available tags, track durations and the first track’s audio format. Play in order, shuffle or start at a track. The player bar supports pause, previous, next and seeking.
+- Use **＋** beside a track or **Listához** for an album. Open **Listáim** to create, rename or delete playlists. Use the arrows to reorder tracks and minus to remove an entry. Deleting a playlist leaves the original audio files intact.
+- Each device stores its own lists. Use the same address and port in the browser. Clearing site data removes local playlists. Add tracks again if you move or rename their files.
+
+Music requires a separately configured ReadyMedia 1.3.3 index for the `Music` directory on the NMJ drive. Files in `Music/Audiobooks/` or tagged with the genre `Audiobook` appear as audiobooks. Filmora looks for folder artwork first, then ReadyMedia artwork, with a music note as fallback. Reopen Music after indexing new files. The server offers MP3, FLAC, M4A, Ogg and WAV. Codec support depends on the browser, TV or VLC on Windows.
+
 <a id="architecture"></a>
 ## Architecture
 
@@ -209,6 +220,8 @@ Sort order belongs to a library, favourites and season selection to a title, wat
 
 <a id="api"></a>
 ## HTTP API
+
+Music endpoints · `GET /api/music`, `GET /audio/<id>`, `GET /album-art/<id>`
 
 Use `GET` for content or `HEAD` for headers. The following PowerShell example checks the process and looks up a title without downloading video.
 

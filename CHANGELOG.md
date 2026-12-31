@@ -1,5 +1,11 @@
 # Változásnapló
 
+## 0.14.0 · 2026. december 31.
+
+- Zenék és hangoskönyvek a webes, Samsung Tizen és Windows alkalmazásban. A ReadyMedia adja a címkéket és a mappaborítók mellett használható képeket.
+- Új lejátszósáv, keresés, keverés és eszközönként tárolt, szerkeszthető lejátszási listák.
+- A zenei HTTP-felület csak olvasást enged. A szerver a hangfájlokat átkódolás nélkül továbbítja.
+
 ## 0.13.0 · 2026. december 31.
 
 - A Filmora a véglegesített filmtörlések után automatikus ReadyMedia-frissítést kérhet. A külön bekapcsolható segéd foglaltság esetén később próbálkozik.

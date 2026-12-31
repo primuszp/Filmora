@@ -51,6 +51,12 @@ const titles = [
       page.on('request', (req) => {
         const file = new URL(req.url()).pathname.slice(1);
         let obj;
+        if (file === 'api/music') {
+          obj = {library, tracks:['Árnyék','Hold','Fejezet'].map((title,i)=>({
+            id:500+i,key:'song-'+i,title,album:i===2?'Mesék':'Próba',artist:'Teszt',creator:'Teszt',
+            genre:'Pop',date:'2020',duration:'0:03:00',format:'mp3',number:i+1,book:i===2
+          }))};
+        }
         if (file === 'api/tv' || file.startsWith('api/tv/')) {
           assert.equal(req.headers()['x-filmora-player'], 'tv');
           if (file === 'api/tv') obj = [{id:1, name:'Studio'}, {id:2, name:'Hall'}];
@@ -372,6 +378,40 @@ const titles = [
       await page.waitForFunction(() => document.querySelectorAll('.card').length === 2);
       assert(removed && previews === 2);
       console.log('Mock movie deletion OK: cancel, preview, confirm, refreshed catalog');
+      await page.click('#music-open');
+      await page.waitForSelector('.mu-card');
+      assert.equal(await page.$$eval('.mu-card',els=>els.length),1);
+      await page.type('.mu-heading input','arnyek');
+      assert.equal(await page.$eval('.mu-song strong',el=>el.textContent),'Árnyék');
+      await key('Escape');
+      await page.click('.mu-card');
+      await page.click('.mu-actions button:last-child');
+      await page.click('.mu-box .mu-primary');
+      await page.type('.mu-box input','Nyár');
+      await page.click('.mu-box .mu-primary');
+      await key('Escape');
+      await page.click('.mu-tab:nth-child(4)');
+      await page.click('.mu-card');
+      await page.click('[aria-label="Lejjebb"]');
+      await key('Escape'); await key('Escape');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForSelector('.card');
+      await page.click('#music-open');
+      await page.waitForSelector('.mu-card');
+      await page.click('.mu-tab:nth-child(3)');
+      assert.equal(await page.$eval('.mu-card strong',el=>el.textContent),'Mesék');
+      await page.click('.mu-tab:nth-child(4)');
+      assert.equal(await page.$eval('.mu-card strong',el=>el.textContent),'Nyár');
+      await page.click('.mu-card');
+      assert.equal(await page.$eval('.mu-song strong',el=>el.textContent),'Hold');
+      await page.click('[aria-label="Levétel a listáról"]');
+      assert.equal(await page.$$eval('.mu-song',els=>els.length),1);
+      await page.click('.mu-actions button:last-child');
+      await page.click('.mu-box button:last-child');
+      assert.equal(await page.$$eval('.mu-card',els=>els.length),0);
+      await key('Escape');
+      assert.equal(await count(),2);
+      console.log('Music OK: search, books, playlists, ordering, reload, removal and return');
       assert.deepEqual(errors, []);
       console.log(tv ? 'TV' : 'Web', 'OK: local state, artwork, search, combined genre/type');
       await ctx.close();

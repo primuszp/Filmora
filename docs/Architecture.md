@@ -113,3 +113,15 @@ A JavaScript-kliensek ezredmásodperceket mentenek, nagyjából tíz másodpercn
 ## Kiadások határa
 
 A helyi összeállítás felhasználhatja a `.local` könyvtár saját cím-, kép- és SQL-beállításait. A hordozható csomag külön munkakönyvtárban készül, a [release.py](../tools/release.py) tételes fájllistájából. A [setup.py](../tools/setup.py) a célhálózat címével készíti elő a Tizen-projektet és a szerver konfigurációját. A tévés aláírás a telepítő saját környezetében történik.
+
+## Zenei katalógus
+
+A filmek forrása az NMJ. A zenei útvonalakat a `services/popcorn/music.h` kezeli a ReadyMedia külön, csak olvasásra megnyitott SQLite-adatbázisából (`/nmt/readymedia-1.3.3/catalog/files.db`). Az adatbázis és a képek olvasási jogosultsága a Filmora szolgáltatás felhasználójának szükséges. A hiányzó zenei adatbázis 503-as választ eredményez a zenei végpontokon. A filmes katalógus ettől függetlenül használható.
+
+| GET vagy HEAD | Tartalom |
+| --- | --- |
+| `/api/music` | Könyvtárazonosító és a számok címkéi, lemez- és sorszám, időtartam és hangformátum |
+| `/album-art/<id>` | A helyi mappa borítója vagy a ReadyMedia képe |
+| `/audio/<id>` | Eredeti hangfájl, HTTP Range támogatással |
+
+A kliens számítja a csoportokat az album címe és a hangoskönyv-jelölés alapján. Azonos című albumok ezért összeolvadhatnak. A listákban a relatív útvonalból képzett kulcs szerepel. Ez az azonosító újraindexeléskor is használható, ha a fájl útvonala ugyanaz marad. A böngésző és a Tizen az `apps/shared/music.js` és `music.css` fájlokat használja, a WPF saját `MusicView` nézetet és LibVLC-t kapott. Egyik kliens sem ír a zenetárba.

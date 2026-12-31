@@ -14,8 +14,12 @@
      <TextBlock Text="Filmora" Margin="9,0,0,2" FontWeight="Bold" FontSize="26" VerticalAlignment="Center"/>
     </StackPanel>
     <StackPanel Grid.Column="1" Name="Tabs" Orientation="Horizontal" VerticalAlignment="Center">
+     <StackPanel.Resources>
+      <Style TargetType="Button" BasedOn="{StaticResource Btn}"><Setter Property="Padding" Value="11,9"/></Style>
+     </StackPanel.Resources>
      <Button Content="Minden" Click="SelectTab" Tag="all"/><Button Content="Filmek" Click="SelectTab" Tag="1"/>
      <Button Content="Sorozatok" Click="SelectTab" Tag="2"/><Button Content="Kedvencek" Click="SelectTab" Tag="fav"/>
+     <Button Content="♫  Zenék" Name="MusicTab" Click="OpenMusic" Tag="music"/>
     </StackPanel>
     <Border x:Name="SearchBox" Grid.Column="2" MaxWidth="330" Height="40" Margin="16,0,10,0" BorderThickness="1" CornerRadius="10">
      <Border.Style>
@@ -107,6 +111,7 @@
     </StackPanel>
    </ScrollViewer>
   </Grid>
+  <ContentControl Name="MusicHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
   <Border Name="Message" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16,24" Padding="18,11" Background="#FA25364B" CornerRadius="10">
     <TextBlock Name="Notice" TextWrapping="Wrap" MaxWidth="680"/>
   </Border>

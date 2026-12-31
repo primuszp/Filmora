@@ -63,6 +63,24 @@ with tempfile.TemporaryDirectory() as tmp:
         try:
             line = server.stderr.readline()
             assert line.startswith('READY'), (line,server.poll())
+            request('/api/music',503)
+            (root/'Music').mkdir()
+            (root/'Music/sample.mp3').write_bytes(b'0123456789')
+            (root/'Music/Folder.jpg').write_bytes(b'cover')
+            (root/'Music/link.mp3').symlink_to(root/'other.mp4')
+            (root/'ready').mkdir()
+            with sqlite3.connect(root/'ready/files.db') as music:
+                music.execute('CREATE TABLE DETAILS(ID,PATH,MIME,TITLE,ARTIST,ALBUM,CREATOR,GENRE,DATE,DURATION,TRACK,DISC,BITRATE,SAMPLERATE,ALBUM_ART)')
+                music.execute('CREATE TABLE ALBUM_ART(ID,PATH)')
+                for i,name in enumerate(['Music/sample.mp3','Music/link.mp3','Music/../outside.mp3','other.mp4'],1):
+                    music.execute('INSERT INTO DETAILS(ID,PATH,MIME,TITLE) VALUES(?,?,?,?)',(i,tmp+'/'+name,'audio/mpeg','Árvíz'))
+            song=json.loads(request('/api/music'))['tracks'][0]
+            assert song['title']=='Árvíz' and len(song['key'])==16
+            assert request('/audio/1',206,Range='bytes=2-5')==b'2345'
+            assert request('/album-art/1')==b'cover'
+            for i in [2,3,4,99]: request('/audio/'+str(i),404)
+            request('/audio/1',405,'POST')
+            print('PASS music metadata, art, ranges, path boundaries and optional database')
             assert request('/') == b'Filmora'
             assert request('/avi-0822/index.js') == b'decoder'
             request('/avi-0822/libav.wasm',404)

@@ -110,6 +110,7 @@
   }
   var scenes = window.filmoraScenes;
   /* FILMORA_SHARED */
+  $('music-open').onclick = musicRoom(location.origin, false);
   function clean(t) {
     return String(t || '')
       .replace(/&apos;|&#39;/g, "'")

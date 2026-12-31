@@ -36,9 +36,32 @@ public partial class MainWindow
             Snap("desktop-shelf");
             Check(Backdrop.Source != null, "hero image");
             Check(Shelf.Children.OfType<Button>().Take(3).All(b => ((Image)((Grid)((StackPanel)b.Content).Children[0]).Children[0]).Source != null), "first posters");
+            if (Environment.GetEnvironmentVariable("FILMORA_TEST_MUSIC")=="1")
+            {
+                MusicTab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var music=(MusicView)MusicHost.Content;
+                for (int i=0;i<100 && !music.Body.Children.OfType<WrapPanel>().Any();i++) await Task.Delay(150);
+                var albums=music.Body.Children.OfType<WrapPanel>().Single();
+                Check(albums.Children.Count>0,"music albums "+albums.Children.Count);
+                await Task.Delay(1800);
+                Snap("desktop-music");
+                var tile=(Button)albums.Children[0];
+                Check(((Grid)((StackPanel)tile.Content).Children[0]).Children.OfType<Image>().First().Source!=null,"album artwork");
+                tile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var layout=(DockPanel)music.Body.Children[0];
+                var play=(Button)((WrapPanel)((StackPanel)layout.Children[1]).Children[0]).Children[0];
+                play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                for (int i=0;i<80 && music.Seek.Value<=0;i++) await Task.Delay(150);
+                Check(music.Seek.Value>0 && music.SongTitle.Text.Length>0,"audio playback (dummy output)");
+                Snap("desktop-songs");
+                music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(MusicHost.Content==null && Shell.IsVisible,"back to films");
+            }
             // A locally assigned selected color must not hide the focused caption.
             foreach (Button button in Tabs.Children)
             {
+                if (button==MusicTab) continue;
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 button.Focus();
                 UpdateLayout();

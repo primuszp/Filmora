@@ -77,6 +77,7 @@ public partial class MainWindow : Window
     }
     void ClosingApp(object? sender, CancelEventArgs e)
     {
+        (MusicHost.Content as MusicView)?.Dispose();
         session.Cancel();
         debounce.Stop(); toast.Stop();
         if (server != null) Save();
@@ -589,8 +590,28 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Tell("A lejátszót nem sikerült elindítani. " + ex.Message); }
     }
+    void OpenMusic(object sender, RoutedEventArgs e)
+    {
+        if (server == null || connecting || MusicHost.Content != null) return;
+        debounce.Stop();
+        Shell.Visibility = Visibility.Collapsed;
+        MusicHost.Visibility = Visibility.Visible;
+        MusicHost.Content = new MusicView(server, state.MusicLists, Save, Tell, () =>
+        {
+            (MusicHost.Content as MusicView)?.Dispose();
+            MusicHost.Content = null;
+            MusicHost.Visibility = Visibility.Collapsed;
+            Shell.Visibility = Visibility.Visible;
+            MusicTab.Focus();
+        });
+    }
     void KeyPressed(object sender, KeyEventArgs e)
     {
+        if (MusicHost.Content is MusicView music)
+        {
+            music.HandleKey(e);
+            return;
+        }
         if (Preferences.Visibility == Visibility.Visible)
         {
             if (e.Key == Key.Escape) CancelSettings(sender, e);
