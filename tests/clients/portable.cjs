@@ -29,7 +29,7 @@ const titles = [
       page.setDefaultTimeout(4000);
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      let access = 'unpaired';
+      let access = 'unpaired', largeMusic = false;
       const device = {code:'00001234',kind:'iPhone'};
       let library = 'alpha', removed = false, previews = 0;
       if (tv) await page.evaluateOnNewDocument(() => {
@@ -56,6 +56,14 @@ const titles = [
             id:500+i,key:'song-'+i,title,album:i===2?'Mesék':'Próba',artist:'Teszt',creator:'Teszt',
             genre:'Pop',date:'2020',duration:'0:03:00',format:'mp3',number:i+1,book:i===2
           }))};
+        }
+        if (file === 'api/music' && largeMusic) {
+          const tracks=[];
+          for (let a=0;a<25;a++) for (let n=0;n<11;n++) {
+            tracks.push({...obj.tracks[0],id:1000+tracks.length,key:'t-'+tracks.length,number:n+1,
+              album:'Album '+String(a).padStart(2,'0'), title:'Dal '+(n+1),genre:'Rock &amp;amp; Pop'});
+          }
+          obj.tracks=tracks;
         }
         if (file === 'api/tv' || file.startsWith('api/tv/')) {
           assert.equal(req.headers()['x-filmora-player'], 'tv');
@@ -411,6 +419,30 @@ const titles = [
       assert.equal(await page.$$eval('.mu-card',els=>els.length),0);
       await key('Escape');
       assert.equal(await count(),2);
+      if(tv){
+        largeMusic=true;
+        const heights = sel=>page.$$eval(sel,nodes=>nodes.map(n=>n.offsetHeight));
+        const active = ()=>page.evaluate(()=>document.activeElement.closest('[data-index]')?.dataset.index);
+        assert.deepEqual(await heights('#filters button'),Array(8).fill(60));
+        await page.click('#music-open');
+        await page.waitForSelector('.mu-card');
+        assert.deepEqual(await heights('.mu-heading button,.mu-heading input'),Array(5).fill(60));
+        assert.equal(await page.$$eval('.mu-card',els=>els.length),12);
+        await key('ArrowDown');await key('ArrowDown');
+        assert.equal(await active(),'12');
+        await key('ArrowLeft');assert.equal(await active(),'11');
+        await key('ArrowRight');await key('ArrowDown');await key('ArrowDown');
+        assert.equal(await active(),'24');
+        await key('Enter');
+        assert.equal(await page.$$eval('.mu-song',els=>els.length),8);
+        assert.match(await page.$eval('.mu-about p',e=>e.textContent),/Rock & Pop/);
+        for(let i=0;i<9;i++)await key('ArrowDown');
+        assert.equal(await active(),'8');
+        assert(await page.$eval('.mu-body',e=>e.scrollHeight===e.clientHeight && e.scrollWidth===e.clientWidth));
+        await key('Escape');assert.equal(await active(),'24');
+        await key('Escape');
+        console.log('TV menu heights, album and track pagination, return focus OK');
+      }
       console.log('Music OK: search, books, playlists, ordering, reload, removal and return');
       assert.deepEqual(errors, []);
       console.log(tv ? 'TV' : 'Web', 'OK: local state, artwork, search, combined genre/type');

@@ -34,6 +34,7 @@ public partial class MainWindow
             Check(movies.Count > 0, "catalog " + movies.Count);
             await Task.Delay(3200);
             Snap("desktop-shelf");
+            Check(Tabs.Children.OfType<Button>().All(b=>b.ActualHeight==40),"film menu heights");
             Check(Backdrop.Source != null, "hero image");
             Check(Shelf.Children.OfType<Button>().Take(3).All(b => ((Image)((Grid)((StackPanel)b.Content).Children[0]).Children[0]).Source != null), "first posters");
             if (Environment.GetEnvironmentVariable("FILMORA_TEST_MUSIC")=="1")
@@ -44,6 +45,7 @@ public partial class MainWindow
                 var albums=music.Body.Children.OfType<WrapPanel>().Single();
                 Check(albums.Children.Count>0,"music albums "+albums.Children.Count);
                 await Task.Delay(1800);
+                Check(music.Nav.Children.OfType<Button>().All(b=>b.ActualHeight==40) && music.SearchBox.ActualHeight==40,"music menu heights");
                 Snap("desktop-music");
                 var tile=(Button)albums.Children[0];
                 Check(((Grid)((StackPanel)tile.Content).Children[0]).Children.OfType<Image>().First().Source!=null,"album artwork");

@@ -676,8 +676,12 @@ body.controls #caption {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-inline: 14px;
-  font-size: 25px;
+  padding: 0 15px;
+  margin: 0 3px;
+  height: 60px;
+  font: 600 23px/1.2 Arial, sans-serif;
+  letter-spacing: -.3px;
+  border-radius: 12px;
 }
 #filters #find {
   position: relative;
@@ -830,3 +834,237 @@ body.controls #caption {
 #remove-film { position: absolute; top: -100px; right: 315px; font-size: 26px; background: #101b2cda; color: #ffb6b4; }
 #remove-film:focus { background: #ffbc61; color: #101923; }
 body .remove-layer { font-size: 29px; }
+
+/* The TV canvas is always 1920 × 1080. Keep touch layouts out of the TV controls. */
+#filters #music-open {
+  margin: 0 3px;
+  font: 600 23px/1.2 Arial, sans-serif;
+  padding: 0 14px;
+  height: 60px;
+}
+#filters #music-open:not(:focus) {
+  color: #ffca80;
+  background: #ffbc6114;
+  border-color: transparent;
+}
+#filters button:focus, #filters #music-open:focus {
+  background: #ffbc61;
+  color: #101923;
+}
+#filters #genres, #filters #find { min-width: 154px; }
+#count { min-width: 210px; font-size: 23px; font-variant-numeric: tabular-nums; }
+#seasons button, #favorite, #remove-film {
+  height: 60px;
+  padding: 0 22px;
+  font: 600 24px/1.2 Arial, sans-serif;
+}
+#favorite { min-width: 260px; }
+#remove-film { right: 340px; }
+
+#music-room.mu-tv {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  --edge: 86px;
+  font: 25px/1.25 Arial, sans-serif;
+  background: radial-gradient(ellipse at 18% 0%, #1b334b, transparent 62%), #0a111c;
+}
+#music-room.mu-tv .mu-body {
+  padding: 52px var(--edge) 40px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#music-room.mu-tv button, #music-room.mu-tv input {
+  font-family: Arial, sans-serif;
+  letter-spacing: -.3px;
+  transition: none;
+}
+#music-room.mu-tv button:focus { box-shadow: none; }
+#music-room.mu-tv button:not(.mu-card):focus { color: #101923; background: #ffbc61; }
+#music-room.mu-tv .mu-heading, #music-room.mu-tv .mu-actions {
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+#music-room.mu-tv .mu-heading { height: 74px; }
+#music-room.mu-tv .mu-heading button,
+#music-room.mu-tv .mu-heading .mu-input,
+#music-room.mu-tv .mu-actions button {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 0;
+  height: 60px;
+  padding: 0 22px;
+  border-radius: 12px;
+}
+#music-room.mu-tv .mu-heading .mu-input { width: 495px; font-weight: 400; }
+#music-room.mu-tv .mu-tab:not(:focus) { color: #bcc9d6; }
+#music-room.mu-tv .mu-tab[aria-pressed=true]:not(:focus) { color: #fff; background: #324457; }
+#music-room.mu-tv .mu-page {
+  width: 165px;
+  text-align: right;
+  font-size: 23px;
+  color: #bcc9d6;
+  font-variant-numeric: tabular-nums;
+}
+#music-room.mu-tv.mu-detail .mu-page { margin-left: auto; width: auto; }
+#music-room.mu-tv .mu-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#music-room.mu-tv .mu-intro {
+  display: flex;
+  align-items: baseline;
+  margin: 24px 0 28px;
+  flex-shrink: 0;
+}
+#music-room.mu-tv .mu-intro .mu-eyebrow { display: none; }
+#music-room.mu-tv .mu-intro h1, #music-room.mu-tv .mu-content > h2 {
+  margin: 0 22px 0 0;
+  font-size: 44px;
+  letter-spacing: -1.25px;
+  line-height: 1.15;
+}
+#music-room.mu-tv .mu-content > h2 { margin: 20px 0; }
+#music-room.mu-tv .mu-intro small { font-size: 23px; }
+#music-room.mu-tv .mu-grid {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  grid-template-rows: repeat(2,minmax(0,1fr));
+  grid-gap: 22px 32px;
+  align-items: start;
+}
+#music-room.mu-tv .mu-card {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+#music-room.mu-tv .mu-cover {
+  display: block;
+  position: relative;
+  aspect-ratio: auto;
+  border-radius: 14px;
+  background: linear-gradient(140deg,#674539,#26394f 75%);
+  text-align: center;
+}
+#music-room.mu-tv .mu-cover:before { content: none; }
+#music-room.mu-tv .mu-cover img,
+#music-room.mu-tv .mu-small img {
+  left: 0;
+  top: 0;
+}
+#music-room.mu-tv .mu-card .mu-cover {
+  width: 256px;
+  height: 256px;
+  line-height: 256px;
+  flex: none;
+}
+#music-room.mu-tv .mu-card:focus .mu-cover {
+  box-shadow: 0 0 0 5px #ffbc61, 0 14px 26px #0005;
+}
+#music-room.mu-tv .mu-card strong,
+#music-room.mu-tv .mu-card small {
+  width: 256px;
+  line-height: 1.2;
+  text-align: left;
+  flex: none;
+}
+#music-room.mu-tv .mu-card strong { margin: 15px 0 5px; font-size: 24px; }
+#music-room.mu-tv .mu-card small { font-size: 21px; }
+#music-room.mu-tv .mu-layout {
+  margin: 22px 0 0;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: 567px minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  grid-gap: 76px;
+}
+#music-room.mu-tv .mu-meta {
+  position: static;
+  align-self: stretch;
+  min-height: 0;
+}
+#music-room.mu-tv .mu-meta .mu-cover {
+  max-width: none;
+  width: 540px;
+  height: 540px;
+  line-height: 540px;
+  border-radius: 22px;
+  box-shadow: 0 12px 35px #0006;
+}
+#music-room.mu-tv .mu-about { margin-top: 24px; }
+#music-room.mu-tv .mu-about .mu-eyebrow { font-size: 18px; letter-spacing: 3px; }
+#music-room.mu-tv .mu-about h2 {
+  margin: 8px 0 10px;
+  font-size: 43px;
+  line-height: 1.12;
+  letter-spacing: -1.2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#music-room.mu-tv .mu-about strong,
+#music-room.mu-tv .mu-about p,
+#music-room.mu-tv .mu-about small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#music-room.mu-tv .mu-about strong { font-size: 27px; color: #ffca81; }
+#music-room.mu-tv .mu-about p { font-size: 22px; margin: 12px 0 5px; }
+#music-room.mu-tv .mu-about small { font-size: 21px; }
+#music-room.mu-tv .mu-songs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#music-room.mu-tv .mu-actions { margin: 0 0 20px; gap: 14px; }
+#music-room.mu-tv .mu-actions .mu-primary:not(:focus) { background: #344255; color: #ffd092; }
+#music-room.mu-tv .mu-tracks {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: repeat(8,minmax(0,1fr));
+}
+#music-room.mu-tv .mu-row { padding: 3px 0; gap: 10px; min-height: 0; }
+#music-room.mu-tv .mu-song {
+  height: 100%;
+  min-height: 0;
+  padding: 0 22px;
+  gap: 18px;
+  border-radius: 12px;
+}
+#music-room.mu-tv .mu-row .mu-icon {
+  width: 60px;
+  height: 60px;
+  font-size: 29px;
+  padding: 0;
+  min-height: 0;
+  border-radius: 12px;
+}
+#music-room.mu-tv .mu-song strong { font-size: 25px; }
+#music-room.mu-tv .mu-song small { font-size: 20px; margin-top: 3px; }
+#music-room.mu-tv .mu-song .mu-number { font-size: 21px; }
+#music-room.mu-tv .mu-player { height: 116px; padding: 15px var(--edge); flex: none; }
+#music-room.mu-tv .mu-player .mu-small { height: 80px; width: 80px; }
+#music-room.mu-tv .mu-player .mu-primary:not(:focus) { background: #344255; color: white; }
+#music-room.mu-tv.mu-playing .mu-meta .mu-cover { width: 475px; height: 475px; line-height: 475px; }
+#music-room.mu-tv.mu-playing .mu-about { margin-top: 19px; }
+#music-room.mu-tv.mu-playing .mu-about h2 { font-size: 38px; }
+#music-room.mu-tv.mu-playing .mu-card .mu-cover { width: 235px; height: 235px; line-height: 235px; }
+#music-room.mu-tv.mu-playing .mu-card strong, #music-room.mu-tv.mu-playing .mu-card small { width: 235px; }

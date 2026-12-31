@@ -21,7 +21,41 @@ static const char *audio_mime(const char *file){
  if(!strcasecmp(x,"wav"))return "audio/wav";
  return NULL;
 }
+static uint64_t music_key(const char *rel){
+ uint64_t key=14695981039346656037ULL;
+ for(const unsigned char *p=(const unsigned char*)rel;*p;p++)key=(key^*p)*1099511628211ULL;
+ return key;
+}
+/* Full-size artwork only. No title matching: compilations can share a name. */
+static int album_poster(const char *rel,const char **type){
+ int dir=open(APP "/album-art",O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+ int file=-1;
+ if(dir>=0){
+  char name[32];
+  snprintf(name,sizeof(name),"%016llx.jpg",(unsigned long long)music_key(rel));
+  file=walk_file(dir,name);close(dir);
+  if(file>=0){*type="image/jpeg";return file;}
+ }
+ sqlite3 *nmj=database(0);
+ if(!nmj)return -1;
+ sqlite3_db_config(nmj,SQLITE_DBCONFIG_TRUSTED_SCHEMA,0,NULL);
+ sqlite3_stmt *s=NULL;
+ const char *sql="SELECT p.POSTER FROM SONGS s JOIN SONG_ALBUMS_SONGS x ON x.SONGS_ID=s.ID "
+                 "JOIN SONG_ALBUM_POSTERS p ON p.ID=x.ALBUMS_ID WHERE s.PATH=?1";
+ if(prepare(nmj,&s,sql,-1)){
+  sqlite3_bind_text(s,1,rel,-1,SQLITE_TRANSIENT);
+  if(sqlite3_step(s)==SQLITE_ROW){
+   const char *path=txt(s,0);
+   if(starts(path,"nmj_database/media/music/poster/")&&(*type=mime(path,1)))
+    file=walk_file(rootfd,path);
+  }
+ }
+ sqlite3_finalize(s);sqlite3_close(nmj);
+ return file;
+}
 static int album_file(const char *rel,const char *art,const char **type){
+ int poster=album_poster(rel,type);
+ if(poster>=0)return poster;
  const char *candidates[]={"Folder.jpg","folder.jpg","cover.jpg","Cover.jpg","cover.png",NULL};
  for(int i=0;candidates[i];i++){
   char p[PATH_MAX];
@@ -63,8 +97,7 @@ static void music_request(int fd,int id,int art,const char *range,int head){
    const char *rel=song_path(txt(s,1));
    if(!rel||!audio_mime(rel)||sqlite3_column_int(s,0)<1)continue;
    /* Stable local playlist key, independent of regenerated ReadyMedia IDs. */
-   uint64_t key=14695981039346656037ULL;
-   for(const unsigned char *p=(const unsigned char*)rel;*p;p++)key=(key^*p)*1099511628211ULL;
+   uint64_t key=music_key(rel);
    if(count++)sqlite3_str_appendall(o,",");
    sqlite3_str_appendf(o,"{\"id\":%d,\"key\":\"%016llx\",",sqlite3_column_int(s,0),(unsigned long long)key);
    const char *fields[]={"title","artist","album","creator","genre","date","duration"};

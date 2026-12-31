@@ -1,7 +1,5 @@
-#music-open{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:#302a23;color:#ffc377;border:1px solid #775738;border-radius:12px;font-family:inherit;font-size:16px;font-weight:600;min-height:40px;padding:0 16px;cursor:pointer;margin-left:12px}
+#music-open{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:#302a23;color:#ffc377;border:1px solid #775738;border-radius:12px;font-family:inherit;font-size:16px;font-weight:600;min-height:44px;padding:0 16px;cursor:pointer;margin-left:12px}
 #music-open:focus,#music-open:hover{background:#ffbc61;color:#0b1521;outline:none}
-#filters button,#filters #music-open{font-size:23px;padding:10px 15px;margin-left:0}
-#filters #music-open{height:56px}
 .music-open{overflow:hidden}
 .mu-room [hidden],body.music-open #library,body.music-open main.wrap{display:none!important}
 .mu-room{position:fixed;inset:0;z-index:50000;display:flex;flex-direction:column;background:radial-gradient(ellipse at 12% 0%,#203449 0,transparent 58%),#0a111c;color:#f5f7fb;font:16px/1.35 "Segoe UI",sans-serif;--amber:#ffbc61;--mute:#abbccd;--edge:4vw;text-align:left}
@@ -59,10 +57,6 @@
 .mu-box>*{flex-shrink:0;overflow-wrap:anywhere}
 .mu-toast{position:absolute;z-index:3;bottom:12%;align-self:center;max-width:90vw;background:#38506a;color:white;padding:.85em 1.5em;border-radius:1em;pointer-events:none}
 .mu-toast:empty{display:none}
-.mu-tv{font-size:26px;--edge:5vw}
-.mu-tv .mu-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:1.35em 1em}
-.mu-tv .mu-intro{margin:1.3em 0}
-.mu-tv .mu-body{padding-top:1.7em}
 @media(max-width:900px){
  .mu-heading .mu-input{width:100%}
  .mu-room{font-size:15px}
@@ -91,6 +85,7 @@
  .mu-transport{gap:.1em}
  .mu-player{padding:.8em var(--edge) calc(.8em + env(safe-area-inset-bottom))}
 }
+.mu-room:not(.mu-tv) .mu-heading button,.mu-room:not(.mu-tv) .mu-heading .mu-input{height:44px;min-height:44px;padding-block:0}
 .mu-room button:focus{transition:none}
 .mu-room .mu-song,.mu-songs,.mu-meta,.mu-about{min-width:0}
 .mu-room .mu-box button{white-space:normal}

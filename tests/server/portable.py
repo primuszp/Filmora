@@ -19,6 +19,12 @@ def fixture(root):
     db.parent.mkdir()
     conn = sqlite3.connect(db)
     conn.executescript("""
+        CREATE TABLE SONGS(ID,PATH);
+        CREATE TABLE SONG_ALBUMS_SONGS(SONGS_ID,ALBUMS_ID);
+        CREATE TABLE SONG_ALBUM_POSTERS(ID,POSTER);
+        INSERT INTO SONGS VALUES(12,'Music/sample.mp3');
+        INSERT INTO SONG_ALBUMS_SONGS VALUES(12,7);
+        INSERT INTO SONG_ALBUM_POSTERS VALUES(7,'nmj_database/media/music/poster/full.jpg');
         CREATE TABLE SHOWS(ID, TITLE, YEAR, RATING, TITLE_TYPE);
         CREATE TABLE SHOWS_VIDEOS(SHOWS_ID, VIDEOS_ID);
         CREATE TABLE VIDEOS(ID, PATH);
@@ -77,6 +83,20 @@ with tempfile.TemporaryDirectory() as tmp:
             song=json.loads(request('/api/music'))['tracks'][0]
             assert song['title']=='Árvíz' and len(song['key'])==16
             assert request('/audio/1',206,Range='bytes=2-5')==b'2345'
+            assert request('/album-art/1')==b'cover'
+            full=root/'nmj_database/media/music/poster/full.jpg'
+            full.parent.mkdir(parents=True)
+            full.write_bytes(b'NMJ')
+            assert request('/album-art/1')==b'NMJ'
+            override=root/'album-art'/(song['key']+'.jpg')
+            override.parent.mkdir()
+            override.write_bytes(b'embedded')
+            assert request('/album-art/1')==b'embedded'
+            override.unlink()
+            override.symlink_to(root/'other.mp4')
+            assert request('/album-art/1')==b'NMJ'
+            full.unlink()
+            full.symlink_to(root/'other.mp4')
             assert request('/album-art/1')==b'cover'
             for i in [2,3,4,99]: request('/audio/'+str(i),404)
             request('/audio/1',405,'POST')

@@ -62,7 +62,10 @@ public partial class MusicView : UserControl, IDisposable
         {
             var result = await server.Fetch<MusicCatalog>("api/music", life.Token);
             if (life.IsCancellationRequested) return;
-            foreach (var t in result.Tracks) tracks[t.Key] = t;
+            static string Decode(string value) => System.Net.WebUtility.HtmlDecode(System.Net.WebUtility.HtmlDecode(value));
+            foreach (var t in result.Tracks)
+                tracks[t.Key] = t with { Title=Decode(t.Title), Album=Decode(t.Album), Creator=Decode(t.Creator),
+                    Artist=Decode(t.Artist), Genre=Decode(t.Genre) };
             ready = Nav.IsEnabled = Query.IsEnabled = true;
             Render();
             Nav.Children[0].Focus();
@@ -99,7 +102,7 @@ public partial class MusicView : UserControl, IDisposable
         {
             if (!images.TryGetValue(key,out var picture))
             {
-                var bytes=await server.Image($"album-art/{song.Id}?k={song.Key}",life.Token);
+                var bytes=await server.Image($"album-art/{song.Id}?large=3&k={song.Key}",life.Token);
                 if (life.IsCancellationRequested) return;
                 using var stream=new MemoryStream(bytes);
                 var decoded=new BitmapImage();

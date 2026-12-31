@@ -170,14 +170,14 @@ Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Wi
 
 ## Music and audiobooks
 
-Open **♫ Zenék** beside the Filmora logo in the browser or after **Kedvencek** on Samsung and Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. Back returns to the album grid while music continues. Leaving the music section stops playback.
+Open **♫ Zenék** beside the Filmora logo in the browser or after **Kedvencek** on Samsung and Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. On TV, use the arrows to navigate 12 covers or 8 tracks per page. Back restores your selection. Back returns to the album grid while music continues. Leaving the music section stops playback.
 
 - Browse **Albumok** (albums) and **Hangoskönyvek** (audiobooks) separately. Search the current collection by artist, album, track, genre or year. Accents are optional.
 - Album details show available tags, track durations and the first track’s audio format. Play in order, shuffle or start at a track. The player bar supports pause, previous, next and seeking.
 - Use **＋** beside a track or **Listához** for an album. Open **Listáim** to create, rename or delete playlists. Use the arrows to reorder tracks and minus to remove an entry. Deleting a playlist leaves the original audio files intact.
 - Each device stores its own lists. Use the same address and port in the browser. Clearing site data removes local playlists. Add tracks again if you move or rename their files.
 
-Music requires a separately configured ReadyMedia 1.3.3 index for the `Music` directory on the NMJ drive. Files in `Music/Audiobooks/` or tagged with the genre `Audiobook` appear as audiobooks. Filmora looks for folder artwork first, then ReadyMedia artwork, with a music note as fallback. Reopen Music after indexing new files. The server offers MP3, FLAC, M4A, Ogg and WAV. Codec support depends on the browser, TV or VLC on Windows.
+Music requires a separately configured ReadyMedia 1.3.3 index for the `Music` directory on the NMJ drive. Files in `Music/Audiobooks/` or tagged with the genre `Audiobook` appear as audiobooks. Filmora checks for an optional local high-resolution cover, the original NMJ album poster, folder artwork and ReadyMedia artwork in that order. A music note appears if none is available. Reopen Music after indexing new files. The server offers MP3, FLAC, M4A, Ogg and WAV. Codec support depends on the browser, TV or VLC on Windows.
 
 <a id="architecture"></a>
 ## Architecture

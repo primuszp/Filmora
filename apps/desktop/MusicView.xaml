@@ -8,13 +8,13 @@
   </Grid.Background>
   <Grid.RowDefinitions><RowDefinition Height="80"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <DockPanel Margin="32,0" VerticalAlignment="Center">
-   <Button Name="ReturnButton" Content="‹   Filmtár" Click="GoBack" Background="Transparent" Margin="0,0,14,0"/>
+   <Button Name="ReturnButton" Height="40" Content="‹   Filmtár" Click="GoBack" Background="Transparent" Margin="0,0,14,0"/>
    <StackPanel Orientation="Horizontal" Name="Nav">
-    <Button Content="Albumok" Click="SelectSection" Tag="0"/>
-    <Button Content="Hangoskönyvek" Click="SelectSection" Tag="1"/>
-    <Button Content="Listáim" Click="SelectSection" Tag="2"/>
+    <Button Content="Albumok" Height="40" Click="SelectSection" Tag="0"/>
+    <Button Content="Hangoskönyvek" Height="40" Click="SelectSection" Tag="1"/>
+    <Button Content="Listáim" Height="40" Click="SelectSection" Tag="2"/>
    </StackPanel>
-   <Button DockPanel.Dock="Right" Name="AddList" Content="＋  Új lista" Click="NewList" HorizontalAlignment="Right" Style="{StaticResource Primary}" Visibility="Collapsed"/>
+   <Button DockPanel.Dock="Right" Name="AddList" Height="40" Content="＋  Új lista" Click="NewList" HorizontalAlignment="Right" Style="{StaticResource Primary}" Visibility="Collapsed"/>
    <Border Name="SearchBox" HorizontalAlignment="Right" MaxWidth="310" Height="40" Background="#111D2A" BorderBrush="#425670" BorderThickness="1" CornerRadius="10">
     <Grid Margin="12,0">
      <TextBlock Name="Placeholder" Text="Album, előadó, szám, műfaj…" VerticalAlignment="Center" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>

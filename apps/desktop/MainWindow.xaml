@@ -15,7 +15,7 @@
     </StackPanel>
     <StackPanel Grid.Column="1" Name="Tabs" Orientation="Horizontal" VerticalAlignment="Center">
      <StackPanel.Resources>
-      <Style TargetType="Button" BasedOn="{StaticResource Btn}"><Setter Property="Padding" Value="11,9"/></Style>
+      <Style TargetType="Button" BasedOn="{StaticResource Btn}"><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="11,0"/></Style>
      </StackPanel.Resources>
      <Button Content="Minden" Click="SelectTab" Tag="all"/><Button Content="Filmek" Click="SelectTab" Tag="1"/>
      <Button Content="Sorozatok" Click="SelectTab" Tag="2"/><Button Content="Kedvencek" Click="SelectTab" Tag="fav"/>
@@ -52,8 +52,8 @@
      </Grid>
     </Border>
     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-     <Button Style="{StaticResource Glyph}" Click="Refresh" Content="&#xE72C;" ToolTip="Frissítés   F5"/>
-     <Button Style="{StaticResource Glyph}" Click="Settings" Content="&#xE713;" ToolTip="Kiszolgáló beállítása"/>
+     <Button Style="{StaticResource Glyph}" Height="40" Click="Refresh" Content="&#xE72C;" ToolTip="Frissítés   F5"/>
+     <Button Style="{StaticResource Glyph}" Height="40" Click="Settings" Content="&#xE713;" ToolTip="Kiszolgáló beállítása"/>
     </StackPanel>
    </Grid>
    <ScrollViewer Grid.Row="1" x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" ScrollChanged="ScrollChanged" SizeChanged="Resize">

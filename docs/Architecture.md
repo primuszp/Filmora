@@ -121,7 +121,9 @@ A filmek forrása az NMJ. A zenei útvonalakat a `services/popcorn/music.h` keze
 | GET vagy HEAD | Tartalom |
 | --- | --- |
 | `/api/music` | Könyvtárazonosító és a számok címkéi, lemez- és sorszám, időtartam és hangformátum |
-| `/album-art/<id>` | A helyi mappa borítója vagy a ReadyMedia képe |
+| `/album-art/<id>` | Helyi nagy kép, NMJ-poszter, mappakép vagy ReadyMedia-borító |
 | `/audio/<id>` | Eredeti hangfájl, HTTP Range támogatással |
+
+A szerver a zeneszámhoz tartozó relatív útvonalból számítja a kulcsot. Az opcionális `album-art/<key>.jpg` fájl az alkalmazás könyvtárában kaphat helyet. Ide kézzel vagy előzetes feldolgozással elmenthető egy jobb minőségű beágyazott kép. A szolgáltatás futás közben nem ír ebbe a könyvtárba. Ha nincs ilyen fájl, a `SONGS.PATH` pontos egyezése alapján a `SONG_ALBUMS_SONGS` és a `SONG_ALBUM_POSTERS` táblából olvassa ki az eredeti képet. Csak az NMJ zenei poszterkönyvtárát fogadja el. Ha ez sem használható, megmarad a mappa képe és a ReadyMedia tartaléka.
 
 A kliens számítja a csoportokat az album címe és a hangoskönyv-jelölés alapján. Azonos című albumok ezért összeolvadhatnak. A listákban a relatív útvonalból képzett kulcs szerepel. Ez az azonosító újraindexeléskor is használható, ha a fájl útvonala ugyanaz marad. A böngésző és a Tizen az `apps/shared/music.js` és `music.css` fájlokat használja, a WPF saját `MusicView` nézetet és LibVLC-t kapott. Egyik kliens sem ír a zenetárba.

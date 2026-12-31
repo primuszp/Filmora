@@ -20,7 +20,9 @@ function musicRoom(baseUrl, tv) {
   }
   function focus(n) {
     if (!n) return;
+    if (tv && body.contains(n)) lastBodyFocus=n;
     n.focus({preventScroll:true});
+    if (tv && panel.hidden) return;
     n.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   function message(text) {
@@ -30,17 +32,28 @@ function musicRoom(baseUrl, tv) {
   }
   // Small Popcorn servers have few HTTP workers. Leave room for audio and navigation.
   const pending = [];
-  let active = 0;
+  const loading = new Set();
+  function releaseDetachedArt() {
+    for(const img of loading) if(!img.isConnected) img.onerror();
+  }
   function loadArt() {
-    while (active < 3 && pending.length) {
+    while (loading.size < 3 && pending.length) {
       const img = pending.shift();
       if (!img.isConnected) continue;
-      active++;
-      img.onload = img.onerror = e => {
-        if (e.type === 'error') img.remove();
-        active--;
+      loading.add(img);
+      let done=false;
+      const timeout=setTimeout(()=>finish(false),10000);
+      img.onload=()=>finish(true);
+      img.onerror=()=>finish(false);
+      function finish(ok) {
+        if(done)return;
+        done=true;
+        clearTimeout(timeout);
+        img.onload=img.onerror=null;
+        if(!ok){img.removeAttribute('src');img.remove();}
+        loading.delete(img);
         loadArt();
-      };
+      }
       img.src = img.dataset.url;
     }
   }
@@ -49,10 +62,13 @@ function musicRoom(baseUrl, tv) {
     if (!t) return;
     const img = node(box, 'img');
     img.alt = '';
-    img.dataset.url = baseUrl + '/album-art/' + t.id + '?k=' + t.key;
+    img.dataset.url = baseUrl + '/album-art/' + t.id + '?large=3&k=' + t.key;
     if (observer && !cls) observer.observe(img);
-    else { pending.unshift(img); loadArt(); }
+    else { if(cls)pending.unshift(img);else pending.push(img); loadArt(); }
   }
+  // ReadyMedia strings can contain XML escaping from more than one importer.
+  const unescapeTag = s => String(s || '').replace(/&(?:amp;)+/g,'&')
+    .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
   const fold = s => String(s || '').toLocaleLowerCase('hu').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   const time = sec => {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -133,7 +149,9 @@ function musicRoom(baseUrl, tv) {
     if (!songs[i]) return;
     order = songs.slice(); position=i; current=order[i];
     audio.pause();audio.src = baseUrl + '/audio/' + current.id;
-    bar.hidden=false;playerTitle.textContent='';
+    bar.hidden=false;
+    if(tv) root.classList.add('mu-playing');
+    playerTitle.textContent='';
     cover(playerTitle,current,'small');
     const info=node(playerTitle,'span','copy');
     node(info,'strong',null,current.title);
@@ -183,8 +201,10 @@ function musicRoom(baseUrl, tv) {
     return b;
   }
   function rows(container,songs,list) {
-    songs.forEach((t,i)=>{
-      const row=node(container,'div','row');row.dataset.song=t.key;
+    const host=tv?node(container,'div','tracks'):container;
+    function draw(i) {
+      const t=songs[i];
+      const row=node(host,'div','row');row.dataset.song=t.key;
       const b=button(row,'',()=>play(songs,i),'song');
       node(b,'span','number',String(list?i+1:t.number||i+1).padStart(2,'0'));
       const label=node(b,'span','copy');
@@ -198,17 +218,24 @@ function musicRoom(baseUrl, tv) {
           list.keys.splice(index,1);
           if(offset)list.keys.splice(j,0,t.key);
           const y=body.scrollTop;save();render(false);body.scrollTop=y;
-          focus(body.querySelectorAll('.mu-song')[Math.min(i+offset,items(list).length-1)]||body.querySelector('button'));
+          if(tv && pageNav) pageNav.select(i+offset);
+          else focus(body.querySelectorAll('.mu-song')[Math.min(i+offset,items(list).length-1)]||body.querySelector('button'));
         };
         if(i>0)button(row,'↑',()=>change(-1),'icon','Feljebb');
         if(i+1<songs.length)button(row,'↓',()=>change(1),'icon','Lejjebb');
         button(row,'−',()=>change(0),'icon','Levétel a listáról');
       }else button(row,'＋',()=>addToList([t]),'icon','Hozzáadás listához');
-    });
+      return row;
+    }
+    if(tv) tvPages(host,songs.length,1,body.querySelector('.mu-page'),draw);
+    else songs.forEach((_,i)=>draw(i));
   }
   function render(move=true,returned=null) {
     if(observer)observer.disconnect();
+    pageNav=lastBodyFocus=null;
+    if(tv)root.classList.toggle('mu-detail',!!detail);
     body.textContent='';body.scrollTop=0;
+    if(tv)releaseDetachedArt();
     const head=node(body,'div','heading');
     const back=button(head,detail?'‹ Vissza':'‹ Filmtár',leave,'back');
     if(!detail){
@@ -224,13 +251,20 @@ function musicRoom(baseUrl, tv) {
         search.oninput=()=>{query=search.value;libraryView();};
       }
     }
+    const pageLabel=tv ? node(head,'span','page') : null;
     const content=node(body,'div','content');
     function libraryView(){
       content.textContent='';
+      pageNav=null;
+      if (tv) pageLabel.textContent='';
       const selected=tab===2?lists:albums.filter(a=>a.book===(tab===1));
       const matches=fold(query);
       if(matches){
-        const songs=selected.flatMap(a=>a.songs).filter(t=>t.search.includes(matches));
+        const songs=[];
+        selected.forEach(a=>a.songs.forEach(t=>{
+          if(!t.search)t.search=fold([t.title,t.album,t.artist,t.creator,t.genre,t.date].join(' '));
+          if(t.search.includes(matches))songs.push(t);
+        }));
         node(content,'h2',null,songs.length+' találat');rows(content,songs);highlight();return;
       }
       const heading=node(content,'div','intro');
@@ -240,7 +274,13 @@ function musicRoom(baseUrl, tv) {
       if(selected.length)node(heading,'small',null,selected.length+[' album',' könyv',' lista'][tab]+'   ·   '+total+(tab===1?' fejezet':' szám'));
       else node(content,'p',null,tab===2?'Hozz létre egy listát, vagy válaszd a ＋ gombot egy szám mellett.':'Még nincs elérhető album.');
       const grid=node(content,'div','grid');
-      selected.forEach(a=>{const b=card(grid,a);if(returned===a)b.id='mu-return';});
+      function draw(i) {
+        const b=card(grid,selected[i]);
+        if(returned===selected[i])b.id='mu-return';
+        return b;
+      }
+      if(tv) tvPages(grid,selected.length,6,pageLabel,draw,selected.indexOf(returned));
+      else selected.forEach((_,i)=>draw(i));
     }
     if(!detail)libraryView();
     else{
@@ -267,7 +307,8 @@ function musicRoom(baseUrl, tv) {
       rows(right,songs,list);highlight();
     }
     if(returned)body.scrollTop=savedScroll;
-    if(move)focus(document.getElementById('mu-return')||content.querySelector('button')||back);
+    if(move)focus(document.getElementById('mu-return')||content.querySelector('button')||
+      head.querySelector('.mu-primary,[aria-pressed=true]')||back);
   }
   function leave() {
     if(!panel.hidden){closePanel();return;}
@@ -275,12 +316,97 @@ function musicRoom(baseUrl, tv) {
     if(query){query='';render();return;}
     if(observer)observer.disconnect();
     clearTimeout(timer);pending.length=0;
+    if(request)request.abort();
+    pageNav=lastBodyFocus=request=null;
     audio.onplay=audio.onpause=audio.ontimeupdate=audio.onended=audio.onerror=null;
     audio.pause();audio.removeAttribute('src');audio.load();
     root.remove();root=null;origin.hidden=false;
+    releaseDetachedArt();
     document.removeEventListener('keydown',keys,true);
     document.body.classList.remove('music-open');
     if(opener)opener.focus();
+  }
+  // Only the visible page belongs in the TV DOM. Arrow keys move by index,
+  // independent of image timing, scrollIntoView or a running player.
+  let pageNav, request, lastBodyFocus;
+  function tvPages(host, count, columns, label, draw, initial=0) {
+    if (!count) return;
+    const size = columns===6 ? 12 : 8;
+    let start=-1, cursor=0;
+    function select(index, column=0, move=true) {
+      cursor=Math.max(0,Math.min(index,count-1));
+      const first=Math.floor(cursor/size)*size;
+      if (first!==start) {
+        start=first;
+        host.textContent='';
+        releaseDetachedArt();
+        for(let i=first;i<Math.min(first+size,count);i++) {
+          const item=draw(i);
+          item.dataset.index=i;
+        }
+        label.textContent=columns===6
+          ? (1+first/size)+' / '+Math.ceil(count/size)
+          : (first+1)+'–'+Math.min(first+size,count)+' / '+count;
+        if(columns===1) highlight();
+      }
+      if (!move) return;
+      const item=host.children[cursor-first];
+      const options=item.querySelectorAll('button');
+      focus(columns===6 ? item : options[Math.min(options.length-1,column)]);
+    }
+    pageNav={host,columns,count,select,resume:()=>select(cursor)};
+    select(initial,0,false);
+  }
+  function tvArrow(el,k) {
+    const heading=body.querySelector('.mu-heading');
+    const actions=body.querySelector('.mu-actions');
+    const primary=actions && actions.querySelector('button');
+    const selected=body.querySelector('.mu-tab[aria-pressed=true]') || body.querySelector('.mu-back');
+    const side=k===37||k===39;
+    const dir=k===37||k===38?-1:1;
+    function along(parent,wrap=false) {
+      const buttons=Array.from(parent.querySelectorAll('button,input'));
+      const i=buttons.indexOf(el)+dir;
+      focus(buttons[wrap?(i+buttons.length)%buttons.length:i]);
+    }
+    if (bar.contains(el)) {
+      if(side) along(bar);
+      else if(k===38) {
+        if(lastBodyFocus && body.contains(lastBodyFocus)) focus(lastBodyFocus);
+        else if(pageNav) pageNav.resume();
+        else focus(primary||selected);
+      }
+      return;
+    }
+    if (heading && heading.contains(el)) {
+      if(side) along(heading,true);
+      else if(k===40) {
+        if(primary) focus(primary);
+        else if(pageNav) pageNav.resume();
+        else focus(heading.querySelector('.mu-primary')||selected);
+      } else if(current) focus(playButton);
+      return;
+    }
+    if (actions && actions.contains(el)) {
+      if(side) along(actions);
+      else if(k===38) focus(selected);
+      else if(pageNav) pageNav.resume();
+      else if(current) focus(playButton);
+      return;
+    }
+    if (!pageNav || !pageNav.host.contains(el)) {focus(primary||selected);return;}
+    const {columns,count,select}=pageNav;
+    const item=el.closest('[data-index]');
+    const index=Number(item.dataset.index);
+    if(columns===1 && side){along(item);return;}
+    let to=index+dir*(side?1:columns);
+    if(k===38 && to<0){focus(primary||selected);return;}
+    if(k===40 && to>=count) {
+      if(Math.floor(index/columns)<Math.floor((count-1)/columns)) to=count-1;
+      else {if(current)focus(playButton);return;}
+    }
+    if(to<0||to>=count)return;
+    select(to,columns===1?Array.from(item.children).indexOf(el):0);
   }
   function keys(e) {
     const k=e.keyCode,el=document.activeElement,writing=el.tagName==='INPUT'&&el!==scrub;
@@ -314,6 +440,7 @@ function musicRoom(baseUrl, tv) {
       if(isFinite(audio.duration))audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(k===37?-10:10)));
       return;
     }
+    if(tv && panel.hidden){tvArrow(el,k);return;}
     const here=el.getBoundingClientRect(),horizontal=k===37||k===39,dir=k===37||k===38?-1:1;
     let best,score=Infinity;
     (panel.hidden?root:panel).querySelectorAll('button,input').forEach(n=>{
@@ -340,7 +467,7 @@ function musicRoom(baseUrl, tv) {
     panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     toast=node(root,'div','toast');toast.setAttribute('role','status');
     player();
-    if('IntersectionObserver' in window)observer=new IntersectionObserver(entries=>{
+    if(!tv && 'IntersectionObserver' in window)observer=new IntersectionObserver(entries=>{
       entries.forEach(e=>{if(e.isIntersecting && e.target.isConnected){pending.push(e.target);observer.unobserve(e.target);}});
       loadArt();
     },{rootMargin:'250px'});
@@ -348,8 +475,15 @@ function musicRoom(baseUrl, tv) {
     node(body,'p',null,'Zenetár betöltése…');
     document.addEventListener('keydown',keys,true);
     const page=root, req=new XMLHttpRequest();
-    req.open('GET',baseUrl+'/api/music');req.timeout=18000;
-    const error=()=>{if(root===page)body.lastChild.textContent='A zenetár nem elérhető. Ellenőrizd a ReadyMedia szolgáltatást.';};
+    request=req;
+    req.open('GET',baseUrl+'/api/music');req.timeout=12000;
+    const error=()=>{
+      if(root!==page)return;
+      body.textContent='';
+      pageNav=null;
+      focus(button(body,'‹ Filmtár',leave,'back'));
+      node(body,'p',null,'A zenetár nem elérhető. Ellenőrizd a ReadyMedia szolgáltatást.');
+    };
     req.onerror=req.ontimeout=error;
     req.onload=()=>{
       if(page!==root)return;
@@ -361,14 +495,15 @@ function musicRoom(baseUrl, tv) {
         lists=[];
         try{lists=JSON.parse(localStorage.getItem(storeKey)||'[]').filter(l=>l&&typeof l.name==='string'&&Array.isArray(l.keys));}catch(_){}
         data.tracks.forEach(t=>{
-          t.search=fold([t.title,t.album,t.artist,t.creator,t.genre,t.date].join(' '));
+          for(const field of ['title','artist','creator','album','genre'])t[field]=unescapeTag(t[field]);
           tracks.set(t.key,t);
           const name=t.album||'Ismeretlen album',artist=t.creator||t.artist||'Ismeretlen előadó',year=t.date.slice(0,4);
           const key=JSON.stringify([t.book,name]);
           if(!groups.has(key))groups.set(key,{name,artist,year,book:t.book,songs:[]});
           groups.get(key).songs.push(t);
         });
-        albums=Array.from(groups.values()).sort((a,b)=>a.artist.localeCompare(b.artist,'hu')||a.name.localeCompare(b.name,'hu'));
+        const compare=window.Intl && Intl.Collator ? new Intl.Collator('hu').compare : (a,b)=>a.localeCompare(b);
+        albums=Array.from(groups.values()).sort((a,b)=>compare(a.artist,b.artist)||compare(a.name,b.name));
         render();
       }catch(_){error();}
     };

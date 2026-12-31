@@ -1,5 +1,15 @@
 # Változásnapló
 
+## 0.14.2 · 2026. december 31.
+
+- Tizen tévén a zenei kínálat 12 borítós lapokon jelenik meg. A teljes képernyős albumoldalon nyolc soronként lapozhatsz. A Vissza gomb visszaállítja a kijelölt albumot.
+- Egységes menümagasságok és tipográfia, a képektől független távirányítós navigáció és az elakadt képkérések időkorlátja.
+- A zenetár előnyben részesíti a helyi nagy felbontású borítókat és az NMJ eredeti albumképeit.
+
+## 0.14.1 · 2026. december 31.
+
+- A tévés kereső új, vektoros nagyítóikont kapott.
+
 ## 0.14.0 · 2026. december 31.
 
 - Zenék és hangoskönyvek a webes, Samsung Tizen és Windows alkalmazásban. A ReadyMedia adja a címkéket és a mappaborítók mellett használható képeket.
