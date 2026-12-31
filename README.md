@@ -4,6 +4,8 @@
 
 **English** · [Magyar](README.hu.md)
 
+**Applications** · [Tizen](apps/tizen/README.md) · [WPF](apps/wpf/README.md) · [Web](apps/web/README.md) · [Documentation](docs/README.md)
+
 A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. The interface is currently in Hungarian.
 
 The A-210 serves the catalogue and streams original files to the phone, TV or PC for local decoding. In **Popcorn HDMI** mode the A-210 itself decodes the video for a directly connected TV. The development PC can stay off in either case.
@@ -214,9 +216,9 @@ Sort order belongs to a library, favourites and season selection to a title, wat
 | [services/popcorn](services/popcorn) | Linux startup, HTTP worker processes, SQLite queries and file access |
 | [apps/shared/catalog.js](apps/shared/catalog.js) | Normalisation, filtering, sorting and storage keys shared by JS clients |
 | [apps/web](apps/web) · [apps/tizen](apps/tizen) | Browser controls and VLC handoff, TV focus navigation and AVPlay |
-| [apps/desktop](apps/desktop) · [Filmora.slnx](Filmora.slnx) | WPF views, C# catalogue model, profiles and LibVLC playback |
+| [apps/wpf](apps/wpf) · [Filmora.slnx](Filmora.slnx) | WPF views, C# catalogue model, profiles and LibVLC playback |
 | [tools](tools) · [assets](assets) | Packaging, setup, deployment, icon and artwork. [common.py](tools/common.py) embeds shared JS in both clients at build time. |
-| [tests/clients](tests/clients) · [tests/desktop](tests/desktop) · [tests/server](tests/server) | Browser fixtures, desktop checks and server integration tests |
+| [tests/tizen](tests/tizen) · [tests/web](tests/web) · [tests/wpf](tests/wpf) · [tests/shared](tests/shared) · [tests/server](tests/server) | Browser fixtures, desktop checks and server integration tests |
 
 <a id="api"></a>
 ## HTTP API
@@ -262,7 +264,7 @@ if (!(Test-Path .local/settings.json)) { Copy-Item settings.example.json .local/
 npm.cmd ci --ignore-scripts
 npm.cmd run build:web
 npm.cmd run stage:tv
-node tests/clients/portable.cjs
+node tests/shared/portable.cjs
 ```
 
 The last command uses a simulated catalogue. It requires no player or signing identity. Edit source files under `apps` and `services`. Generated files under `dist` are replaceable.
@@ -317,4 +319,4 @@ A tree archive omits Git history and untracked files. A push of the existing bra
 | History disappeared | Check browser origin, local storage, server address and the library ID retained on upgrade. |
 | TV installation rejected | Verify the developer computer's address, TV connection, DUID, author identity and distributor profile. |
 
-Further guides in Hungarian cover [installation](docs/A210.md), [desktop](docs/Desktop.md), [controls](docs/Usage.md), [architecture](docs/Architecture.md), [the NMJ decision](docs/decisions/001-portable-nmj.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md).
+Further guides in Hungarian cover [installation](docs/A210.md), [desktop](docs/wpf/README.md), [controls](docs/Usage.md), [architecture](docs/Architecture.md), [the NMJ decision](docs/decisions/001-portable-nmj.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md).

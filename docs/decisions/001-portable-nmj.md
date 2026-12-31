@@ -11,6 +11,6 @@ Az NMJ marad a katalógus forrása. Ezzel elkerülhető a gyári adatbázis mód
 ## Ellenőrzési sorrend
 
 1. A tests/server/portable.py ideiglenes SQLite-adatbázisán a services/popcorn/jukebox.c natív változatát indítjuk. A nagy azonosítójú videót, feliratot, hiányzó fájlt, hatókörön kívüli útvonalat, olvasási tartományt és a változatlan adatbázist ellenőrizzük.
-2. A tools/common.py a két kliensbe ugyanazt a katalógus- és állapotkezelést illeszti. A helyi képlista külön beállítás. A tests/clients/portable.cjs tesztben azonos azonosítóval két külön gyűjtemény szerepel.
+2. A tools/common.py a két kliensbe ugyanazt a katalógus- és állapotkezelést illeszti. A helyi képlista külön beállítás. A tests/shared/portable.cjs tesztben azonos azonosítóval két külön gyűjtemény szerepel.
 3. A tools/build_server.py külön elkészíti az általános binárist. A telepítő a kiválasztott saját hálózati címre készít Tizen-projektet és a lejátszóhoz indítóbeállítást. Több adatbázis esetén a felhasználó választ. A terjesztési csomag csak tételesen engedélyezett fájlokat tartalmazhat.
 4. A kiadási próbában a csomagot új könyvtárban állítjuk be. Az otthoni összeállítás tesztjei továbbra is lefutnak az eredeti katalógussal. A készülékeken futó kiadás külön marad.

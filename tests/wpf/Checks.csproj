@@ -5,5 +5,5 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
-  <ItemGroup><Compile Remove="DesktopCheck.cs"/><Compile Include="../../apps/desktop/Catalog.cs" Link="Catalog.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="DesktopCheck.cs"/><Compile Include="../../apps/wpf/Catalog.cs" Link="Catalog.cs" /></ItemGroup>
 </Project>

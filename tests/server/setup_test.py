@@ -58,5 +58,5 @@ with tempfile.TemporaryDirectory() as tmp:
     assert origin in (out/'tizen/app.js').read_text(encoding='utf-8')
     assert db.read_bytes()==before
     assert setup(ip).returncode and config.read_text().splitlines()==lines
-    subprocess.run(['node', project/'tests/clients/portable.cjs', out], check=True)
+    subprocess.run(['node', project/'tests/shared/portable.cjs', out], check=True)
     print('OK: clean ZIP, read-only NMJ, custom video folder, private LAN, TV origin, no overwrite')

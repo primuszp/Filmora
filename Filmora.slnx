@@ -1,10 +1,94 @@
 <Solution>
   <Folder Name="/apps/" />
-  <Folder Name="/apps/desktop/">
-    <Project Path="apps/desktop/Filmora.csproj" />
+  <Folder Name="/apps/tizen/">
+    <File Path="apps/tizen/README.hu.md" />
+    <File Path="apps/tizen/README.md" />
+    <File Path="apps/tizen/app.js" />
+    <File Path="apps/tizen/config.xml" />
+    <File Path="apps/tizen/index.html" />
+    <File Path="apps/tizen/screen.css" />
+  </Folder>
+  <Folder Name="/apps/web/">
+    <File Path="apps/web/README.hu.md" />
+    <File Path="apps/web/README.md" />
+    <File Path="apps/web/app.js" />
+    <File Path="apps/web/avi.js" />
+    <File Path="apps/web/devices.js" />
+    <File Path="apps/web/index.html" />
+    <File Path="apps/web/message-id.js" />
+    <File Path="apps/web/mkv.js" />
+    <File Path="apps/web/popcorn.js" />
+    <File Path="apps/web/samsung.js" />
+    <File Path="apps/web/screen.css" />
+  </Folder>
+  <Folder Name="/apps/wpf/">
+    <Project Path="apps/wpf/Filmora.csproj" />
+  </Folder>
+  <Folder Name="/apps/shared/">
+    <File Path="apps/shared/catalog.js" />
+    <File Path="apps/shared/music.css" />
+    <File Path="apps/shared/music.js" />
+    <File Path="apps/shared/remove.css" />
+    <File Path="apps/shared/remove.js" />
+  </Folder>
+  <Folder Name="/services/" />
+  <Folder Name="/services/popcorn/">
+    <File Path="services/popcorn/browser_pair.h" />
+    <File Path="services/popcorn/catalog.sql" />
+    <File Path="services/popcorn/jukebox.c" />
+    <File Path="services/popcorn/music.h" />
+    <File Path="services/popcorn/readymedia.sh" />
+    <File Path="services/popcorn/remove_movie.h" />
+    <File Path="services/popcorn/samsung.h" />
+    <File Path="services/popcorn/start.sh" />
   </Folder>
   <Folder Name="/tests/" />
-  <Folder Name="/tests/desktop/">
-    <Project Path="tests/desktop/Checks.csproj" />
+  <Folder Name="/tests/tizen/">
+    <File Path="tests/tizen/tv.cjs" />
+  </Folder>
+  <Folder Name="/tests/web/">
+    <File Path="tests/web/playback.cjs" />
+    <File Path="tests/web/web-layout.cjs" />
+    <File Path="tests/web/web.cjs" />
+  </Folder>
+  <Folder Name="/tests/wpf/">
+    <Project Path="tests/wpf/Checks.csproj" />
+  </Folder>
+  <Folder Name="/tests/shared/">
+    <File Path="tests/shared/portable.cjs" />
+  </Folder>
+  <Folder Name="/tests/server/">
+    <File Path="tests/server/portable.py" />
+    <File Path="tests/server/readymedia.py" />
+    <File Path="tests/server/remove_movie.py" />
+    <File Path="tests/server/setup_test.py" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/A210.md" />
+    <File Path="docs/Architecture.md" />
+    <File Path="docs/README.md" />
+    <File Path="docs/Usage.md" />
+  </Folder>
+  <Folder Name="/docs/tizen/">
+    <File Path="docs/tizen/README.md" />
+  </Folder>
+  <Folder Name="/docs/web/">
+    <File Path="docs/web/README.md" />
+  </Folder>
+  <Folder Name="/docs/wpf/">
+    <File Path="docs/wpf/README.md" />
+  </Folder>
+  <Folder Name="/docs/decisions/">
+    <File Path="docs/decisions/001-portable-nmj.md" />
+  </Folder>
+  <Folder Name="/tools/">
+    <File Path="tools/build_desktop.ps1" />
+    <File Path="tools/build_server.py" />
+    <File Path="tools/build_tv.py" />
+    <File Path="tools/build_web.py" />
+    <File Path="tools/common.py" />
+    <File Path="tools/deploy_web.py" />
+    <File Path="tools/release.py" />
+    <File Path="tools/setup.py" />
   </Folder>
 </Solution>

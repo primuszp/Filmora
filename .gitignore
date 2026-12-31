@@ -17,10 +17,10 @@ __pycache__/
 .env*
 .DS_Store
 Thumbs.db
-/apps/desktop/bin/
-/apps/desktop/obj/
-/tests/desktop/bin/
-/tests/desktop/obj/
+/apps/wpf/bin/
+/apps/wpf/obj/
+/tests/wpf/bin/
+/tests/wpf/obj/
 .vs/
 *.csproj.user
 

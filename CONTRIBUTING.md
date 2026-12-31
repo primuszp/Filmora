@@ -1,6 +1,6 @@
 # A Filmora fejlesztése
 
-[Áttekintés](README.hu.md) · [Architektúra](docs/Architecture.md) · [Használat](docs/Usage.md)
+[Áttekintés](README.hu.md) · [Dokumentáció](docs/README.md) · [Tizen](apps/tizen/README.hu.md) · [WPF](apps/wpf/README.hu.md) · [Web](apps/web/README.hu.md) · [Architektúra](docs/Architecture.md) · [Használat](docs/Usage.md)
 
 A parancsokat a tároló gyökeréből futtasd. A `dist` könyvtár a fordítás eredménye. A forrásfájlokat az `apps` és a `services` alatt módosítsd. A TV és a böngésző közös viselkedését az `apps/shared/catalog.js` tartalmazza.
 
@@ -16,7 +16,7 @@ A projekt gyökeréből futtasd a parancsokat. Szükséges a Python 3.10+, a Pup
 npm.cmd ci --ignore-scripts
 npm.cmd run build:web
 npm.cmd run stage:tv
-node tests/clients/portable.cjs
+node tests/shared/portable.cjs
 ```
 
 Az utolsó parancs mintakatalógust használ, működő Popcorn nélkül is fut. A böngészőpróbákhoz telepített Edge-et keresünk. Ha más böngészőt használsz, gondoskodj a Puppeteerhez illő böngésző telepítéséről. A `.local`, `vendor` és `dist` mappák tartalmát tartsd a verziókezelésen kívül.
@@ -81,7 +81,7 @@ npm.cmd run build:portable
 npm.cmd run test:portable
 ```
 
-A `dist/Filmora-A210.zip` és a `dist/Filmora-Desktop-win-x64.zip` külön csomag. Csak az adott célhoz készült ZIP-et oszd meg. A Tizen-sablon aláírásához a célkészülék saját tanúsítványa kell. A telepítés részletei a [Popcorn](docs/A210.md) és a [Windows](docs/Desktop.md) útmutatójában vannak.
+A `dist/Filmora-A210.zip` és a `dist/Filmora-Desktop-win-x64.zip` külön csomag. Csak az adott célhoz készült ZIP-et oszd meg. A Tizen-sablon aláírásához a célkészülék saját tanúsítványa kell. A telepítés részletei a [Popcorn](docs/A210.md) és a [Windows](docs/wpf/README.md) útmutatójában vannak.
 
 ## Változtatás ellenőrzése
 

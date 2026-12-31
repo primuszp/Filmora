@@ -4,6 +4,8 @@
 
 [English](README.md) · **Magyar**
 
+**Alkalmazások** · [Tizen](apps/tizen/README.hu.md) · [WPF](apps/wpf/README.hu.md) · [Web](apps/web/README.hu.md) · [Dokumentáció](docs/README.md)
+
 **Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A kezelőfelület magyar nyelvű.
 
 Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a telefonnak, tévének vagy számítógépnek. A **Popcorn HDMI** módban maga az A-210 dekódolja a videót a hozzá csatlakoztatott tévé számára. A fejlesztői számítógépet mindkét esetben kikapcsolhatod.
@@ -214,9 +216,9 @@ A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a 
 | [services/popcorn](services/popcorn) | Linuxos indítás, HTTP-kiszolgálás, SQLite-lekérdezések és fájlkezelés |
 | [apps/shared/catalog.js](apps/shared/catalog.js) | A JavaScript-kliensek közös adatfeldolgozása, szűrése, rendezése és tárolókulcsai |
 | [apps/web](apps/web) · [apps/tizen](apps/tizen) | Böngészős vezérlés és átadás a VLC-nek, tévés fókuszkezelés és AVPlay |
-| [apps/desktop](apps/desktop) · [Filmora.slnx](Filmora.slnx) | WPF-nézetek, C#-os katalógusmodell, profilok és LibVLC-lejátszás |
+| [apps/wpf](apps/wpf) · [Filmora.slnx](Filmora.slnx) | WPF-nézetek, C#-os katalógusmodell, profilok és LibVLC-lejátszás |
 | [tools](tools) · [assets](assets) | Csomagolás, beállítás, telepítés, ikon és képek. A [common.py](tools/common.py) összeállításkor mindkét JavaScript-kliensbe beilleszti a közös modult. |
-| [tests/clients](tests/clients) · [tests/desktop](tests/desktop) · [tests/server](tests/server) | Böngészős próbák, asztali ellenőrzések és kiszolgálói integrációs tesztek |
+| [tests/tizen](tests/tizen) · [tests/web](tests/web) · [tests/wpf](tests/wpf) · [tests/shared](tests/shared) · [tests/server](tests/server) | Böngészős próbák, asztali ellenőrzések és kiszolgálói integrációs tesztek |
 
 <a id="api"></a>
 ## HTTP API
@@ -262,7 +264,7 @@ if (!(Test-Path .local/settings.json)) { Copy-Item settings.example.json .local/
 npm.cmd ci --ignore-scripts
 npm.cmd run build:web
 npm.cmd run stage:tv
-node tests/clients/portable.cjs
+node tests/shared/portable.cjs
 ```
 
 Az utolsó parancs mintakatalógust használ, lejátszó és aláíróprofil nélkül is fut. A forrást az `apps` és a `services` alatt módosítsd. A `dist` tartalma újra előállítható.
@@ -317,4 +319,4 @@ A forrásarchívumból kimaradnak a Git-előzmények és a nem követett fájlok
 | Eltűntek az előzmények | Ellenőrizd a böngészőben a címet és a portot, a helyi tárat, valamint a frissítéskor megtartott gyűjteményazonosítót. |
 | A tévé elutasítja a telepítést | Ellenőrizd a fejlesztői gép címét, a tévé kapcsolatát, a DUID-t, a szerzői tanúsítványt és a terjesztői profilt. |
 
-További útmutatók · [A-210](docs/A210.md) · [Windows](docs/Desktop.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Az NMJ választása](docs/decisions/001-portable-nmj.md) · [Fejlesztés](CONTRIBUTING.md) · [Változásnapló](CHANGELOG.md)
+További útmutatók · [A-210](docs/A210.md) · [Windows](docs/wpf/README.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Az NMJ választása](docs/decisions/001-portable-nmj.md) · [Fejlesztés](CONTRIBUTING.md) · [Változásnapló](CHANGELOG.md)

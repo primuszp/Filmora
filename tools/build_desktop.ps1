@@ -1,10 +1,10 @@
 param([switch]$Local, [switch]$Check)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $root 'apps\desktop\Filmora.csproj'
+$project = Join-Path $root 'apps\wpf\Filmora.csproj'
 $dist = Join-Path $root 'dist'
 $target = Join-Path $dist 'desktop'
-$testProject = Join-Path $root 'tests\desktop\Checks.csproj'
+$testProject = Join-Path $root 'tests\wpf\Checks.csproj'
 $files = @('Filmora.exe','Filmora.dll','Filmora.deps.json','Filmora.runtimeconfig.json','LibVLCSharp.dll','LibVLCSharp.WPF.dll')
 function Invoke-FilmoraBuild {
     & dotnet @args
@@ -22,7 +22,7 @@ if($Check) {
     $hostIP = (Get-Content "$root\.local\settings.json" -Raw | ConvertFrom-Json).host
     Invoke-FilmoraBuild run --project $testProject -- $hostIP
     Invoke-FilmoraBuild build $project -c Debug --nologo
-    $debug = Join-Path $root 'apps\desktop\bin\Debug\net10.0-windows'
+    $debug = Join-Path $root 'apps\wpf\bin\Debug\net10.0-windows'
     Set-FilmoraHome $debug
     $probe = Join-Path $dist 'desktop-probe'
     New-Item $probe -ItemType Directory -Force | Out-Null
@@ -43,7 +43,7 @@ if($Check) {
     Invoke-FilmoraBuild run --project $testProject
 }
 Invoke-FilmoraBuild publish $project -c Release -r win-x64 --no-self-contained -o $target --nologo
-Copy-Item "$root\docs\Desktop.md" "$target\README.md"
+Copy-Item "$root\docs\wpf\README.md" "$target\README.md"
 $include = ($files + 'README.md') | ForEach-Object {Join-Path $target $_}
 Compress-Archive -LiteralPath $include -DestinationPath "$dist\Filmora-Desktop-win-x64.zip" -Force
 if($Local){Set-FilmoraHome $target}

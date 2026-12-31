@@ -1,12 +1,6 @@
-# Filmora · Windows
+# Filmora · Windows WPF
 
 A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi. Az NMJ-t a Windows-kliens közvetlenül nem írja.
-
-### Film végleges törlése
-
-A weben, a Samsung tévén és Windowson nyisd meg a film adatlapját, és válaszd a **Törlés** gombot. A tévén a lejátszás sorából a fel nyíllal lépj a kedvencekhez, majd a bal nyíllal a törléshez. A fel és le nyíl görgeti a fájllistát. Alapból a **Mégsem** van kijelölve. A jobb nyíl után az **OK** végleg törli a felsorolt elemeket a Popcorn merevlemezéről és a filmhez tartozó bejegyzéseket az NMJ-ből. A többi eszközön frissítsd a katalógust.
-
-A művelet kizárólag filmhez érhető el. Ellenőrizd a felsorolt útvonalakat, köztük a feliratokat, képeket és almappákat. A megosztott könyvtár, másik film, más rekord által használt kép és az ismeretlen fájltípus megmarad. Egy gyűjteményben egy címhez több videó is tartozhat. A megerősítés két percig érvényes. Megváltozott lista esetén kérj új előnézetet. Nincs lomtár.
 
 ## Indítás
 
@@ -30,17 +24,23 @@ A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelöl
 
 A Sebesség menüben 0,75×, 1×, 1,25×, 1,5×, 1,75× és 2× közül választhatsz. A következő videó ismét normál sebességgel indul.
 
+## Film végleges törlése
+
+A film adatlapján a **Törlés** gomb csak akkor használható, ha a kiszolgáló engedélyezi a műveletet a számítógépnek. A megnyíló ablakban ellenőrizd az összes útvonalat, köztük a feliratokat, a képeket és az almappákat. A **Mégsem** gomb az alapértelmezett. Az **OK** végleg eltávolítja a felsorolt fájlokat a Popcorn merevlemezéről és a film bejegyzéseit az NMJ-ből. Nincs lomtár.
+
+A művelet csak filmekhez érhető el. A másik rekord által használt képek, a megosztott könyvtárak és az ismeretlen fájltípusok megmaradnak. A megerősítés két percig érvényes. Ha a lista megváltozott, kérj új előnézetet. A többi eszközön frissítsd a katalógust.
+
 ## Összetevők
 
 A program a LibVLCSharp és a LibVLCSharp.WPF 3.10.2 különálló könyvtárakat használja. Licencük LGPL-2.1-or-later. [Forráskód](https://code.videolan.org/videolan/LibVLCSharp/-/tree/3082c09ca955131c705fc4767fde03e9c4a14999) és [licenc](https://licenses.nuget.org/LGPL-2.1-or-later). A VLC külön telepítendő.
 
 ## Zenék és hangoskönyvek
 
-A **Zenék** gombot mindhárom alkalmazásban a **Kedvencek** után találod. A tévén a borítófal első sorából a felfelé nyíllal éred el a menüt. Az OK megnyitja a kiválasztott albumot. A tévén a nyilakkal 12 borítós és 8 számos oldalakon lépkedhetsz. A Vissza gomb visszavisz a kijelölt albumhoz. A Vissza gombbal visszatérhetsz a borítókhoz, miközben szól a zene. A filmtárba való visszalépés leállítja a zenét.
+A **Zenék** gombot a **Kedvencek** után találod. Kattints egy albumra, majd válassz egy számot. Az **Esc** visszavisz a borítókhoz, miközben szól a zene. Ha visszalépsz a filmtárba, a zene leáll.
 
 - Az **Albumok** és a **Hangoskönyvek** külön böngészhetők. A kereső az adott gyűjteményben előadóra, albumra, számcímre, műfajra és évre is keres, ékezet nélkül is.
 - Az album adatlapján a számok és időtartamuk mellett a rendelkezésre álló címkék és az első szám hangformátuma is látható. Indíthatod a teljes albumot, választhatsz kezdőszámot vagy kérhetsz véletlen sorrendet. A lejátszósávon szüneteltethetsz, számot válthatsz és beletekerhetsz a felvételbe.
 - A **＋** gomb egy számot, a **Listához** gomb egy egész albumot ad a saját listádhoz. A **Listáim** nézetben új listát hozhatsz létre, átnevezheted, a nyilakkal átrendezheted, a mínusz gombbal pedig kivehetsz belőle számokat. A lista törlése érintetlenül hagyja a hangfájlokat.
-- A listákat minden készülék helyben tárolja. Böngészőben ugyanazt a címet és portot használd. A webhely adatainak törlése a helyi listákat is eltávolítja. A fájlok áthelyezése vagy átnevezése után újra add hozzá őket a listákhoz.
+- A lejátszási listák a Windows-fiók Filmora-előzményeiben maradnak. A fájlok áthelyezése vagy átnevezése után újra add hozzá őket a listákhoz.
 
-A zenetárhoz külön beállított ReadyMedia 1.3.3 szükséges, amely az NMJ-köteten található `Music` könyvtárat indexeli. A `Music/Audiobooks/` alatti fájlok és az `Audiobook` műfajú számok hangoskönyvként jelennek meg. A szerver először a külön mentett nagy felbontású képet keresi, majd az NMJ albumborítóját, a mappa képét és a ReadyMedia borítóját. Hiányzó képnél hangjegyet látsz. Új fájlok indexelése után nyisd meg újra a Zenék nézetet. MP3, FLAC, M4A, Ogg és WAV fájlokat kínál a szerver. A lejátszhatóság a böngésző, a tévé vagy a Windows alatti VLC képességeitől függ.
+A zenetárhoz külön beállított ReadyMedia 1.3.3 szükséges, amely az NMJ-köteten található `Music` könyvtárat indexeli. A `Music/Audiobooks/` alatti fájlok és az `Audiobook` műfajú számok hangoskönyvként jelennek meg. A szerver először a külön mentett nagy felbontású képet keresi, majd az NMJ albumborítóját, a mappa képét és a ReadyMedia borítóját. Hiányzó képnél hangjegyet látsz. Új fájlok indexelése után nyisd meg újra a Zenék nézetet. MP3, FLAC, M4A, Ogg és WAV fájlokat kínál a szerver. A formátumot a helyi VLC-nek kell támogatnia.

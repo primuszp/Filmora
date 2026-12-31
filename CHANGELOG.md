@@ -1,5 +1,11 @@
 # Változásnapló
 
+## Kiadás előtt
+
+- A Tizen, a WPF és a webes kliens azonos elnevezésű almappákat kapott az `apps`, a `tests` és a `docs` alatt. A [dokumentáció tartalomjegyzéke](docs/README.md) összeköti a használati útmutatókat a magyar és angol fejlesztői leírásokkal.
+- A Windows-kliens forrása átkerült az `apps/wpf` mappába. A futtatható program továbbra is a `dist/desktop` mappában készül el.
+- A mobilos weboldalon a Zenék a többi kategória mellett jelenik meg. A lejátszósávban számléptetéskor is egyetlen ikon látszik gombonként.
+
 ## 0.14.2 · 2026. december 31.
 
 - Tizen tévén a zenei kínálat 12 borítós lapokon jelenik meg. A teljes képernyős albumoldalon nyolc soronként lapozhatsz. A Vissza gomb visszaállítja a kijelölt albumot.
