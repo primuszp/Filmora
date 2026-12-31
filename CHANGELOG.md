@@ -1,5 +1,9 @@
 # Változásnapló
 
+## 0.13.0 · 2026. december 31.
+
+- A Filmora a véglegesített filmtörlések után automatikus ReadyMedia-frissítést kérhet. A külön bekapcsolható segéd foglaltság esetén később próbálkozik.
+
 ## 0.12.0 · 2026. december 31.
 
 - A webes Filmora párosítható a telefon böngészőjével. A törlési jog a telefon helyi IP-címének megváltozásakor is megmarad.

@@ -18,6 +18,7 @@ with zipfile.ZipFile(out.with_suffix('.tmp'), 'w', compression=zipfile.ZIP_DEFLA
     for file in build_web.DECODER_FILES:
         z.write(server/('avi-0822-'+file),'server/avi-0822-'+file)
     z.write(ROOT/'services/popcorn/start.sh','server/start.sh')
+    z.write(ROOT/'services/popcorn/readymedia.sh','server/readymedia.sh')
     z.write(ROOT/'tools/setup.py','setup.py')
     z.write(ROOT/'docs/A210.md','README.md')
 with zipfile.ZipFile(out.with_suffix('.tmp')) as z:

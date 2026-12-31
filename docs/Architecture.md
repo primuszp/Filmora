@@ -85,6 +85,10 @@ A szerver indításkor ellenőrzi a `delete.allow` címlistát. Enélkül kizár
 
 A közös műfajok, személyek, külön fotóként indexelt képek és más eszközök helyi előzményei megmaradnak. A csak helyi kiegészítő SQL-ben létező címhez nincs tartós NMJ-rekord. A videó eltávolítása után a lejátszhatósági szűrő kizárja a katalógusból.
 
+### ReadyMedia
+
+Az opcionális `readymedia.sh` szétválasztja a törlési jogosultságot és a szolgáltatás vezérlését. Az nmt felhasználó egyetlen üres `pending` könyvtár létrehozásával jelez az NMJ COMMIT után. A root által futtatott segéd nem vesz át fájlnevet, parancsot vagy azonosítót a kliensből. A jelzés elfogyasztása előtt eltárolja az előző folyamat azonosítóját. Új PID és a befejezést igazoló naplósor kell a visszaigazoláshoz. A beolvasás alatt érkező törlések a következő körre maradnak. Előnézet és visszagörgetés nem kér frissítést. Az indítási hiba nem változtatja meg a már lezárt NMJ-tranzakció eredményét.
+
 ### Böngészőengedélyek
 
 A külön engedélyezhető párosítás a `POST /api/remove/browser` útvonalon működik. A helyi Host és Origin ellenőrzése mellett kötelező az `X-Filmora-Pair` műveleti fejléc. A kiszolgáló a tényleges hálózati kapcsolatból állapítja meg a kezelőgép címét. A `delete.allow` első érvényes címe kezelheti az engedélyeket. A többi felsorolt cím megtartja a korábbi törlési jogot.

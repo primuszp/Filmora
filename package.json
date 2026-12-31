@@ -1,6 +1,6 @@
 {
   "name": "filmora-lan",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "description": "Local NMJ media library for Windows, Samsung Tizen and web browsers",
   "scripts": {
@@ -17,7 +17,7 @@
     "build:desktop": "powershell.exe -NoProfile -File tools/build_desktop.ps1",
     "test:playback": "npm run build:web && node tests/clients/playback.cjs && node tests/clients/playback.cjs --mkv && node tests/clients/playback.cjs --avi",
     "test:desktop": "dotnet run --project tests/desktop/Checks.csproj",
-    "test:server": "python3 tests/server/portable.py"
+    "test:server": "python3 tests/server/portable.py && python3 tests/server/remove_movie.py && python3 tests/server/readymedia.py"
   },
   "devDependencies": {
     "puppeteer": "25.12.0"

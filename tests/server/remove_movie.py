@@ -41,6 +41,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (root/'delete.allow').write_text('127.0.0.2\n')
     (root/'delete.allow').chmod(0o600)
     (root/'paired').mkdir(mode=0o700)
+    queue = root/'readymedia'
+    queue.mkdir()
+    pending = queue/'pending'
     (root/'filmora-config.h').write_text('#define FILMORA_CATALOG '+json.dumps((src/'catalog.sql').read_text())+'\n')
     subprocess.run(['cc','-DFILMORA_TEST','-I',tmp,str(src/'jukebox.c'),'-lsqlite3','-o',str(root/'server')],check=True)
     (root/'nmj_database/media/video/thumbnail').mkdir(parents=True)
@@ -131,15 +134,18 @@ with tempfile.TemporaryDirectory() as tmp:
             assert call(target,p['token'])['state']=='changed'
             assert call(target,p['token'])['state']=='expired'
             assert (folder/'Film.mkv').exists()
+            assert not pending.exists()
             # A missing relation forces rollback after staging.
             conn.execute('ALTER TABLE SHOWS_KEYWORDS RENAME TO OLD')
             conn.commit()
             assert call(target,call(target,'preview')['token'])['state']=='blocked'
             assert (folder/'Film.mkv').read_bytes()==b'fixture' and (root/art).exists()
             assert conn.execute("SELECT COUNT(*) FROM VIDEO_PROPERTIES").fetchone()==(1,)
+            assert not pending.exists()
             conn.execute('ALTER TABLE OLD RENAME TO SHOWS_KEYWORDS')
             conn.commit()
             assert call(target,call(target,'preview')['token'])['state']=='deleted'
+            assert pending.is_dir() and not list(pending.iterdir())
             assert not folder.exists() and not (root/art).exists()
             for table in ('VIDEO_PROPERTIES','VIDEO_SUBTITLES','SHOWS_GENRES','SYNOPSISES','VIDEO_POSTERS'):
                 assert not conn.execute('SELECT * FROM '+table).fetchall()
@@ -149,6 +155,8 @@ with tempfile.TemporaryDirectory() as tmp:
             p=call(target,'preview')
             assert p['shared'] and len(p['paths'])==2,p
             assert call(target,p['token'])['state']=='deleted'
+            assert list(queue.iterdir()) == [pending]
+            print('PASS ReadyMedia post-commit only, coalesced requests')
             assert [x.name for x in pair.iterdir()]==['Right.mp4']
             assert conn.execute("PRAGMA integrity_check").fetchone()==('ok',)
             assert not list(root.glob('.filmora-pending-*'))

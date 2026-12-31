@@ -267,6 +267,10 @@ static const char *apply_plan(sqlite3 *db,Plan *p,int id){
  }
  if(ok&&!fsync(bucket)&&unlink_records(db,id)&&run_sql(db,"COMMIT"))committed=1;
  if(!committed)run_sql(db,"ROLLBACK");
+ /* The optional queue holds no paths or credentials. A failed notification
+  * must never turn a committed removal into a failed client response. */
+ else if(mkdir(APP "/readymedia/pending",0700)&&errno!=EEXIST&&errno!=ENOENT)
+  perror("ReadyMedia queue");
  int clean=1;
  for(int i=moved-1;i>=0;i--){
   Item *it=&p->items[i];if(S_ISDIR(it->st.st_mode))continue;

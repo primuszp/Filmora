@@ -52,7 +52,7 @@ The four LF-terminated lines of `server/filmora.conf` hold the host IP, drive ro
 
 ### 3. Start the service
 
-For a fresh install, copy all eight files from `Filmora/server` in binary mode into a new, administrator-owned `/persistfs/pch-jukebox` directory on the player. Preserve LF line endings. For an upgrade, stop the old service and back up the directory and configuration first. Never overwrite a running executable.
+For a fresh install, copy all files from `Filmora/server` in binary mode into a new, administrator-owned `/persistfs/pch-jukebox` directory on the player. Preserve LF line endings. For an upgrade, stop the old service and back up the directory and configuration first. Never overwrite a running executable.
 
 Run these commands in the **A-210 shell**. Check that the version command succeeds before enabling the service.
 
@@ -135,7 +135,13 @@ Local HTTP and IP filtering do not authenticate individuals. Anyone using an all
 
 Pairing applies to one browser profile and the Popcorn host. The phone may change IP addresses and the management computer may stay off after approval. Revoke access on the management computer or in the paired browser. The cookie has a maximum age of one year. Clearing site data, switching browsers or losing the cookie requires pairing again. Revoke old entries on the management computer.
 
-To enable this feature on 0.12.0, reserve the first valid address in `delete.allow` for the management computer. Create an empty `paired` directory beside the server executable owned by nmt (UID 1001) with mode 700 and restart the Filmora service. Keep the private `paired/devices` file out of Git and network shares. Paired browsers cannot approve other devices. Local HTTP traffic is unencrypted. Use only on a trusted LAN.
+To enable this feature on 0.12.0 or later, reserve the first valid address in `delete.allow` for the management computer. Create an empty `paired` directory beside the server executable owned by nmt (UID 1001) with mode 700 and restart the Filmora service. Keep the private `paired/devices` file out of Git and network shares. Paired browsers cannot approve other devices. Local HTTP traffic is unencrypted. Use only on a trusted LAN.
+
+### Refresh ReadyMedia after a deletion
+
+Web, Tizen and Windows share one removal worker. Once the NMJ transaction commits, the worker signals a pending DLNA refresh. The optional helper checks once per minute and batches requests. A refresh briefly restarts ReadyMedia, so the helper defers it while clients are connected or a scan is in progress. Reopen the folder if a player caches its listing.
+
+This integration is disabled by default. It requires the custom A-210 controller described in [the installation guide](docs/A210.md). Enabling refresh grants no deletion rights.
 
 ### Popcorn HDMI
 
@@ -264,6 +270,7 @@ The last command uses a simulated catalogue. It requires no player or signing id
 | --- | --- |
 | `npm.cmd run test:desktop` | .NET 10 SDK, search, seasons, persistence and profile isolation |
 | `npm.cmd run test:playback` | Edge and FFmpeg with libvpx, libx264, AAC, MPEG-4 and libmp3lame. Generated WebM, AVI and MKV clips, resume and completion |
+| `npm run test:server` | Linux server suite, including isolated removal, rollback and ReadyMedia queue tests. No network player required. |
 | `python3 tests/server/portable.py` | Linux as a regular user with a C compiler and SQLite development headers, HTTP, paths, ranges and subtitles |
 | `npm.cmd run test:portable` | A freshly built A-210 ZIP, setup and two synthetic libraries |
 | `npm.cmd test` · `npm.cmd run test:live` | Development library with specific IDs, or the deployed site's responsive layout. These require a live environment. |

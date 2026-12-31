@@ -52,7 +52,7 @@ A `server/filmora.conf` négy, LF sorvéggel lezárt sora rendre az IP-címet, a
 
 ### 3. A szolgáltatás indítása
 
-Első telepítéskor a `Filmora/server` mind a nyolc fájlját bináris módban másold át a lejátszón létrehozott, üres, rendszergazdai tulajdonú `/persistfs/pch-jukebox` könyvtárba. Őrizd meg az LF sorvégeket. Frissítés előtt állítsd le a régi szolgáltatást, és mentsd el a könyvtárat a konfigurációval együtt. Futó programot ne írj felül.
+Első telepítéskor a `Filmora/server` összes fájlját bináris módban másold át a lejátszón létrehozott, üres, rendszergazdai tulajdonú `/persistfs/pch-jukebox` könyvtárba. Őrizd meg az LF sorvégeket. Frissítés előtt állítsd le a régi szolgáltatást, és mentsd el a könyvtárat a konfigurációval együtt. Futó programot ne írj felül.
 
 A következő parancsokat **az A-210 parancssorában** futtasd. Az engedélyezés előtt ellenőrizd, hogy a verzió lekérdezése sikerült-e.
 
@@ -136,6 +136,12 @@ A szolgáltatás helyi HTTP-t használ. Az IP-cím az eszközt korlátozza, a fe
 A párosítás a böngésző adott profiljához és a Popcorn címéhez kötődik. A telefon IP-címe megváltozhat. A kezelőgép ezután kikapcsolható. Az engedély az adott böngészőben vagy a kezelőgépen visszavonható. A süti legfeljebb egy évre szól. Ha törlöd a webhely adatait, másik böngészőt használsz vagy a süti lejár, párosíts újra, majd a kezelőgépen vond vissza a régi bejegyzést.
 
 A 0.12.0-s verziótól a böngészőpárosítás külön bekapcsolható. A `delete.allow` első érvényes sora a kezelőgép címe. Ehhez a géphez foglalj le állandó címet. A szerverprogram mellé hozz létre egy üres `paired` könyvtárat az 1001-es nmt felhasználó tulajdonában, 700-as jogosultsággal, majd indítsd újra a Filmora szolgáltatást. A `paired/devices` privát adatokat tartalmaz. A mappát hagyd ki a forrásból és a megosztásokból. A párosított böngésző nem hagyhat jóvá új kérelmet. A helyi HTTP-forgalom nincs titkosítva, ezért csak saját, megbízható hálózaton használd.
+
+### ReadyMedia frissítése törlés után
+
+A webes, a Tizen- és a Windows-kliens ugyanazt a törlési folyamatot használja. Az NMJ módosításának véglegesítése után a Filmora jelzi a ReadyMediának, hogy a DLNA-lista frissítésre vár. A percenkénti ellenőrzés összevonja a gyors egymásutánban érkező kéréseket. A frissítés röviden újraindítja a ReadyMediát, ezért aktív kapcsolatra vagy beolvasásra várva késhet. A kliens gyorsítótára miatt néha újra meg kell nyitni a mappát.
+
+A külön telepíthető összekötő beállításait az [A-210 útmutatója](docs/A210.md) ismerteti. A törlés és a frissítés külön engedélyezhető.
 
 ### Popcorn HDMI
 
@@ -264,6 +270,7 @@ Az utolsó parancs mintakatalógust használ, lejátszó és aláíróprofil né
 | --- | --- |
 | `npm.cmd run test:desktop` | .NET 10 SDK-val a keresést, évadokat, mentést és a profilok elkülönítését |
 | `npm.cmd run test:playback` | Edge és FFmpeg libvpx, libx264, AAC, MPEG-4 és libmp3lame támogatással. Helyben előállított WebM-, AVI- és MKV-videók folytatása és befejezése |
+| `npm run test:server` | Teljes linuxos szerverteszt ideiglenes fájlokkal, visszagörgetéssel és a ReadyMedia-sor próbájával. Nem igényel hálózati lejátszót. |
 | `python3 tests/server/portable.py` | Linuxon normál felhasználóként, C-fordítóval és SQLite fejlesztői csomaggal a HTTP-kéréseket, útvonalakat, bájttartományokat és feliratokat |
 | `npm.cmd run test:portable` | A friss A-210 ZIP-et, a beállítást és két mesterséges gyűjteményt |
 | `npm.cmd test` · `npm.cmd run test:live` | Konkrét azonosítókat tartalmazó fejlesztői filmtárat, illetve a telepített oldal elrendezését különböző szélességeken. Élő környezet kell hozzájuk. |

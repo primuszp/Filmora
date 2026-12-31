@@ -47,6 +47,8 @@ with tempfile.TemporaryDirectory() as tmp:
     result = setup(ip)
     assert result.returncode==0,result.stderr
     out = folder / 'Filmora'
+    assert (out/'server/readymedia.sh').read_bytes() == (project/'services/popcorn/readymedia.sh').read_bytes()
+    assert not (out/'server/readymedia').exists()
     config = out/'server/filmora.conf'
     lines = config.read_text().splitlines()
     assert lines[:3] == [ip,'auto','Filmjeim'] and len(lines[3])>=16

@@ -34,6 +34,9 @@ start)
     sleep 1
     if is_ours "$p" && grep -q '^READY ' "$D/server.log"; then
         (umask 077; echo "$p" > "$D/server.pid.new") && mv "$D/server.pid.new" "$D/server.pid" || exit 1
+        if [ -f "$D/readymedia.sh" ] && [ -d "$D/readymedia" ]; then
+            /bin/sh "$D/readymedia.sh" install || echo "ReadyMedia schedule unavailable" >&2
+        fi
         echo "STARTED $p"
         exit 0
     fi
