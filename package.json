@@ -2,6 +2,7 @@
   "name": "filmora-lan",
   "version": "0.14.2",
   "private": true,
+  "license": "MIT",
   "description": "Local NMJ media library for Windows, Samsung Tizen and web browsers",
   "scripts": {
     "build:web": "python -X utf8 tools/build_web.py",

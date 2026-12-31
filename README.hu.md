@@ -320,3 +320,7 @@ A forrásarchívumból kimaradnak a Git-előzmények és a nem követett fájlok
 | A tévé elutasítja a telepítést | Ellenőrizd a fejlesztői gép címét, a tévé kapcsolatát, a DUID-t, a szerzői tanúsítványt és a terjesztői profilt. |
 
 További útmutatók · [A-210](docs/A210.md) · [Windows](docs/wpf/README.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Az NMJ választása](docs/decisions/001-portable-nmj.md) · [Fejlesztés](CONTRIBUTING.md) · [Változásnapló](CHANGELOG.md)
+
+## Licenc
+
+A Filmora az [MIT licenc](LICENSE) szerint használható. A külső összetevőkre a saját licencük érvényes.

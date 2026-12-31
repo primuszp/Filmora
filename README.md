@@ -320,3 +320,7 @@ A tree archive omits Git history and untracked files. A push of the existing bra
 | TV installation rejected | Verify the developer computer's address, TV connection, DUID, author identity and distributor profile. |
 
 Further guides in Hungarian cover [installation](docs/A210.md), [desktop](docs/wpf/README.md), [controls](docs/Usage.md), [architecture](docs/Architecture.md), [the NMJ decision](docs/decisions/001-portable-nmj.md), [contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md).
+
+## License
+
+Filmora is available under the [MIT License](LICENSE). Third-party components keep their own licenses.
