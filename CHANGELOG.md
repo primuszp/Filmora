@@ -1,5 +1,9 @@
 # Változásnapló
 
+## Kiadatlan
+
+- Az új `tools/sync_library.py` felveszi az új videókat az NMJ-adatbázisba, TMDB-adatokkal és borítóval. Alapból csak listáz, írás előtt biztonsági mentést készít. A használata a [fejlesztői leírásban](CONTRIBUTING.md#új-videók-felvétele) olvasható.
+
 ## 0.15.0 · 2026. december 31.
 
 - A GitHubon elérhető A-210-csomag offline telepíthető. A régi AVI- és DTS-formátumok kiegészítő dekóderét a `--with-decoder` kapcsolóval kérheted a telepítéskor.

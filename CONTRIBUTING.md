@@ -29,6 +29,7 @@ Az utolsó parancs mintakatalógust használ, működő Popcorn nélkül is fut.
 | `npm.cmd run test:playback` | Rövid, helyben előállított videó leállítása, oldal újratöltése, ugrás és befejezés | FFmpeg libvpx, libx264, AAC, MPEG-4 és libmp3lame támogatással, Edge |
 | `npm.cmd test` | Web és TV összeállítása, mesterséges és élő katalógus, távirányító, feliratok, nézetek | Beállított fejlesztői Popcorn, Edge |
 | `npm.cmd run test:live` | A már telepített weboldal ellenőrzése 320, 390 és 1440 képponton | Élő fejlesztői katalógus |
+| `npm.cmd run test:sync` | Fájlnevek felismerése, áthelyezés, bizonytalan találat, mentés és ütköző módosítás egy ideiglenes NMJ-adatbázison | Python |
 | `npm.cmd run test:portable` | A kész ZIP kicsomagolása, beállítása és mindkét kliens futtatása két mintagyűjteménnyel | Friss A-210 ZIP, Edge |
 | `python3 tests/server/portable.py` | Natív HTTP, SQLite, fájlhatárok, tartománykérések, feliratok, meghajtóválasztás | Linux, normál felhasználó, C-fordító és SQLite fejlesztői csomag |
 
@@ -46,6 +47,37 @@ npm.cmd run build:desktop
 A `dist/Filmora-Desktop-win-x64.zip` a kiszolgálócímet első indításkor kéri. A `-Local` kapcsoló a fejlesztő gépéről külön bemásolja a helyi címet és a saját borítópótlásokat a `dist/desktop` mappába. Ezeket a fájlokat a ZIP nem tartalmazza. A `-Check` kapcsoló az élő tesztkatalógust és az FFmpeg-gel létrehozott néma, kéthangsávos próbaklipet is ellenőrzi. Az ellenőrzés külön tesztprofilt használ.
 
 A kapcsolókat közvetlenül a `powershell.exe -NoProfile -File tools/build_desktop.ps1 -Local -Check` paranccsal adhatod meg. A tesztprogram csak a Debug összeállításba kerül. Közzététel előtt zárd be a célkönyvtárból futó példányt.
+
+## Új videók felvétele
+
+A `tools/sync_library.py` a számítógépen fut, és az SMB-megosztáson keresztül dolgozik. Megkeresi az NMJ-ből hiányzó videókat, és a TMDB-ről magyar leírást, szereplőket és borítót tölt le hozzájuk.
+
+1. Kérj ingyenes kulcsot a themoviedb.org oldalon, a **Settings → API** menüben. Mentsd a `.local/tmdb.key` fájlba. API-kulcs és olvasási token is megfelel.
+2. Nézd meg a listát. Ez a parancs semmit sem ír.
+
+```powershell
+npm.cmd run sync
+```
+
+3. Ha a lista jó, írd be az adatbázisba.
+
+```powershell
+python.exe -X utf8 tools/sync_library.py --write
+```
+
+**Elnevezés.** Filmnél `Filmcím (2020)/Filmcím (2020).mkv`, sorozatnál `Sorozatcím/Season 1/Sorozatcím S01E02.mkv` a biztos forma. A sorozat címe a kategória alatti mappa nevéből jön. Csak a pontosan egyező cím számít találatnak, filmnél legfeljebb egy év eltéréssel. A többit a program kilistázza. Ilyenkor írd a TMDB-számot a mappa vagy a fájl nevébe, például `Filmcím (2020) {tmdb-1234}`. A TMDB-n nem szereplő saját videóhoz a `{tmdb-0}` jelölés való.
+
+**Amit a program kihagy.** A még másolás alatt álló fájlokat, a mintákat és előzeteseket, valamint a `.no_all.nmj`, `.no_video.nmj` vagy `.mjbignore` fájlt tartalmazó mappákat almappáikkal együtt. Az eltűnt fájlok bejegyzését csak jelzi. Ha ugyanaz a fájl azonos névvel és mérettel máshol megvan, az útvonalát javítja.
+
+**Biztonság.** A program másolaton dolgozik, majd ellenőrzés után cseréli le a `media.db` fájlt. Az előző változat `media.db.filmora-<időpont>` néven ott marad mellette. Írás közben ne fusson NMJ-vizsgálat, NMJToolbox vagy törlés a Filmorából.
+
+Napi futtatáshoz a gyökérmappából hozz létre ütemezett feladatot. A gépnek ilyenkor bejelentkezve kell lennie, az eredmény a `.local/sync.log` fájlba kerül.
+
+```powershell
+Register-ScheduledTask -TaskName "Filmora sync" -Trigger (New-ScheduledTaskTrigger -Daily -At 20:00) -Action (New-ScheduledTaskAction -Execute cmd.exe -Argument "/c python -X utf8 tools\sync_library.py --write > .local\sync.log 2>&1" -WorkingDirectory $PWD)
+```
+
+A zenéket a ReadyMedia saját ütemezett frissítése veszi fel, ehhez a program nem kell.
 
 ## Helyi összeállítás és telepítés
 

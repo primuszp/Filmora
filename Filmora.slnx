@@ -65,6 +65,7 @@
     <File Path="tests/server/readymedia.py" />
     <File Path="tests/server/remove_movie.py" />
     <File Path="tests/server/setup_test.py" />
+    <File Path="tests/server/sync_test.py" />
   </Folder>
   <Folder Name="/locales/">
     <File Path="locales/en.json" />
@@ -100,5 +101,6 @@
     <File Path="tools/deploy_web.py" />
     <File Path="tools/release.py" />
     <File Path="tools/setup.py" />
+    <File Path="tools/sync_library.py" />
   </Folder>
 </Solution>
