@@ -45,7 +45,7 @@ static uint32_t network;
 #define FILMORA_TV 0U
 #endif
 #define PORT 8095
-#define VERSION "0.15.0"
+#define VERSION "0.16.0"
 #define MAXWORKERS 10
 static int rootfd=-1;
 static int tv_diag=0;

@@ -1,6 +1,6 @@
 # Változásnapló
 
-## Kiadatlan
+## 0.16.0 · 2027. január 1.
 
 - A megnézettség, a folytatási pontok és a kedvencek közösek a tévéken, a weben és a Windows-kliensben. Az adat a Popcornon, az NMJ-től külön fájlban van. A [bekapcsolásához](docs/A210.md#közös-állapot-bekapcsolása) egy mappa kell. Nélküle minden eszközönként marad.
 - A kezdőlap tetején a **Folytatás** sor mutatja a félbehagyott filmeket és a megkezdett sorozatokat, legfeljebb hatot.
