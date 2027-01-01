@@ -1,8 +1,8 @@
 # Filmora · Windows WPF
 
-A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi. Az NMJ-t a Windows-kliens közvetlenül nem írja.
+A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi, és a Popcornon bekapcsolt közös állapottal percenként, valamint minden változáskor egyezteti. Az NMJ-t a Windows-kliens közvetlenül nem írja.
 
-A fogaskerék alatt a **Felület nyelve** mezőben válthatsz magyar és angol között. A beállítás kapcsolódás előtt is elérhető, és a Windows-fiókodban megmarad.
+A fogaskerék alatt a **Felület nyelve** mezőben válthatsz magyar és angol között. A beállítás kapcsolódás előtt is elérhető, és a Windows-fiókodban megmarad. Mellette a **Megjelenés** mezőben sötétkék, fekete vagy világos témát választhatsz. Alul a Popcorn szabad helye és állapota látszik.
 
 ## Indítás
 
@@ -12,7 +12,7 @@ A fogaskerék alatt a **Felület nyelve** mezőben válthatsz magyar és angol k
 
 ## Használat
 
-A **Ctrl+F** a keresőbe lép. Ékezet nélkül is kereshetsz cím, műfaj vagy év alapján. A szívvel jelölt filmeket és sorozatokat a Kedvencek lapon találod. A rendezésnél választhatsz cím, értékelés vagy megjelenési év szerint. A program filmtáranként megjegyzi a sorrendet. Az **F5** újraolvassa a katalógust. Az **Esc** visszalép az adatlapról, vagy törli az aktuális keresést.
+A **Ctrl+F** a keresőbe lép. Ékezet nélkül is kereshetsz cím, műfaj vagy év alapján. A szívvel jelölt filmeket és sorozatokat a Kedvencek lapon találod. A rendezésnél választhatsz cím, értékelés, megjelenési év vagy hozzáadás szerint. A program filmtáranként megjegyzi a sorrendet. Az **F5** újraolvassa a katalógust. Az **Esc** visszalép az adatlapról, vagy törli az aktuális keresést.
 
 A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelölés gomb átváltja a megnézettséget. A teljesen lejátszott videók automatikusan pipát kapnak. Az öt másodpercnél hosszabb lejátszást a program bezáráskor megjegyzi. A lejátszó a magyar hangot és a kényszerített magyar feliratot részesíti előnyben, amennyiben a sávok jelölése alapján felismerhetők. A Hang és a Felirat menüvel módosíthatod a választást.
 
@@ -40,7 +40,7 @@ A program a LibVLCSharp és a LibVLCSharp.WPF 3.10.2 különálló könyvtáraka
 
 ## Zenék és hangoskönyvek
 
-A **Zenék** gombot a **Kedvencek** után találod. Kattints egy albumra, majd válassz egy számot. Az **Esc** visszavisz a borítókhoz, miközben szól a zene. Ha visszalépsz a filmtárba, a zene leáll.
+A **Zenék** gombot a **Kedvencek** után találod. Kattints egy albumra, majd válassz egy számot. Az **Esc** visszavisz a borítókhoz, miközben szól a zene. A lejátszósávban hangoskönyvnél a sebesség, minden zenénél az elalváskapcsoló állítható. A hangoskönyv a **Folytatás** gombbal onnan megy tovább, ahol bármelyik eszközön abbahagytad. Ha visszalépsz a filmtárba, a zene leáll.
 
 - Az **Albumok** és a **Hangoskönyvek** külön böngészhetők. A kereső az adott gyűjteményben előadóra, albumra, számcímre, műfajra és évre is keres, ékezet nélkül is.
 - Az album adatlapján a számok és időtartamuk mellett a rendelkezésre álló címkék és az első szám hangformátuma is látható. Indíthatod a teljes albumot, választhatsz kezdőszámot vagy kérhetsz véletlen sorrendet. A lejátszósávon szüneteltethetsz, számot válthatsz és beletekerhetsz a felvételbe.

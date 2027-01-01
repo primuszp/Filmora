@@ -15,11 +15,12 @@
     "test:web": "node tests/web/web.cjs && node tests/web/web-layout.cjs",
     "test:live": "node tests/web/web-layout.cjs --live",
     "test:locales": "python -X utf8 tests/shared/locales.py",
-    "test": "npm run test:locales && npm run build:web && npm run stage:tv && node tests/shared/portable.cjs && npm run test:tv && npm run test:web",
+    "test": "npm run test:locales && npm run build:web && npm run stage:tv && node tests/shared/portable.cjs && node tests/shared/sync.cjs && npm run test:tv && npm run test:web",
     "build:desktop": "powershell.exe -NoProfile -File tools/build_desktop.ps1",
     "test:playback": "npm run build:web && node tests/web/playback.cjs && node tests/web/playback.cjs --mkv && node tests/web/playback.cjs --avi",
     "test:desktop": "dotnet run --project tests/wpf/Checks.csproj",
     "sync": "python -X utf8 tools/sync_library.py",
+    "sync:watch": "python -X utf8 tools/sync_library.py --watch",
     "test:sync": "python -X utf8 tests/server/sync_test.py",
     "test:server": "python3 tests/server/portable.py && python3 tests/server/remove_movie.py && python3 tests/server/readymedia.py"
   },

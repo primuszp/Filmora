@@ -8,12 +8,12 @@ typedef struct { int n, media, shared; Item items[MAX_ITEMS]; char title[1024]; 
 typedef struct { int id; char token[33]; time_t expires; Plan *plan; } Ticket;
 typedef struct { int id; char token[33],device[33],pair[32]; } Removal;
 static int removal_channel=-1;
-static uint32_t owners[MAX_CLIENTS];
+static Device owners[MAX_CLIENTS];
 static int owner_count=0;
 static int owner_index(int fd){
  struct sockaddr_in a;socklen_t n=sizeof(a);
  if(getpeername(fd,(struct sockaddr*)&a,&n)||a.sin_family!=AF_INET)return -1;
- for(int i=0;i<owner_count;i++)if(owners[i]==a.sin_addr.s_addr)return i;
+ for(int i=0;i<owner_count;i++)if(is_device(&owners[i],a.sin_addr))return i;
  return -1;
 }
 static void forget(Plan *p){
@@ -342,6 +342,25 @@ finish:
  * media worker, so a client never supplies a path, an argument or a program. */
 static int power_channel=-1;
 static int power_command(const char *op){return !strcmp(op,"reboot")||!strcmp(op,"poweroff");}
+/* tools/sync_library.py --watch on the management computer does the work and owns this folder. */
+#define SYNC_DIR ".filmora-sync"
+static int sync_command(const char *op){return !strcmp(op,"scan")||!strcmp(op,"add");}
+static void sync_action(int fd,const char *op){
+ char id[33],line[48],reply_text[80];int ok=0;
+ int dir=openat(rootfd,SYNC_DIR,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+ if(dir<0){tv_reply(fd,"unavailable");return;}
+ int f=random_token(id)?openat(dir,"request.new",O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW,0644):-1;
+ if(f>=0){
+  int n=snprintf(line,sizeof(line),"%s %s\n",op,id);
+  ok=write(f,line,n)==n;
+  if(close(f))ok=0;
+  if(ok&&renameat(dir,"request.new",dir,"request"))ok=0;
+ }
+ close(dir);
+ if(!ok){tv_reply(fd,"error");return;}
+ snprintf(reply_text,sizeof(reply_text),"{\"state\":\"accepted\",\"id\":\"%s\"}",id);
+ reply(fd,200,"OK","application/json",reply_text,0);
+}
 static void power_worker(int in){
  char op;ssize_t n;
  while((n=read(in,&op,1))==1||(n<0&&errno==EINTR)){
@@ -371,8 +390,9 @@ static void removal_worker(int sock){
   int fd;memcpy(&fd,CMSG_DATA(h),sizeof(fd));
   int slot=owner_index(fd);
   if(n==sizeof(r)){
-   if(power_command(r.pair)){
+   if(power_command(r.pair)||sync_command(r.pair)){
     if(slot<0&&(pair_dir<0||by_secret(approved,PAIRS,r.device)<0))fail(fd,403,"Unavailable",0);
+    else if(sync_command(r.pair))sync_action(fd,r.pair);
     else tv_reply(fd,write(power_channel,r.pair,1)==1?"accepted":"error");
    }else if(r.pair[0])pair_request(fd,slot,&r,tickets);
    else{
@@ -397,11 +417,10 @@ static void start_removal(int srv,int web){
 #endif
  ){close(file);return;}
  FILE *f=fdopen(file,"r");if(!f){close(file);return;}
- char line[64];struct in_addr ip;
+ char line[64];
  while(owner_count<MAX_CLIENTS&&fgets(line,sizeof(line),f)){
   line[strcspn(line,"\r\n")]=0;
-  if(inet_pton(AF_INET,line,&ip)==1&&(ntohl(ip.s_addr)&0xffffff00U)==network&&ip.s_addr!=bind_ip.s_addr)
-   owners[owner_count++]=ip.s_addr;
+  if(parse_device(line,&owners[owner_count]))owner_count++;
  }
  fclose(f);
  int pair[2],power[2];

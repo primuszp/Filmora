@@ -58,8 +58,9 @@ A katalógus és a média `GET` és `HEAD` kéréseket fogad. A JSON-válaszokba
 | --- | --- |
 | `/` vagy `/index.html` | Egyetlen HTML-fájlba csomagolt webalkalmazás |
 | `/health` | A folyamat állapotjelzése. Az adatbázis elérhetőségét az `/api/catalog` mutatja. |
-| `/api/catalog` | `library` és `titles`. A típus `1` film, `2` sorozat. Régebbi szerveren a gyűjteményazonosító hiányozhat. |
-| `/api/title/{titleId}` | Adatlap és a `videos` lista, évad, epizód és elérhetőség |
+| `/api/catalog` | `library` és `titles`. A típus `1` film, `2` sorozat. Az `added` a legújabb videó NMJ-dátuma. Régebbi szerveren a gyűjteményazonosító hiányozhat. |
+| `/api/title/{titleId}` | Adatlap és a `videos` lista, évad, epizód, játékidő, felbontás és elérhetőség |
+| `/api/status` | Verzió, szabad és teljes hely bájtban, működési idő másodpercben. A lemez állapota és hőmérséklete csak friss jelentésnél szerepel. Régebbi szerveren `404`, ekkor a kliens elrejti a blokkot. |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
 | `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` |
 | `/api/popcorn/{videoId}` | A helyi fájl ellenőrzött útvonala a `path` mezőben. Az `X-Filmora-Player: hdmi` fejléc nélkül `403`. A fejléc nem hitelesít. |
@@ -70,13 +71,13 @@ Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartom�
 
 ### Samsung DLNA-vezérlés
 
-A webes kliens a `GET /api/tv` címen kapja a `samsung.conf` sorszámozott készülékeit. A `GET /api/tv/{sorszám}/status/{videoId}` lekérdezi az állapotot. A `POST /api/tv/{sorszám}/{művelet}/{videoId}` művelete `play`, `pause` vagy `stop`. Mindegyikhez a helyi IP-címet tartalmazó Host és az `X-Filmora-Player: tv` fejléc kell. A POST esetén a szerver a Filmora helyi HTTP Origin értékét is ellenőrzi. Ez nem hitelesítés. Ne tedd ki a szolgáltatást az internetre.
+A webes kliens a `GET /api/tv` címen kapja a `samsung.conf` sorszámozott készülékeit. A MAC-címmel megadott készülék IP-jét a [neighbours.h](../services/popcorn/neighbours.h) a kernel ARP-táblájából keresi ki. Ha ott nem válaszol, legfeljebb félpercenként egyszer üres UDP-csomaggal szólítja végig a /24 hálózatot. A `GET /api/tv/{sorszám}/status/{videoId}` lekérdezi az állapotot. A `POST /api/tv/{sorszám}/{művelet}/{videoId}` művelete `play`, `pause` vagy `stop`. Mindegyikhez a helyi IP-címet tartalmazó Host és az `X-Filmora-Player: tv` fejléc kell. A POST esetén a szerver a Filmora helyi HTTP Origin értékét is ellenőrzi. Ez nem hitelesítés. Ne tedd ki a szolgáltatást az internetre.
 
 A Popcorn ellenőrzi a Samsung leíróját, az AVTransport állapotát és aktív lejátszáskor a média címét. A kliens nem adhat tetszőleges hálózati címet. Új indításkor a szerver azonosító alapján ellenőrzi a médiafájlt, majd a saját `/video/{videoId}` címét adja át a tévének. A tévé közvetlenül olvas. Az NMJ és a videófájl változatlan. A böngészős átalakítások és az előzmények nem kerülnek át a tévére.
 
 ### Film törlése
 
-A szerver indításkor ellenőrzi a `delete.allow` címlistát. Enélkül kizárólag olvasásra nyitja meg a médiatárat. A 99-es felhasználóként működő HTTP-folyamat engedélyezett géphez és filmhez adja vissza a `canDelete` jelzőt. A 1001-es azonosítójú, külön folyamat a socketen átadott kliens címét újra ellenőrzi. A három kliens azonos protokollt használ.
+A szerver indításkor ellenőrzi a `delete.allow` címlistát. A MAC-címes sorokat minden kérésnél az ARP-táblához méri. Enélkül kizárólag olvasásra nyitja meg a médiatárat. A 99-es felhasználóként működő HTTP-folyamat engedélyezett géphez és filmhez adja vissza a `canDelete` jelzőt. A 1001-es azonosítójú, külön folyamat a socketen átadott kliens címét újra ellenőrzi. A három kliens azonos protokollt használ.
 
 1. A `POST /api/remove/{titleId}` kérés az `X-Filmora-Remove: preview` fejléccel listát és kétperces, egyszer használható azonosítót kér. A kiszolgáló csak a saját katalógusából olvas útvonalakat.
 2. Jóváhagyáskor ugyanebben a fejlécben az azonosító érkezik. A kiszolgáló írási tranzakcióban újra ellenőrzi az adatbázist, a fájlokat és a mappákat. Szimbolikus link, közös videó vagy eltérés esetén leáll.
@@ -101,16 +102,21 @@ Ugyanez az útvonal fogadja a `reboot` és a `poweroff` műveletet. A listázott
 
 ## Közös viselkedés és helyi állapot
 
-A [közös JavaScript-modult](../apps/shared/catalog.js) a [common.py](../tools/common.py) illeszti be a webes és a tévés csomagba. Itt történik a katalógus normalizálása, a szűrés, a rendezés és a helyi tár kulcsainak képzése. A WPF-kliens ugyanazokat az adatokat a [Catalog.cs](../apps/wpf/Catalog.cs) típusaival olvassa. A három kezelőfelület külön kezeli a fókuszt és a lejátszást.
+A [közös JavaScript-modult](../apps/shared/catalog.js) a [common.py](../tools/common.py) illeszti be a webes és a tévés csomagba. Itt történik a katalógus normalizálása, a szűrés, a rendezés és a helyi tár kulcsainak képzése. A WPF-kliens ugyanazokat az adatokat a [Catalog.cs](../apps/wpf/Catalog.cs) típusaival olvassa. A témák színeit a [theme.css](../apps/shared/theme.css), a Windows-kliensben a [Theme.cs](../apps/wpf/Theme.cs) adja. Színt mindig mindkettőben módosíts. A három kezelőfelület külön kezeli a fókuszt és a lejátszást.
 
 | Állapot | Hatókör | Élettartam |
 | --- | --- | --- |
+| Téma | Kliens | A következő indításra megmarad |
 | Rendezés | Gyűjtemény | A következő indításra megmarad |
 | Kedvenc, kiválasztott évad | Cím | A kedvenc egy teljes sorozatra is vonatkozhat |
 | Megnézettség, pozíció | Videó | A végigjátszás vagy kézi jelölés törli a pozíciót |
 | Keresés, aktuális fókusz | Kliensnézet | Az aktuális munkamenethez tartozik |
 
 A web és a Tizen a `localStorage` tárat használja. A `filmora.v2.<library>.` előtag különíti el az új gyűjteményeket. A `legacy` katalógus megtartja a korábbi `filmora.v1.` kulcsokat. Ha a tár nem írható, az állapot a memóriában marad. A WPF-kliens a `%LOCALAPPDATA%\Filmora\history.json` fájlban a kiszolgáló címe és a gyűjtemény szerint választ profilt.
+
+A közös állapot a Popcornon a `state/state.db` fájlban van, gyűjteményenként kulcs, érték, időpont és sorszám formában. A kliens a `/api/state?since=<sorszám>` címről csak az újabb sorokat kéri. Változáskor ugyanide küldi POST-kéréssel a változás korát, kulcsát és értékét. Azért a korát, mert az eszközök órája eltérhet. A később keletkezett érték marad meg. A `seen.`, `ms.seen.`, `fav.` és `book.` kezdetű kulcsok közösek. A megosztás előtti helyi előzmény időpont nélküli, ezért csak a hiányzó sorokat tölti ki.
+
+Az **Új videók keresése** kérését a szerver a megosztás `.filmora-sync/request` fájljába írja. A számítógépen futó `sync_library.py --watch` elvégzi, az eredményt a `result.json` fájlban adja vissza, a kliens pedig a `/api/sync` címen olvassa. A kéréshez a törléssel azonos jogosultság kell. A Popcorn maga nem ír az NMJ-be.
 
 A JavaScript-kliensek ezredmásodperceket mentenek, nagyjából tíz másodpercnyi elmozduláskor és a lejátszó bezárásakor. Az AVPlay ezredmásodperccel, a HTML videó másodperccel dolgozik. Az asztali kliens kilépéskor a LibVLC idejét olvassa. A külső VLC nem ad vissza lejátszási eseményeket a webalkalmazásnak.
 

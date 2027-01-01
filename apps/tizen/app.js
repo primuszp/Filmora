@@ -94,12 +94,12 @@
     return 'scene-' + catalog.artwork(id) + '.jpg';
   }
   function cover(x, detail = false) {
-    let c = make('div', 'cover', x.title.slice(0, 1));
+    let c = make('div', 'cover');
     if (detail && x.poster) {
       let im = make('img');
       im.alt = '';
       im.src = base + '/poster/' + Number(x.id) + '?large=2';
-      c.appendChild(im);
+      im.onload = () => c.appendChild(im);
     } else if (x.poster) {
       queue.push({ c, id: Number(x.id) });
       setTimeout(pump, 0);
@@ -157,10 +157,10 @@
     tool('language', '', false);
     $('language').prepend($('settings-icon').content.firstElementChild.cloneNode(true));
     $('language').setAttribute('aria-label', ui.text('settings'));
-    const sortNames = { title: ui.text('sortTitle'), year: ui.text('sortYear'), rating: ui.text('sortRating') };
+    const sortNames = { title: ui.text('sortTitle'), added: ui.text('sortAdded'), year: ui.text('sortYear'), rating: ui.text('sortRating') };
     const order = catalog.order();
     const sort = btn('', sortNames[order], () => {
-      saveState('sort', { title: 'year', year: 'rating', rating: 'title' }[order]);
+      saveState('sort', { title: 'added', added: 'year', year: 'rating', rating: 'title' }[order]);
       filter(tab);
       focusTab();
       $('sort').focus();
@@ -171,12 +171,38 @@
     tool('genres', ui.genre(genre) || ui.text('genres'), genre);
     tool('find', query ? '„' + query + '”' : ui.text('search'), query);
   }
+  let going = new Map();
+  // Started titles lead the unfiltered page. The selected title stays selected.
+  function arrange() {
+    const id = list[idx] && list[idx].id;
+    list = catalog.sorted(catalog.filter(titles, selection(), genre, query));
+    const started = tab || genre || query ? [] : catalog.continuing(list);
+    going = new Map(started.map((p) => [p.title.id, catalog.continueLabel(p)]));
+    list = started.map((p) => p.title).concat(list.filter((t) => !going.has(t.id)));
+    const same = list.findIndex((t) => t.id === id);
+    idx = same < 0 ? Math.max(0, Math.min(idx, list.length - 1)) : same;
+  }
   function filter(i) {
     tab = i;
+    arrange();
     idx = 0;
-    list = catalog.sorted(catalog.filter(titles, selection(), genre, query));
     tabs();
     grid();
+  }
+  // Another device has watched something.
+  function remoteChange() {
+    if (mode === 'grid' || mode === 'tabs') {
+      const at = Array.from($('filters').children).indexOf(document.activeElement);
+      arrange();
+      grid();
+      if (at >= 0) {
+        mode = 'tabs';
+        $('filters').children[at].focus();
+      }
+    } else if (mode === 'detail' && videos.length && !$('remove-layer')) {
+      if (untouched) openSeason();
+      else if (part !== 'favorite' && part !== 'remove') episodes();
+    }
   }
   function browse(id) {
     mode = id;
@@ -190,15 +216,24 @@
     $('browse-info').textContent =
       categories[tab] +
       (id === 'find' ? (genre ? '  /  ' + ui.genre(genre) : '') : query ? '  /  „' + query + '”' : '');
+    let group = pad;
     function add(label, fn, name) {
       const b = btn('', label, fn);
       if (name) b.id = name;
-      pad.appendChild(b);
+      group.appendChild(b);
       return b;
+    }
+    function choice(label) {
+      group = make('div', 'choice');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', label);
+      group.appendChild(make('span', '', label));
+      pad.appendChild(group);
     }
     if (id === 'language') {
       pad.className = 'genres settings';
-      $('browse-info').textContent = ui.text('interfaceLanguage');
+      $('browse-info').textContent = '';
+      choice(ui.text('interfaceLanguage'));
       for (const { id, name } of ui.languages) {
         const b = add(name, () => {
           if (id !== ui.code) return ui.select(id);
@@ -209,10 +244,28 @@
         b.lang = id;
         b.setAttribute('aria-pressed', String(ui.code === id));
       }
+      choice(ui.text('theme'));
+      for (const name of theme.names) {
+        const b = add(ui.text('theme.' + name), () => {
+          theme.select(name);
+          for (const x of b.parentNode.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+        });
+        b.dataset.themeName = name;
+        b.setAttribute('aria-pressed', String(theme.current === name));
+      }
       if (canPower) {
+        choice('Popcorn');
         const reboot = add(ui.text('powerReboot'), () => confirmPower('reboot', base, reboot), 'power-reboot');
         const off = add(ui.text('powerOff'), () => confirmPower('poweroff', base, off), 'power-off');
+        const search = add(ui.text('findVideos'), () => findVideos(base, search, null, () => {
+          $('browse').hidden = true;
+          load();
+        }), 'find-videos');
       }
+      const state = make('div', 'box-state');
+      state.hidden = true;
+      pad.appendChild(state);
+      showBoxState(state, json('/api/status'));
     } else if (id === 'find') {
       for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890') add(ch, () => edit(draft + ch));
       add(ui.text('space'), () => edit(draft + ' '));
@@ -240,7 +293,7 @@
         b.setAttribute('aria-pressed', String(genre === name));
       }
     }
-    (pad.querySelector('[aria-pressed=true]') || pad.firstChild).focus();
+    (pad.querySelector('[aria-pressed=true]') || pad.querySelector('button')).focus();
   }
   function edit(value) {
     draft = value.slice(0, 48);
@@ -271,14 +324,22 @@
         return;
       }
     }
-    const cells = Array.from($('pad').children);
+    const cells = Array.from($('pad').querySelectorAll('button'));
     const i = cells.indexOf(document.activeElement);
     if (k === 13) {
       if (i >= 0) cells[i].click();
       return;
     }
     if (![37, 38, 39, 40].includes(k)) return;
-    const cols = mode === 'find' ? 9 : mode === 'language' ? 2 : 3;
+    if (mode === 'language') {
+      const rows = Array.from($('pad').querySelectorAll('.choice'), (r) => Array.from(r.querySelectorAll('button')));
+      const y = Math.max(0, rows.findIndex((r) => r.includes(document.activeElement)));
+      const x = Math.max(0, rows[y].indexOf(document.activeElement));
+      const to = rows[(y + (k === 38 ? -1 : k === 40 ? 1 : 0) + rows.length) % rows.length];
+      (to === rows[y] ? to[(x + (k === 37 ? -1 : 1) + to.length) % to.length] : to[Math.min(x, to.length - 1)]).focus();
+      return;
+    }
+    const cols = mode === 'find' ? 9 : 3;
     const row = Math.floor(Math.max(i, 0) / cols),
       col = Math.max(i, 0) % cols;
     const rows = Math.ceil(cells.length / cols);
@@ -311,8 +372,8 @@
       b.appendChild(
         make(
           'div',
-          'meta',
-          [x.type === '2' ? ui.text('seriesKind') : x.year, x.rating ? '★ ' + Number(x.rating).toFixed(1) : '']
+          going.has(x.id) ? 'meta going' : 'meta',
+          going.has(x.id) ? '▶ ' + going.get(x.id) : [x.type === '2' ? ui.text('seriesKind') : x.year, x.rating ? '★ ' + Number(x.rating).toFixed(1) : '']
             .filter(Boolean)
             .join('   ·   '),
         ),
@@ -358,6 +419,7 @@
         if (!titles.length) throw Error(ui.text('emptyCatalog'));
         note('');
         filter(0);
+        catalog.share(base, remoteChange);
       })
       .catch((e) => {
         if (token !== req) return;
@@ -370,6 +432,7 @@
     let token = ++req;
     mode = 'loading';
     note(ui.text('loadingDetails'), 0);
+    catalog.exchange();
     json('/api/title/' + Number(list[idx].id))
       .then((x) => {
         if (token !== req) return;
@@ -400,7 +463,7 @@
           x.year,
           ui.genres(x.genre),
           Number(x.rating) > 0 ? '★ ' + Number(x.rating).toFixed(1) : '',
-          videos.length > 1 ? ui.count('part', videos.length) : '',
+          videos.length > 1 ? ui.count('part', videos.length) : catalog.runtime(videos[0]),
         ];
         col.appendChild(make('div', 'meta', meta.filter(Boolean).join('   ·   ')));
         if (x.summary) col.appendChild(make('p', 'summary', clean(x.summary)));
@@ -441,7 +504,8 @@
     allEpisodes = [],
     part = 'row',
     titleId = 0,
-    isSeries = false;
+    isSeries = false,
+    untouched = false;
   const readState = catalog.read;
   let storageOk = true;
   function saveState(key, value) {
@@ -471,10 +535,12 @@
     seasonIndex = i;
     part = focus;
     videos = isSeries ? allEpisodes.filter((v) => Number(v.season) === seasons[i]) : allEpisodes;
-    ep = Math.max(
-      0,
-      videos.findIndex((v) => !seen(v)),
-    );
+    ep = videos.indexOf(catalog.next(titleId, allEpisodes));
+    if (ep < 0)
+      ep = Math.max(
+        0,
+        videos.findIndex((v) => !seen(v)),
+      );
     if (isSeries) saveState('season.' + titleId, String(seasons[i]));
     episodes();
   }
@@ -493,8 +559,13 @@
     const rows = make('div');
     rows.id = 'eps';
     col.appendChild(rows);
-    let last = readState('season.' + titleId);
-    let i = last === null ? -1 : seasons.indexOf(Number(last));
+    untouched = true;
+    openSeason();
+  }
+  function openSeason() {
+    const next = catalog.next(titleId, allEpisodes),
+      last = next ? next.season : readState('season.' + titleId);
+    let i = last === null ? -1 : seasons.indexOf(Number(last) || 0);
     if (i < 0) {
       i = seasons.findIndex((s) => s > 0);
       if (i < 0) i = 0;
@@ -544,7 +615,7 @@
           'small',
           '',
           catalog.resumeLabel(titleId, v) ||
-            [(v.format || '').toUpperCase(), v.codec].filter(Boolean).join('   '),
+            [videos.length > 1 ? catalog.runtime(v) : '', ...catalog.specs(v)].filter(Boolean).join('   '),
         ),
       );
       row.appendChild(b);
@@ -584,6 +655,7 @@
       );
   }
   function detailKey(k) {
+    untouched = false;
     if (part === 'favorite' || part === 'remove') {
       if (k === 37 && $('remove-film')) {
         part = 'remove';
@@ -1012,6 +1084,7 @@
   }
   function close(msg) {
     checkpoint();
+    catalog.exchange();
     ++req;
     clearTimeout(loadTimer);
     clearTimeout(hudTimer);
@@ -1073,8 +1146,14 @@
             ready = false;
             saveState(catalog.resumeKey(titleId, playing), '0');
             saveState(watchKey(playing), 'yes');
+            const following = isSeries && allEpisodes[allEpisodes.indexOf(playing) + 1];
             ep = Math.min(ep + 1, videos.length - 1);
             close();
+            if (!following) return;
+            chooseSeason(seasons.indexOf(Number(following.season) || 0), 'row');
+            ep = videos.indexOf(following);
+            episodes();
+            countdown(catalog.code(following) + '   ·   ' + clean(following.title), document.body, play, episodes);
           }
         },
         onerror: fail,
@@ -1181,10 +1260,7 @@
     if (mode === 'detail' || mode === 'tabs' || (mode === 'loading' && titles.length)) {
       ++req;
       note('');
-      if (tab === 3) {
-        list = list.filter((t) => catalog.favorite(t.id));
-        idx = Math.min(idx, Math.max(0, list.length - 1));
-      }
+      arrange();
       grid();
       return;
     }

@@ -1,7 +1,7 @@
 <Window x:Class="Filmora.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Filmora" Icon="logo.png"
  Width="1340" Height="870" MinWidth="960" MinHeight="660" WindowStartupLocation="CenterScreen"
- Background="#0A111C" Foreground="#F6F8FC" FontFamily="Segoe UI" FontSize="14"
+ Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="14"
  TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
  Loaded="Start" Closing="ClosingApp" PreviewKeyDown="KeyPressed">
  <Grid>
@@ -24,22 +24,21 @@
     <Border x:Name="SearchBox" Grid.Column="2" MaxWidth="330" Height="40" Margin="16,0,10,0" BorderThickness="1" CornerRadius="10">
      <Border.Style>
       <Style TargetType="Border">
-       <Setter Property="Background" Value="#152131"/>
-       <Setter Property="BorderBrush" Value="#31445A"/>
+       <Setter Property="Background" Value="{DynamicResource Field}"/>
+       <Setter Property="BorderBrush" Value="{DynamicResource FieldLine}"/>
        <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#647C95"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-         <Setter Property="BorderBrush" Value="{StaticResource Orange}"/>
-         <Setter Property="Background" Value="#19293B"/>
+         <Setter Property="BorderBrush" Value="{DynamicResource Orange}"/>
         </Trigger>
        </Style.Triggers>
       </Style>
      </Border.Style>
      <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
-      <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE721;" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#C3D2E0" IsHitTestVisible="False"/>
-      <TextBlock Grid.Column="1" Name="Placeholder" Margin="6,0,0,0" Text="{DynamicResource lang.searchByTitleGenreOrYear}" VerticalAlignment="Center" Foreground="#AFBFD1" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-      <TextBox Grid.Column="1" Name="Search" Padding="0" Foreground="#F6F8FC" CaretBrush="{StaticResource Orange}" SelectionBrush="#486786" FocusVisualStyle="{x:Null}" VerticalContentAlignment="Center" TextChanged="SearchChanged" ToolTip="{DynamicResource lang.searchCtrlF}" AutomationProperties.Name="{DynamicResource lang.search}">
+      <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE721;" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>
+      <TextBlock Grid.Column="1" Name="Placeholder" Margin="6,0,0,0" Text="{DynamicResource lang.searchByTitleGenreOrYear}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      <TextBox Grid.Column="1" Name="Search" Padding="0" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Orange}" SelectionBrush="#486786" FocusVisualStyle="{x:Null}" VerticalContentAlignment="Center" TextChanged="SearchChanged" ToolTip="{DynamicResource lang.searchCtrlF}" AutomationProperties.Name="{DynamicResource lang.search}">
        <TextBox.Template>
         <ControlTemplate TargetType="TextBox">
          <Border Background="Transparent">
@@ -58,53 +57,57 @@
    </Grid>
    <ScrollViewer Grid.Row="1" x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" ScrollChanged="ScrollChanged" SizeChanged="Resize">
     <StackPanel>
-     <Grid x:Name="Hero" Height="330" ClipToBounds="True" Background="#101E30" Visibility="Collapsed">
+     <Grid x:Name="Hero" Height="330" ClipToBounds="True" Background="{DynamicResource Panel}" Visibility="Collapsed">
       <Image x:Name="Backdrop" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-      <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-       <GradientStop Color="#FF0A111C" Offset="0"/><GradientStop Color="#F00A111C" Offset=".24"/>
-       <GradientStop Color="#A909111E" Offset=".48"/><GradientStop Color="#0009111E" Offset=".85"/>
-      </LinearGradientBrush></Rectangle.Fill></Rectangle>
-      <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-       <GradientStop Color="#000A111C" Offset=".45"/><GradientStop Color="#420A111C" Offset=".72"/><GradientStop Color="#FF0A111C" Offset="1"/>
-      </LinearGradientBrush></Rectangle.Fill></Rectangle>
+      <Rectangle Fill="{DynamicResource Bg}"><Rectangle.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+       <GradientStop Color="#FF000000" Offset="0"/><GradientStop Color="#F0000000" Offset=".24"/>
+       <GradientStop Color="#A9000000" Offset=".48"/><GradientStop Color="#00000000" Offset=".85"/>
+      </LinearGradientBrush></Rectangle.OpacityMask></Rectangle>
+      <Rectangle Fill="{DynamicResource Bg}"><Rectangle.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+       <GradientStop Color="#00000000" Offset=".45"/><GradientStop Color="#42000000" Offset=".72"/><GradientStop Color="#FF000000" Offset="1"/>
+      </LinearGradientBrush></Rectangle.OpacityMask></Rectangle>
       <StackPanel Name="HeroText" Margin="38,0,0,4" HorizontalAlignment="Left" VerticalAlignment="Center" Width="560">
-       <Button Name="Return" Click="Back" HorizontalAlignment="Left" Background="#BC1B2939" Content="{DynamicResource lang.desktopBackToCatalog}" Padding="12,6" Margin="0,0,0,20" Visibility="Collapsed"/>
-       <TextBlock Name="Kicker" FontSize="12" Foreground="{StaticResource Orange}" FontWeight="Bold"/>
+       <Button Name="Return" Click="Back" HorizontalAlignment="Left" Content="{DynamicResource lang.desktopBackToCatalog}" Padding="12,6" Margin="0,0,0,20" Visibility="Collapsed"/>
+       <TextBlock Name="Kicker" FontSize="12" Foreground="{DynamicResource Gold}" FontWeight="Bold"/>
        <TextBlock Name="Headline" Margin="0,4,0,6" FontWeight="Bold" FontSize="41" TextWrapping="Wrap" MaxHeight="112" TextTrimming="CharacterEllipsis"/>
        <DockPanel>
-        <TextBlock Name="Stars" Foreground="{StaticResource Orange}" FontWeight="SemiBold" DockPanel.Dock="Left"/>
-        <TextBlock Name="Metadata" Foreground="#D8E0EB" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Name="Stars" Foreground="{DynamicResource Gold}" FontWeight="SemiBold" DockPanel.Dock="Left"/>
+        <TextBlock Name="Metadata" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis"/>
        </DockPanel>
-       <TextBlock Name="Story" Margin="0,15,0,0" LineHeight="22" FontSize="15" Foreground="#DAE2EC" TextWrapping="Wrap" MaxHeight="66" TextTrimming="CharacterEllipsis"/>
+       <TextBlock Name="Story" Margin="0,15,0,0" LineHeight="22" FontSize="15" Foreground="{DynamicResource Text}" TextWrapping="Wrap" MaxHeight="66" TextTrimming="CharacterEllipsis"/>
        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
         <Button Name="Play" Style="{StaticResource Primary}" Click="PlayMain" Padding="21,11" Content="{DynamicResource lang.desktopPlay}"/>
         <Button Name="More" Margin="10,0,0,0" Click="MoreInfo" Padding="18,11" Content="{DynamicResource lang.details}"/>
-        <Button Name="Favorite" Margin="10,0,0,0" Style="{StaticResource Glyph}" Background="#CE203044" Height="42" Width="44" Click="ToggleFavorite"/>
-        <Button Name="RemoveFilm" Visibility="Collapsed" Content="{DynamicResource lang.delete}" Margin="10,0,0,0" Padding="16,10" Foreground="#FFB6B4" Click="RemoveSelected"/>
+        <Button Name="Favorite" Margin="10,0,0,0" Style="{StaticResource Glyph}" Background="{DynamicResource Panel}" Height="42" Width="44" Click="ToggleFavorite"/>
+        <Button Name="RemoveFilm" Visibility="Collapsed" Content="{DynamicResource lang.delete}" Margin="10,0,0,0" Padding="16,10" Foreground="{DynamicResource Danger}" Click="RemoveSelected"/>
        </StackPanel>
       </StackPanel>
       <StackPanel Name="Carousel" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,36,26">
-       <Button Style="{StaticResource Glyph}" Background="#B11A293B" Content="&#xE76B;" ToolTip="{DynamicResource lang.previousPick}" Click="Prev"/>
-       <Button Style="{StaticResource Glyph}" Background="#B11A293B" Margin="8,0,0,0" Content="&#xE76C;" ToolTip="{DynamicResource lang.nextPick}" Click="Next"/>
+       <Button Style="{StaticResource Glyph}" Background="{DynamicResource Panel}" Content="&#xE76B;" ToolTip="{DynamicResource lang.previousPick}" Click="Prev"/>
+       <Button Style="{StaticResource Glyph}" Background="{DynamicResource Panel}" Margin="8,0,0,0" Content="&#xE76C;" ToolTip="{DynamicResource lang.nextPick}" Click="Next"/>
       </StackPanel>
      </Grid>
      <StackPanel x:Name="Browse" Margin="30,10,30,28">
+      <StackPanel Name="ContinueRow" Visibility="Collapsed">
+       <TextBlock Text="{DynamicResource lang.continueRow}" FontSize="23" FontWeight="SemiBold" Margin="6,8,6,15"/>
+       <WrapPanel Name="Continue" HorizontalAlignment="Left"/>
+      </StackPanel>
       <DockPanel Margin="6,8,6,15">
-       <ComboBox x:Name="Sort" DockPanel.Dock="Right" Margin="10,0,0,0" Width="146" SelectedIndex="0" SelectionChanged="FilterChanged" AutomationProperties.Name="{DynamicResource lang.sortBy}">
-        <ComboBoxItem Content="{DynamicResource lang.byTitle}"/><ComboBoxItem Content="{DynamicResource lang.byRating}"/><ComboBoxItem Content="{DynamicResource lang.byYear}"/>
+       <ComboBox x:Name="Sort" DockPanel.Dock="Right" Margin="10,0,0,0" Width="172" SelectedIndex="0" SelectionChanged="FilterChanged" AutomationProperties.Name="{DynamicResource lang.sortBy}">
+        <ComboBoxItem Content="{DynamicResource lang.byTitle}"/><ComboBoxItem Content="{DynamicResource lang.byRating}"/><ComboBoxItem Content="{DynamicResource lang.byYear}"/><ComboBoxItem Content="{DynamicResource lang.byAdded}"/>
        </ComboBox>
        <ComboBox x:Name="Genres" DockPanel.Dock="Right" Width="175" SelectionChanged="FilterChanged" AutomationProperties.Name="{DynamicResource lang.genre}"/>
        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Name="Section" FontSize="23" FontWeight="SemiBold" Text="{DynamicResource lang.mediaLibrary}"/>
-        <TextBlock Name="Count" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="14,4,0,0"/>
+        <TextBlock Name="Count" FontSize="14" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="14,4,0,0"/>
        </StackPanel>
       </DockPanel>
-      <TextBlock Name="Empty" Foreground="{StaticResource Muted}" Margin="6,26" TextWrapping="Wrap"/>
+      <TextBlock Name="Empty" Foreground="{DynamicResource Muted}" Margin="6,26" TextWrapping="Wrap"/>
       <WrapPanel Name="Shelf" HorizontalAlignment="Left"/>
      </StackPanel>
      <StackPanel Name="Details" Margin="38,10,38,36" Visibility="Collapsed">
-      <TextBlock Name="Plot" Foreground="#DAE2EC" TextWrapping="Wrap" FontSize="16" LineHeight="24" MaxWidth="960" HorizontalAlignment="Left"/>
-      <TextBlock Name="Cast" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,18"/>
+      <TextBlock Name="Plot" Foreground="{DynamicResource Text}" TextWrapping="Wrap" FontSize="16" LineHeight="24" MaxWidth="960" HorizontalAlignment="Left"/>
+      <TextBlock Name="Cast" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,18"/>
       <WrapPanel Name="Seasons" Margin="0,0,0,12"/>
       <StackPanel Name="Episodes"/>
      </StackPanel>
@@ -112,29 +115,52 @@
    </ScrollViewer>
   </Grid>
   <ContentControl Name="MusicHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-  <Border Name="Message" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16,24" Padding="18,11" Background="#FA25364B" CornerRadius="10">
-    <TextBlock Name="Notice" TextWrapping="Wrap" MaxWidth="680"/>
+  <Border Name="Message" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16,24" Padding="18,11" Background="{DynamicResource Chosen}" CornerRadius="10">
+    <TextBlock Name="Notice" Foreground="White" TextWrapping="Wrap" MaxWidth="680"/>
   </Border>
-  <Grid Name="Preferences" Visibility="Collapsed" Background="#CD040A12" KeyboardNavigation.TabNavigation="Cycle">
-   <Border VerticalAlignment="Center" HorizontalAlignment="Center" Background="#162335" Width="480" Padding="30" CornerRadius="16">
+  <Grid Name="Preferences" Visibility="Collapsed" Background="{DynamicResource Veil}" KeyboardNavigation.TabNavigation="Cycle">
+   <Border VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource Dialog}" Width="520" Padding="30" CornerRadius="16">
     <StackPanel>
-     <TextBlock Text="{DynamicResource lang.interfaceLanguage}" Foreground="{StaticResource Muted}" Margin="0,0,0,7"/>
-     <ComboBox Name="UiLanguage" DisplayMemberPath="Value" SelectedValuePath="Key"
-               AutomationProperties.Name="{DynamicResource lang.interfaceLanguage}"
-               Margin="0,0,0,20" SelectionChanged="ChangeLanguage"/>
-     <TextBlock Text="{DynamicResource lang.connectToYourLibrary}" FontWeight="SemiBold" FontSize="24"/>
-     <TextBlock Text="{DynamicResource lang.serverAddressHelp}" Foreground="{StaticResource Muted}" Margin="0,14,0,8"/>
+     <TextBlock Text="{DynamicResource lang.settings}" FontWeight="SemiBold" FontSize="24" Margin="0,0,0,18"/>
+     <Grid Margin="0,0,0,26">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel>
+       <TextBlock Text="{DynamicResource lang.interfaceLanguage}" Foreground="{DynamicResource Muted}" Margin="0,0,0,7"/>
+       <ComboBox Name="UiLanguage" DisplayMemberPath="Value" SelectedValuePath="Key"
+                 AutomationProperties.Name="{DynamicResource lang.interfaceLanguage}" SelectionChanged="ChangeLanguage"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+       <TextBlock Text="{DynamicResource lang.theme}" Foreground="{DynamicResource Muted}" Margin="0,0,0,7"/>
+       <ComboBox Name="UiTheme" AutomationProperties.Name="{DynamicResource lang.theme}" SelectionChanged="ChangeTheme">
+        <ComboBoxItem Content="{DynamicResource lang.theme.dark}"/><ComboBoxItem Content="{DynamicResource lang.theme.oled}"/><ComboBoxItem Content="{DynamicResource lang.theme.light}"/>
+       </ComboBox>
+      </StackPanel>
+     </Grid>
+     <TextBlock Text="{DynamicResource lang.connectToYourLibrary}" FontWeight="SemiBold" FontSize="17"/>
+     <TextBlock Text="{DynamicResource lang.serverAddressHelp}" Foreground="{DynamicResource Muted}" Margin="0,8,0,8"/>
      <TextBox x:Name="Address" Padding="10,7" FontSize="16" AutomationProperties.Name="{DynamicResource lang.serverAddress}"/>
-     <TextBlock Text="{DynamicResource lang.addressExample}" Foreground="{StaticResource Muted}" Margin="0,8,0,8"/>
-     <TextBlock Name="ErrorText" TextWrapping="Wrap" Foreground="{StaticResource Orange}"/>
+     <TextBlock Text="{DynamicResource lang.addressExample}" Foreground="{DynamicResource Muted}" Margin="0,8,0,8"/>
+     <TextBlock Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource Orange}"/>
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
       <Button Content="{DynamicResource lang.cancel}" Click="CancelSettings" Margin="0,0,10,0"/><Button Name="Connect" Style="{StaticResource Primary}" Content="{DynamicResource lang.connect}" Click="ConnectServer"/>
      </StackPanel>
      <Grid Name="Power" Visibility="Collapsed" Margin="0,24,0,0">
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+      <Button Name="FindVideos" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" Content="{DynamicResource lang.findVideos}" Click="FindNewVideos"/>
       <Button Name="PowerReboot" Tag="reboot" Content="{DynamicResource lang.powerReboot}" Click="PowerCommand"/>
-      <Button Name="PowerOff" Grid.Column="2" Tag="poweroff" Foreground="#FFB6B4" Content="{DynamicResource lang.powerOff}" Click="PowerCommand"/>
+      <Button Name="PowerOff" Grid.Column="2" Tag="poweroff" Foreground="{DynamicResource Danger}" Content="{DynamicResource lang.powerOff}" Click="PowerCommand"/>
      </Grid>
+     <StackPanel Name="BoxState" Visibility="Collapsed" Margin="0,24,0,0">
+      <TextBlock Text="{DynamicResource lang.popcornStatus}" FontWeight="SemiBold" FontSize="17" Margin="0,0,0,6"/>
+      <TextBlock Name="DiskSpace" Foreground="{DynamicResource Muted}"/>
+      <Grid Name="DiskBar" Height="6" Margin="0,8">
+       <Border Background="{DynamicResource Groove}" CornerRadius="3"/>
+       <Border Background="{DynamicResource Orange}" CornerRadius="3" RenderTransformOrigin="0,0"><Border.RenderTransform><ScaleTransform x:Name="DiskUsed"/></Border.RenderTransform></Border>
+      </Grid>
+      <TextBlock Name="DiskWarning" Text="{DynamicResource lang.diskWarning}" Foreground="{DynamicResource Danger}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock Name="BoxFacts" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+     </StackPanel>
     </StackPanel>
    </Border>
   </Grid>

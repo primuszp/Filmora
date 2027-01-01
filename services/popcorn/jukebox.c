@@ -5,9 +5,13 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 #include <sys/sendfile.h>
+#include <sys/statvfs.h>
 #include <netinet/in.h>
+#include <netinet/ether.h>
+#include <sys/mman.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -23,12 +27,15 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <poll.h>
+#include <time.h>
 #include "sqlite3.h"
 #include "filmora-config.h"
 #ifdef FILMORA_TEST
 #define APP "."
+#define NEIGHBOURS "arp"
 #else
 #define APP "/persistfs/pch-jukebox"
+#define NEIGHBOURS "/proc/net/arp"
 #endif
 static char db_path[PATH_MAX],video_prefix[NAME_MAX+2],origin[48],origin80[48],html_headers[512];
 static const char *library, *media_root;
@@ -38,6 +45,7 @@ static uint32_t network;
 #define FILMORA_TV 0U
 #endif
 #define PORT 8095
+#define VERSION "0.15.0"
 #define MAXWORKERS 10
 static int rootfd=-1;
 static int tv_diag=0;
@@ -151,12 +159,17 @@ static const char *basic=
  "SELECT s.ID,s.TITLE,s.YEAR,s.RATING,s.TITLE_TYPE,"
  "COALESCE((SELECT group_concat(g.NAME,', ') FROM SHOWS_GENRES sg JOIN VIDEO_GENRES g ON g.ID=sg.GENRES_ID WHERE sg.SHOWS_ID=s.ID),''),"
  "CASE WHEN length(p.THUMBNAIL)>0 OR length(p.POSTER)>0 THEN 1 ELSE 0 END,"
- "CASE WHEN s.TITLE_TYPE='2' THEN (SELECT count(*) FROM EPISODES e WHERE e.SERIES_ID=s.ID) ELSE 1 END, length(p.WALLPAPER)>0 "
+ "CASE WHEN s.TITLE_TYPE='2' THEN (SELECT count(*) FROM EPISODES e WHERE e.SERIES_ID=s.ID) ELSE 1 END, length(p.WALLPAPER)>0,"
+ /* Two plain joins: one shared IN list makes SQLite rescan EPISODES for every row, minutes on this CPU. */
+ "COALESCE(CASE WHEN s.TITLE_TYPE='2' THEN (SELECT max(v.CREATE_TIME) FROM EPISODES e JOIN SHOWS_VIDEOS x ON x.SHOWS_ID=e.EPISODE_ID "
+ "JOIN VIDEOS v ON v.ID=x.VIDEOS_ID WHERE e.SERIES_ID=s.ID) ELSE "
+ "(SELECT max(v.CREATE_TIME) FROM SHOWS_VIDEOS x JOIN VIDEOS v ON v.ID=x.VIDEOS_ID WHERE x.SHOWS_ID=s.ID) END,'') "
  "FROM listing s LEFT JOIN VIDEO_POSTERS p ON p.ID=s.ID ";
 static void basic_row(sqlite3_str *o,sqlite3_stmt*s){
  sqlite3_str_appendf(o,"{\"id\":%d,",sqlite3_column_int(s,0));jkey(o,"title",txt(s,1));sqlite3_str_appendchar(o,1,',');jkey(o,"year",txt(s,2));
  sqlite3_str_appendf(o,",\"rating\":%.1f,",sqlite3_column_double(s,3));jkey(o,"type",txt(s,4));sqlite3_str_appendchar(o,1,',');jkey(o,"genre",txt(s,5));
  sqlite3_str_appendf(o,",\"poster\":%s,\"count\":%d",sqlite3_column_int(s,6)?"true":"false",sqlite3_column_int(s,7));sqlite3_str_appendf(o,",\"wallpaper\":%s",sqlite3_column_int(s,8)?"true":"false");
+ sqlite3_str_appendchar(o,1,',');jkey(o,"added",txt(s,9));
 }
 static int playable(const char *p){
  int h=mime(p,0)?open_media(p,0):-1;if(h<0)return 0;
@@ -191,14 +204,14 @@ static void detail(int fd,sqlite3 *db,int id,int head){
   int f=1;while(sqlite3_step(s)==SQLITE_ROW){if(!f)sqlite3_str_appendchar(o,1,',');f=0;js(o,txt(s,0));}
  }if(s)sqlite3_finalize(s);s=NULL;sqlite3_str_appendall(o,"],\"videos\":[");
  const char *sql=series?
- "SELECT COALESCE(v.ID,0),ep.TITLE,e.SEASON,e.EPISODE,v.PATH,COALESCE(vp.VIDEO_CODEC,'') FROM EPISODES e JOIN SHOWS ep ON ep.ID=e.EPISODE_ID LEFT JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=ep.ID LEFT JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID LEFT JOIN VIDEO_PROPERTIES vp ON vp.ID=v.ID WHERE e.SERIES_ID=?1 UNION ALL SELECT vid,title,sn,en,path,'' FROM bonus WHERE sid=?1 ORDER BY 3,4,2":
- "SELECT COALESCE(v.ID,0),t.TITLE,0,0,v.PATH,COALESCE(vp.VIDEO_CODEC,'') FROM SHOWS t LEFT JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=t.ID LEFT JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID LEFT JOIN VIDEO_PROPERTIES vp ON vp.ID=v.ID WHERE t.ID=?1 UNION ALL SELECT vid,title,sn,en,path,'' FROM bonus WHERE sid=?1";
+ "SELECT COALESCE(v.ID,0),ep.TITLE,e.SEASON,e.EPISODE,v.PATH,COALESCE(vp.VIDEO_CODEC,''),COALESCE(vp.RUNTIME,0),COALESCE(vp.RESOLUTION,'') FROM EPISODES e JOIN SHOWS ep ON ep.ID=e.EPISODE_ID LEFT JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=ep.ID LEFT JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID LEFT JOIN VIDEO_PROPERTIES vp ON vp.ID=v.ID WHERE e.SERIES_ID=?1 UNION ALL SELECT vid,title,sn,en,path,'',0,'' FROM bonus WHERE sid=?1 ORDER BY 3,4,2":
+ "SELECT COALESCE(v.ID,0),t.TITLE,0,0,v.PATH,COALESCE(vp.VIDEO_CODEC,''),COALESCE(vp.RUNTIME,0),COALESCE(vp.RESOLUTION,'') FROM SHOWS t LEFT JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=t.ID LEFT JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID LEFT JOIN VIDEO_PROPERTIES vp ON vp.ID=v.ID WHERE t.ID=?1 UNION ALL SELECT vid,title,sn,en,path,'',0,'' FROM bonus WHERE sid=?1";
  if(prepare(db,&s,sql,id)){
   int f=1;while(sqlite3_step(s)==SQLITE_ROW){
    const char *p=txt(s,4);int available=playable(p);if(!available)continue;
    if(!f)sqlite3_str_appendchar(o,1,',');f=0;sqlite3_str_appendf(o,"{\"id\":%d,",sqlite3_column_int(s,0));jkey(o,"title",txt(s,1));
    sqlite3_str_appendf(o,",\"season\":%d,\"episode\":%d,\"available\":%s,",sqlite3_column_int(s,2),sqlite3_column_int(s,3),available?"true":"false");
-   jkey(o,"format",extension(p));sqlite3_str_appendchar(o,1,',');jkey(o,"codec",txt(s,5));sqlite3_str_appendchar(o,1,'}');
+   jkey(o,"format",extension(p));sqlite3_str_appendchar(o,1,',');jkey(o,"codec",txt(s,5));sqlite3_str_appendf(o,",\"seconds\":%d,",sqlite3_column_int(s,6));jkey(o,"resolution",txt(s,7));sqlite3_str_appendchar(o,1,'}');
   }
  }if(s)sqlite3_finalize(s);sqlite3_str_appendall(o,"]}");send_json(fd,o,head);
 }
@@ -340,9 +353,31 @@ static void subtitle_endpoint(int fd,sqlite3 *db,int video,int idx,int head){
  sqlite3_str_appendall(o,"]}");free(list);send_json(fd,o,head);
 }
 
+/* Free space, uptime and the result of an optional root-run SMART check (see docs/A210.md). */
+static void status_request(int fd,int head){
+ sqlite3_str *o=sqlite3_str_new(NULL);struct statvfs space;double up=0;char line[256]="";
+ sqlite3_str_appendchar(o,1,'{');jkey(o,"version",VERSION);
+ if(!fstatvfs(rootfd,&space))sqlite3_str_appendf(o,",\"free\":%lld,\"total\":%lld",
+  (long long)space.f_bavail*(long long)space.f_frsize,(long long)space.f_blocks*(long long)space.f_frsize);
+ FILE *f=fopen("/proc/uptime","r");
+ if(f){if(fscanf(f,"%lf",&up)==1)sqlite3_str_appendf(o,",\"uptime\":%lld",(long long)up);fclose(f);}
+ int in=open(APP "/disk-status",O_RDONLY|O_NOFOLLOW|O_NONBLOCK);struct stat st;
+ /* An old report says nothing about the disk today. */
+ if(in>=0&&!fstat(in,&st)&&S_ISREG(st.st_mode)&&time(NULL)-st.st_mtime<7*86400&&read(in,line,sizeof(line)-1)>0){
+  const char *t=strstr(line,"TEMPERATURE_C=");int celsius=t?atoi(t+14):0;
+  if(starts(line,"STATUS=OK ")||starts(line,"STATUS=WARNING "))
+   sqlite3_str_appendf(o,",\"healthy\":%s",line[7]=='O'?"true":"false");
+  if(celsius>0&&celsius<100)sqlite3_str_appendf(o,",\"celsius\":%d",celsius);
+ }
+ if(in>=0)close(in);
+ sqlite3_str_appendchar(o,1,'}');send_json(fd,o,head);
+}
+
+#include "neighbours.h"
 #include "music.h"
 #include "samsung.h"
 #include "remove_movie.h"
+#include "state.h"
 
 static void handle(int fd){
  struct timeval t={10,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&t,sizeof(t));t.tv_sec=20;setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&t,sizeof(t));
@@ -354,6 +389,7 @@ static void handle(int fd){
  if(sscanf(req,"%7s %255s %15s %c",method,path,version,&extra)!=3||strncmp(version,"HTTP/1.",7)){fail(fd,400,"Invalid request",0);return;}
  int head=!strcmp(method,"HEAD"),post=!strcmp(method,"POST");
  if(strcmp(method,"GET")&&!head&&!post){fail(fd,405,"Unsupported method",0);return;}
+ int state_header=0;long length=-1;
  int tv_header=0,local_origin=0,local_host=0,foreign=0;
  const char *confirmation=NULL,*pair=NULL;char device[33]={0};
  int hdmi=0;
@@ -375,6 +411,8 @@ static void handle(int fd){
   }
   if(!strcasecmp(p,"X-Filmora-Player: hdmi"))hdmi=1;
   if(!strcasecmp(p,"X-Filmora-Player: tv"))tv_header=1;
+  if(!strcasecmp(p,"X-Filmora-State: 1"))state_header=1;
+  if(!strncasecmp(p,"Content-Length: ",16)){const char *z2;unsigned long long v;if(u64(p+16,&z2,&v)||*z2||v>STATE_BODY){fail(fd,400,"Invalid length",head);return;}length=(long)v;}
   if(!strncasecmp(p,"Origin: ",8)){
    char value[64];int l=snprintf(value,sizeof(value),"%s/",p+8);
    local_origin=l>0&&l<(int)sizeof(value)&&(!strcmp(value,origin)||!strcmp(value,origin80));
@@ -396,7 +434,7 @@ static void handle(int fd){
   int browser=local_origin&&local_host&&!foreign&&removal_channel>=0;
   if(!strcmp(path,"/api/remove/browser")){
    /* The desktop and TV clients send no local Origin; their address is checked again by the worker. */
-   if(!post||!pair||confirmation||(!browser&&!(may_remove&&power_command(pair)))){fail(fd,403,"Unavailable",head);return;}
+   if(!post||!pair||confirmation||(!browser&&!(may_remove&&(power_command(pair)||sync_command(pair))))){fail(fd,403,"Unavailable",head);return;}
    forward_removal(fd,0,NULL,device,pair);return;
   }
   if(!post||!confirmation||pair||(!may_remove&&(!browser||!valid_secret(device)))){
@@ -408,6 +446,19 @@ static void handle(int fd){
  if(!strcmp(path,"/api/tv")||starts(path,"/api/tv/")){
   if(!tv_header||head||!local_host||(post&&!local_origin)){fail(fd,403,"Local TV request required",head);return;}
   tv_action(fd,path,post);return;
+ }
+ if(!strcmp(path,"/api/state")){
+  char *body=NULL;
+  /* Any device on the home network may save its state, but no web page from elsewhere may do it for them. */
+  if(post&&(!state_header||!local_host||foreign)){fail(fd,403,"Local request required",head);return;}
+  if(post&&!(body=state_body(fd,end+4,n-(size_t)(end+4-req),length))){fail(fd,400,"Invalid state",head);return;}
+  state_request(fd,query?query+1:NULL,body,head);free(body);return;
+ }
+ if(!strcmp(path,"/api/sync")&&!post){
+  int dir=openat(rootfd,SYNC_DIR,O_RDONLY|O_DIRECTORY|O_NOFOLLOW),in=dir<0?-1:walk_file(dir,"result.json");
+  if(dir>=0)close(dir);
+  if(in<0)fail(fd,404,"No result",head);else send_file(fd,in,"application/json",NULL,head,0,0);
+  return;
  }
  if(post){fail(fd,405,"Only GET and HEAD",0);return;}
  if(tv_diag)tvlog(!strcmp(path,"/")||!strcmp(path,"/index.html")?"request home":!strcmp(path,"/health")?"request health":!strcmp(path,"/api/catalog")?"request catalog":"request asset");
@@ -427,6 +478,7 @@ static void handle(int fd){
   fail(fd,404,"Not found",head);return;
  }
  if(!strcmp(path,"/health")){reply(fd,200,"OK","application/json",removal_channel<0?"{\"app\":\"PCH Jukebox\",\"readOnly\":true}":"{\"app\":\"PCH Jukebox\",\"readOnly\":false}",head);return;}
+ if(!strcmp(path,"/api/status")){status_request(fd,head);return;}
  int track=id_path(path,"/audio/"),art=id_path(path,"/album-art/");
  if(track>0||art>0||!strcmp(path,"/api/music")){
   music_request(fd,track>0?track:art,art>0,rp,head);return;
@@ -473,7 +525,7 @@ static int configure(const char *host,const char *root,const char *folder,const 
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }
 int main(int argc,char **argv){
- if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 0.15.0; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
+ if(argc==2&&!strcmp(argv[1],"--version")){printf("Filmora A-210 " VERSION "; SQLite %s; read-only by default\n",sqlite3_libversion());return 0;}
 #ifdef FILMORA_HOST
  const char *defaults[]={argv[0],FILMORA_HOST,"/opt/sybhttpd/localhost.drives/SATA_DISK","Video","legacy"};
  const char **args=argc==1?defaults:(const char**)argv;
@@ -490,6 +542,7 @@ int main(int argc,char **argv){
 #ifndef FILMORA_TEST
  web=listen_on(80);if(web<0)perror("optional port 80");
 #endif
+ share_sweep_time();
  start_removal(srv,web);
 #ifndef FILMORA_TEST
  if(geteuid()==0&&(setgroups(0,NULL)||setgid(99)||setuid(99))){perror("drop privileges");return 5;}

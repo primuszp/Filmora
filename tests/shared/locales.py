@@ -39,7 +39,8 @@ for file in (ROOT / 'apps').glob('*/*'):
         continue
     body = file.read_text(encoding='utf-8')
     keys = re.findall(r'''(?:[Uu]i\.[Tt]ext\(|data-i18n[-a-z]*=|DynamicResource lang\.)["']?([\w.]+)(?=["'}])''', body)
-    missing = set(keys) - source.keys()
+    # A key that ends with a dot is a prefix, such as 'theme.' + name.
+    missing = {k for k in keys if k not in source and not (k.endswith('.') and any(x.startswith(k) for x in source))}
     assert not missing, (file, missing)
 for unit in ('movie', 'show', 'title', 'part', 'episode', 'item', 'track', 'chapter', 'album', 'book', 'list', 'result'):
     for form in ('one', 'other'):

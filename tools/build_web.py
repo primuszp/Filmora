@@ -3,7 +3,7 @@ import json
 import base64
 import shutil
 import subprocess
-from common import ROOT, ASSETS, DIST, artwork, client_js
+from common import ROOT, ASSETS, DIST, artwork, client_css, client_js
 
 DECODER_FILES = ('index.js','worker.js','libav.wasm','libav-jspi.wasm')
 
@@ -17,9 +17,6 @@ def build(portable=False):
     html = (source / 'index.html').read_text(encoding='utf-8')
     version = json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version']
     html = html.replace('{{FILMORA_VERSION}}', version)
-    css = (source / 'screen.css').read_text(encoding='utf-8')
-    css += '\n' + (ROOT / 'apps/shared/remove.css').read_text(encoding='utf-8')
-    css += '\n' + (ROOT / 'apps/shared/music.css').read_text(encoding='utf-8')
     mapping = artwork(portable)
     js = client_js('web', mapping)
     controller = (source / 'popcorn.js').read_text(encoding='utf-8')
@@ -31,7 +28,7 @@ def build(portable=False):
     images = {i:data_uri(f'scene-{i}.jpg','jpeg') for i in set(mapping.values())}
     js = js.replace('window.filmoraScenes', json.dumps(images))
     subprocess.run(['node', '--check', '-'], input=js.encode('utf-8'), check=True)
-    html = html.replace('<!-- FILMORA_CSS -->','<style>\n'+css+'\n</style>')
+    html = html.replace('<!-- FILMORA_CSS -->','<style>\n'+client_css('web')+'\n</style>')
     # Ship the experimental MKV parser and its licence offline in the web build only.
     shaka = ROOT / 'node_modules/shaka-player'
     library = (shaka / 'dist/shaka-player.experimental-es2021.js').read_text(encoding='utf-8')

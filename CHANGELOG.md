@@ -2,6 +2,19 @@
 
 ## Kiadatlan
 
+- A megnézettség, a folytatási pontok és a kedvencek közösek a tévéken, a weben és a Windows-kliensben. Az adat a Popcornon, az NMJ-től külön fájlban van. A [bekapcsolásához](docs/A210.md#közös-állapot-bekapcsolása) egy mappa kell. Nélküle minden eszközönként marad.
+- A kezdőlap tetején a **Folytatás** sor mutatja a félbehagyott filmeket és a megkezdett sorozatokat, legfeljebb hatot.
+- Egy rész végén tíz másodperces visszaszámlálás után indul a következő, évadváltáskor is. A **Mégsem** leállítja.
+- A hangoskönyvek megjegyzik a fejezetet és a helyet, és gyorsabban is hallgathatók. A zenelejátszó elalváskapcsolót kapott. Hangoskönyvnél nincs többé véletlen sorrend.
+- A beállítások **Új videók keresése** gombja listázza, majd jóváhagyás után felveszi az új videókat. Ehhez egy számítógépen futnia kell az `npm run sync:watch` parancsnak.
+- A tévén és a zenéknél a még be nem töltött vagy hiányzó borító helyén film-, zene- vagy hangoskönyvikon látszik, nem üres keret.
+- A Filmora ikonja 512 képpontos lett, így 4K tévén is éles. A forrása az `assets/icon.svg`.
+- A `samsung.conf` és a `delete.allow` MAC-címet is elfogad. Így a tévére küldés és a törlési jogosultság akkor is működik, ha a router új IP-címet ad a készüléknek.
+- A zenei számlistában a vonalak nem futnak bele a lejátszott vagy kijelölt sor lekerekített hátterébe.
+- Mindhárom kliens három témát kapott: sötétkék, fekete és világos. A beállításokban váltható, azonnal érvényes, és eszközönként megmarad. A web és a tévé adatlapja, valamint a videólejátszó minden témában sötét.
+- Új rendezés: a legutóbb hozzáadott filmek és sorozatok kerülnek előre. Sorozatnál a legújabb rész dátuma számít.
+- A beállítások mutatják a Popcorn szabad helyét, a bekapcsolás óta eltelt időt, és ha van friss lemezellenőrzés, a lemez állapotát és hőmérsékletét. Az adat az új `/api/status` végpontról jön.
+- Az adatlapon látszik a játékidő, a lejátszás gombnál a képfelbontás is (SD, 720p, 1080p vagy 4K), ha az NMJ ismeri.
 - A Popcorn mindhárom kliens beállításaiból újraindítható és kikapcsolható. A törlési jogosultság kell hozzá, a parancsot meg kell erősíteni. A tévén a beállítások a fogaskerék ikonról nyílnak.
 - A zenéknél a Vissza gomb jól látható gombformát kapott. Egérrel vagy érintéssel visszalépve már nem marad kijelölve sem a megnyitott album, sem a mutató alá kerülő elem.
 - A Windows-kliens nyelvválasztójában a nyelv neve olvasható.

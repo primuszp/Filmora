@@ -11,9 +11,9 @@ const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
   .map((x) => x + '\\Microsoft\\Edge\\Application\\msedge.exe')
   .find(fs.existsSync);
 const titles = [
-  { id: 910003, type: '1', title: 'Álom', genre: 'Dráma, Science Fiction', year: '2000' },
+  { id: 910003, type: '1', title: 'Álom', genre: 'Dráma, Science Fiction', year: '2000', added: '2026-12-31 10:00:00' },
   { id: 32, type: '2', title: 'Második<br>', genre: 'Sci-Fi', year: '2021' },
-  { id: 33, type: '1', title: 'Alma', genre: 'Kaland', year: '1999', rating: 9 },
+  { id: 33, type: '1', title: 'Alma', genre: 'Kaland', year: '1999', rating: 9, added: '2027-01-01 09:00:00' },
 ];
 (async () => {
   const browser = await puppeteer.launch({
@@ -33,6 +33,7 @@ const titles = [
       const device = {code:'00001234',kind:'iPhone'};
       let library = 'alpha', removed = false, previews = 0, powerAllowed = true;
       const power = [];
+      let oldServer = true;
       if (tv) await page.evaluateOnNewDocument(() => {
         window.ops = [];
         window.webapis = { avplay: {
@@ -51,6 +52,8 @@ const titles = [
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const file = new URL(req.url()).pathname.slice(1);
+        if (file === 'album-art/1000') return; // never arrives
+        if (file === 'album-art/1001') return req.respond({contentType:'image/png', body:fs.readFileSync(path.join(dir, '../assets/icon.png'))});
         let obj;
         if (file === 'api/music') {
           obj = {library, tracks:['Árnyék','Hold','Fejezet'].map((title,i)=>({
@@ -146,6 +149,10 @@ const titles = [
               {state:access,...device};
           }
         }
+        if (file === 'api/status') {
+          if (oldServer) return req.respond({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' } });
+          obj = { version: '1', free: 1.5e12, total: 2e12, uptime: 93600, healthy: false, celsius: 41 };
+        }
         if (file === 'api/catalog') obj = { library, canPair:!tv, canPower:tv, titles: removed ? titles.slice(1) : titles };
         if (file === 'api/remove/910003') {
           // Simulate the packaged TV app's permission for its configured host.
@@ -168,7 +175,8 @@ const titles = [
           }
         }
         if (file === 'api/title/910003')
-          obj = { ...titles[0], canDelete:tv, videos: [{ id: 930007, available: true, season: 0, episode: 0 }] };
+          obj = { ...titles[0], canDelete:tv, videos: [{ id: 930007, available: true, season: 0, episode: 0,
+            format: 'mkv', codec: 'AVC', seconds: 5543, resolution: '1920x804' }] };
         if (obj)
           return req.respond({
             headers: { 'Access-Control-Allow-Origin': 'http://fixture.test' },
@@ -267,6 +275,36 @@ const titles = [
         await key('Enter');
         await key('ArrowDown');
       } else await page.click('#settings-toggle');
+      // A server without /api/status leaves no empty block behind.
+      await page.waitForFunction(() => document.querySelector('.box-state').hidden);
+      oldServer = false;
+      if (tv) { await key('Escape'); await key('Enter'); } else {
+        await page.click('#settings-toggle');
+        await page.click('#settings-toggle');
+      }
+      await page.waitForSelector('.box-state:not([hidden])');
+      const state = await page.$eval('.box-state', (el) => el.innerText);
+      assert.match(state, /1,50 TB \/ 2,00 TB/);
+      assert.match(state, /hibát jelez[^]*41 °C[^]*26 óra 0 perc/);
+      assert.equal(await page.$eval('.box-state .meter div', (el) => el.style.width), '25%');
+      const background = () => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--bg').trim());
+      for (const [name, colour] of [['light', '#f2f4f7'], ['oled', '#000'], ['dark', '#0a111c'], ['light', '#f2f4f7']]) {
+        if (tv) {
+          await key('ArrowDown');
+          for (let i = 0; i < 3 && await page.evaluate(() => document.activeElement.dataset.themeName) !== name; i++)
+            await key('ArrowRight');
+          await key('Enter');
+          assert.equal(await page.$eval('[data-theme-name=' + name + ']', (b) => b.getAttribute('aria-pressed')), 'true');
+          await key('ArrowUp');
+          assert(await page.evaluate(() => !!document.activeElement.lang), 'up returns to the languages');
+        } else await page.select('#ui-theme', name);
+        assert.equal(await background(), colour);
+      }
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.card');
+      assert.equal(await background(), '#f2f4f7', 'theme survives a reload');
+      if (tv) { await key('ArrowUp'); await page.focus('#language'); await key('Enter'); } else await page.click('#settings-toggle');
+      console.log('Themes and Popcorn status OK', tv ? 'Tizen' : 'Web');
       const active = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent);
       const ask = async (id) => {
         if (tv) { await page.focus('#' + id); await key('Enter'); }
@@ -305,6 +343,10 @@ const titles = [
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForSelector('.card');
       assert.equal(await open(), 'false');
+      const details = await page.$eval('#' + (tv ? 'details' : 'detail-body'), (el) => el.textContent);
+      assert.match(details, /1 óra 32 perc[^]*MKV[^]*AVC[^]*1080p/);
+      assert.equal(await page.$eval(tv ? '#library' : 'body', (el) => getComputedStyle(el).getPropertyValue('--stage').trim()),
+        '#080f19', 'title pages stay dark in the light theme');
       if (tv) {
         await page.click('.episode');
         await page.waitForSelector('#hud:not([hidden])');
@@ -402,6 +444,8 @@ const titles = [
       await page.click(tv ? '#filters button:first-child' : '.tab[data-filter="all"]');
       const first = () => page.$eval('.card', (c) => c.textContent);
       const sort = async (value) => (tv ? page.click('#sort') : page.select('#sort', value));
+      await sort('added');
+      assert.match(await first(), /Alma/);
       await sort('year');
       assert.match(await first(), /Második/);
       await sort('rating');
@@ -542,6 +586,8 @@ const titles = [
         await page.waitForSelector('.mu-card');
         assert.deepEqual(await heights('.mu-heading button,.mu-heading input'),Array(5).fill(60));
         assert.equal(await page.$$eval('.mu-card',els=>els.length),12);
+        // A cover still on its way must not hide the placeholder.
+        assert.deepEqual(await page.$eval('.mu-cover',e=>[getComputedStyle(e.querySelector('img')).visibility, /svg/.test(getComputedStyle(e).backgroundImage)]),['hidden',true]);
         await key('ArrowDown');await key('ArrowDown');
         assert.equal(await active(),'12');
         await key('ArrowLeft');assert.equal(await active(),'11');

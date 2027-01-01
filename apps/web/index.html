@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Filmora</title>
     <link rel="icon" href="icon.png" />
-    <meta name="theme-color" content="#0c1118" />
+    <meta name="theme-color" content="#0a111c" />
+    <script>
+      // Before the first paint. theme.js checks the value.
+      try { document.documentElement.dataset.theme = localStorage.getItem('filmora.ui.theme') || 'dark'; } catch {}
+    </script>
     <!-- FILMORA_CSS -->
   </head>
   <body>
@@ -32,6 +36,7 @@
           </select>
           <select id="sort" data-i18n-aria-label="sortBy" class="action">
             <option value="title" data-i18n="sortTitle"></option>
+            <option value="added" data-i18n="sortAdded"></option>
             <option value="year" data-i18n="sortYear"></option>
             <option value="rating" data-i18n="sortRating"></option>
           </select>
@@ -51,6 +56,7 @@
         </div>
         <section id="prefs" class="prefs" data-i18n-aria-label="settings" hidden>
           <label><span data-i18n="interfaceLanguage"></span><select id="ui-language"></select></label>
+          <label><span data-i18n="theme"></span><select id="ui-theme"></select></label>
           <label
             ><span data-i18n="preferredAudioTrack"></span><select id="pref-audio">
               <option value="hu" data-i18n="hungarianIfAvailable"></option>
@@ -69,12 +75,16 @@
               <option value="fr" data-i18n="frenchSubtitles"></option>
             </select></label
           >
-          <button type="button" class="action" id="device-settings" hidden data-i18n="deletePermission"></button>
-          <div class="power" id="power" hidden>
-            <button type="button" class="action" id="power-reboot" data-i18n="powerReboot"></button>
-            <button type="button" class="action" id="power-off" data-i18n="powerOff"></button>
-          </div>
           <p class="hint" id="pref-note" aria-live="polite" data-i18n="preferenceHelp"></p>
+          <div class="prefs-actions">
+            <button type="button" class="action" id="device-settings" hidden data-i18n="deletePermission"></button>
+            <div class="power" id="power" hidden>
+              <button type="button" class="action" id="find-videos" data-i18n="findVideos"></button>
+              <button type="button" class="action" id="power-reboot" data-i18n="powerReboot"></button>
+              <button type="button" class="action" id="power-off" data-i18n="powerOff"></button>
+            </div>
+          </div>
+          <div class="box-state" id="box-state" hidden></div>
         </section>
         <div id="grid" class="grid"></div>
         <p id="status" class="blank" role="status" data-i18n="loadingFilmora"></p>

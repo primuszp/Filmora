@@ -8,7 +8,7 @@
 
 **Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A felület magyarul és angolul használható.
 
-**Nyelvváltás** a weben és Windowson a Beállítások → Felület nyelve menüben, Samsung tévén a felső menü HU vagy EN gombjával. A választás eszközönként megmarad. A hangsáv és a filmfelirat beállításait külön kezeli az alkalmazás. [Új nyelv hozzáadása](docs/Localization.md).
+**Nyelvváltás** a weben és Windowson a Beállítások → Felület nyelve menüben, Samsung tévén a felső menü fogaskerekével. A választás eszközönként megmarad. A hangsáv és a filmfelirat beállításait külön kezeli az alkalmazás. [Új nyelv hozzáadása](docs/Localization.md).
 
 Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a telefonnak, tévének vagy számítógépnek. A **Popcorn HDMI** módban maga az A-210 dekódolja a videót a hozzá csatlakoztatott tévé számára. A fejlesztői számítógépet mindkét esetben kikapcsolhatod.
 
@@ -75,7 +75,7 @@ A `STARTED` üzenet után keresd meg a `server.log` fájlban a `READY` bejegyzé
 <a id="play"></a>
 ## Böngészés és lejátszás
 
-**Mindhárom kliensben** a Minden, Filmek, Sorozatok és Kedvencek nézetet műfajjal és ékezetfüggetlen kereséssel kombinálhatod. A kereső címre, műfajra és évre keres. Rendezhetsz cím szerint ábécérendben, év vagy értékelés szerint csökkenő sorrendben. A szív a teljes címet jelöli kedvencnek. Sorozatnál válassz évadot, majd részt. A megnézettség az adott videóra vonatkozik. A végigjátszott részt az alkalmazás megnézettnek jelöli. Korábbi kilépéskor elmenti a folytatási pontot, ha már elég messze jársz a videó elejétől és végétől.
+**Mindhárom kliensben** a Minden, Filmek, Sorozatok és Kedvencek nézetet műfajjal és ékezetfüggetlen kereséssel kombinálhatod. A kereső címre, műfajra és évre keres. Rendezhetsz cím szerint ábécérendben, hozzáadás, év vagy értékelés szerint csökkenő sorrendben. A szív a teljes címet jelöli kedvencnek. Sorozatnál válassz évadot, majd részt. A megnézettség az adott videóra vonatkozik. A végigjátszott részt az alkalmazás megnézettnek jelöli. Korábbi kilépéskor elmenti a folytatási pontot, ha már elég messze jársz a videó elejétől és végétől.
 
 ### A lejátszó vezérlése
 
@@ -117,7 +117,7 @@ A tévé az elejétől, közvetlenül a Popcornról olvassa az eredeti videót D
 
 A tévé saját kodekjei, hangsávjai és feliratai használhatók. A böngésző időpontja és sávválasztása nem kerül át. Ha a fájl csak a böngészőben működik, iPhone-on próbáld a **Böngésző** gombot és a **Vezérlőközpont → Képernyőtükrözés** lehetőséget egy AirPlay-képes tévével. A tükrözéshez a telefonon futnia kell a lejátszásnak.
 
-A 0.10.0-s vagy újabb szerver és weboldal mellé a Popcornon, a `pch-jukebox` program könyvtárába tehetsz egy opcionális `samsung.conf` fájlt. Egy sor egy készülék, például `192.168.1.50 Nappali`. Legfeljebb négy, a lejátszóval azonos /24 hálózaton lévő IPv4-címet adj meg. A fájl UTF-8 kódolású legyen BOM nélkül, az olvasását engedélyezd a kiszolgálónak, írását csak a rendszergazdának. A változás a lista következő megnyitásakor érvényes. A fájlt hagyd ki a forráscsomagból.
+A 0.10.0-s vagy újabb szerver és weboldal mellé a Popcornon, a `pch-jukebox` program könyvtárába tehetsz egy opcionális `samsung.conf` fájlt. Egy sor egy készülék, például `192.168.1.50 Nappali`. Az IP-cím helyett a készülék MAC-címét is megadhatod, például `AA:BB:CC:12:34:56 Nappali`. Így a Filmora új IP-cím után is megtalálja. A MAC-cím a tévé hálózati állapotlapján olvasható. Kábelről Wi-Fire váltáskor más lehet. Legfeljebb négy, a lejátszóval azonos /24 hálózaton lévő készüléket adj meg. A fájl UTF-8 kódolású legyen BOM nélkül, az olvasását engedélyezd a kiszolgálónak, írását csak a rendszergazdának. A változás a lista következő megnyitásakor érvényes. A fájlt hagyd ki a forráscsomagból.
 
 A Samsung hálózati médialejátszójának válaszolnia kell a 9197-es TCP-porton. A tévének el kell érnie a Popcorn 8095-ös portját. Csak megbízható otthoni hálózaton használd. A vezérléshez nincs felhasználói azonosítás.
 
@@ -127,9 +127,9 @@ A weben, a Samsung tévén és Windowson nyisd meg a film adatlapját, és vála
 
 A művelet kizárólag filmhez érhető el. Ellenőrizd a felsorolt útvonalakat, köztük a feliratokat, képeket és almappákat. A megosztott könyvtár, másik film, más rekord által használt kép és az ismeretlen fájltípus megmarad. Egy gyűjteményben egy címhez több videó is tartozhat. A megerősítés két percig érvényes. Megváltozott lista esetén kérj új előnézetet. Nincs lomtár.
 
-A törlés alapból ki van kapcsolva. A 0.11.0-s kiszolgáló mellett a `delete.allow` fájlban soronként egy megbízható eszköz helyi IPv4-címét adhatod meg, legfeljebb tizenkettőt azonos /24 hálózatról. Tulajdonosa root legyen, jogosultsága 600. A beállítás a Filmora szolgáltatás indításakor lép életbe. Az NMJ 2.0.0-s adatbázishoz és a médiához az 1001-es azonosítójú nmt felhasználónak írási jog kell. A beállítást tartsd a repón kívül.
+A törlés alapból ki van kapcsolva. A 0.11.0-s kiszolgáló mellett a `delete.allow` fájlban soronként egy megbízható eszköz helyi IPv4-címét adhatod meg, legfeljebb tizenkettőt azonos /24 hálózatról. MAC-cím is megadható, ekkor az engedély a készülékkel marad, ha a router új IP-címet ad neki. Tulajdonosa root legyen, jogosultsága 600. A beállítás a Filmora szolgáltatás indításakor lép életbe. Az NMJ 2.0.0-s adatbázishoz és a médiához az 1001-es azonosítójú nmt felhasználónak írási jog kell. A beállítást tartsd a repón kívül.
 
-A szolgáltatás helyi HTTP-t használ. Az IP-cím az eszközt korlátozza, a felhasználó személyét nem ellenőrzi. Az engedélyezett készülék bármely használója törölhet. Csak megbízható hálózaton, lefoglalt IP-címekkel engedélyezd. Ne tedd ki az internetre. A törlés előtt állítsd le az adott film lejátszását és várd meg az NMJ vizsgálatának végét.
+A szolgáltatás helyi HTTP-t használ. Az IP-cím az eszközt korlátozza, a felhasználó személyét nem ellenőrzi. Az engedélyezett készülék bármely használója törölhet. Csak megbízható hálózaton engedélyezd, MAC-címmel vagy lefoglalt IP-címmel. Mindkettő hamisítható a helyi hálózaton. Ne tedd ki az internetre. A törlés előtt állítsd le az adott film lejátszását és várd meg az NMJ vizsgálatának végét.
 
 ### Böngésző párosítása
 
@@ -139,11 +139,15 @@ A szolgáltatás helyi HTTP-t használ. Az IP-cím az eszközt korlátozza, a fe
 
 A párosítás a böngésző adott profiljához és a Popcorn címéhez kötődik. A telefon IP-címe megváltozhat. A kezelőgép ezután kikapcsolható. Az engedély az adott böngészőben vagy a kezelőgépen visszavonható. A süti legfeljebb egy évre szól. Ha törlöd a webhely adatait, másik böngészőt használsz vagy a süti lejár, párosíts újra, majd a kezelőgépen vond vissza a régi bejegyzést.
 
-A 0.12.0-s verziótól a böngészőpárosítás külön bekapcsolható. A `delete.allow` első érvényes sora a kezelőgép címe. Ehhez a géphez foglalj le állandó címet. A szerverprogram mellé hozz létre egy üres `paired` könyvtárat az 1001-es nmt felhasználó tulajdonában, 700-as jogosultsággal, majd indítsd újra a Filmora szolgáltatást. A `paired/devices` privát adatokat tartalmaz. A mappát hagyd ki a forrásból és a megosztásokból. A párosított böngésző nem hagyhat jóvá új kérelmet. A helyi HTTP-forgalom nincs titkosítva, ezért csak saját, megbízható hálózaton használd.
+A 0.12.0-s verziótól a böngészőpárosítás külön bekapcsolható. A `delete.allow` első érvényes sora a kezelőgép címe. Ezt a gépet MAC-címmel add meg, vagy foglalj le neki állandó IP-címet. A szerverprogram mellé hozz létre egy üres `paired` könyvtárat az 1001-es nmt felhasználó tulajdonában, 700-as jogosultsággal, majd indítsd újra a Filmora szolgáltatást. A `paired/devices` privát adatokat tartalmaz. A mappát hagyd ki a forrásból és a megosztásokból. A párosított böngésző nem hagyhat jóvá új kérelmet. A helyi HTTP-forgalom nincs titkosítva, ezért csak saját, megbízható hálózaton használd.
 
 ### Popcorn újraindítása és kikapcsolása
 
 A **Beállítások** menüben válaszd a **Popcorn újraindítása** vagy a **Popcorn kikapcsolása** gombot, majd erősítsd meg. A tévén a menü a fogaskerék ikonról nyílik. Minden eszközön leáll a lejátszás. A kikapcsolt Popcorn a Filmorából nem kapcsolható be újra.
+
+### Téma és a Popcorn állapota
+
+A **Beállítások** menüben *Sötétkék*, *Fekete* és *Világos* téma közül választhatsz. A váltás azonnal érvényes, és azon az eszközön marad meg. Ugyanitt látod a szabad helyet és a bekapcsolás óta eltelt időt. A lemez állapota és hőmérséklete akkor jelenik meg, ha a Popcornon van [friss lemezjelentés](docs/A210.md#a-popcorn-állapota).
 
 A gombok a törléssel azonos jogosultsághoz kötöttek: a `delete.allow` címein és a párosított böngészőkben működnek. Párosítatlan böngészőben a gomb a párosítást nyitja meg.
 
@@ -169,7 +173,7 @@ A projekt Tizen 6.5-öt és Samsung AVPlay-t támogató tévére készült. Az A
 | --- | --- |
 | Keresés a Minden nézet első borítójáról | Fel → Balra → OK. Írd be a keresést, majd válaszd a Találatok gombot. |
 | Műfaj kiválasztása ugyaninnen | Fel → Balra → Balra → OK. |
-| Rendezés | A felső menüben a Cím A–Z gombon az OK az év, az értékelés, majd ismét a cím szerinti sorrendre vált. A Le nyíllal térhetsz vissza a borítókhoz. |
+| Rendezés | A felső menüben a Cím A–Z gombon az OK a legutóbb hozzáadott, az év, az értékelés, majd ismét a cím szerinti sorrendre vált. A Le nyíllal térhetsz vissza a borítókhoz. |
 | Évad kiválasztása | Az évadfüleken Balra vagy Jobbra, majd OK vagy Le az epizódokhoz. |
 | Kedvencek és megnézettség | Az első lejátszógombról felfelé, szükség esetén az évadfülön át jutsz a szívhez. A részen a Jobbra → OK váltja a megnézettséget. |
 | Lejátszás | A Fel a hangsávokat, a Le a feliratokat nyitja. A nyilakkal és az OK-val válassz. A Vissza bezárja a választót vagy kilép a lejátszásból. |
@@ -211,7 +215,7 @@ flowchart TB
 
 ### Hol tárolódnak az előzmények?
 
-A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a megnézettség és a pozíció a videóhoz tartozik. Az előzményeket a kliensek helyben tárolják. Az eszközök között nincs szinkronizálás, és az alkalmazás nem írja vissza a megtekintéseket az NMJ-be.
+A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a megnézettség és a pozíció a videóhoz tartozik. Ha a Popcornon be van kapcsolva a közös állapot, a megnézettség, a folytatási pontok, a kedvencek és a hangoskönyv-könyvjelzők minden eszközön azonosak. Ütközéskor a legutóbbi változás érvényes. Ha a Popcorn nem érhető el, az eszköz helyben jegyez, és később küldi el. A lejátszási listák, a kiválasztott évad, a rendezés és a téma eszközönként külön él. Az NMJ-be a Filmora nem ír megtekintéseket. A bekapcsolást a [készülék leírása](docs/A210.md#közös-állapot-bekapcsolása) mutatja.
 
 - A web és a Tizen saját `localStorage` tárat használ. A kulcsok előtagja `filmora.v2.<library>.`, régi katalógusnál `filmora.v1.`. A böngésző a protokoll, a gépnév és a port alapján különíti el az adatokat. Használd ugyanazt a könyvjelzőt. Ha a tár nem írható, az állapot csak a munkamenet végéig marad meg.
 - Windowson a `%LOCALAPPDATA%\Filmora\history.json` fájl kiszolgálónként és gyűjteményenként külön profilt tárol.
@@ -223,6 +227,7 @@ A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a 
 | --- | --- |
 | [services/popcorn](services/popcorn) | Linuxos indítás, HTTP-kiszolgálás, SQLite-lekérdezések és fájlkezelés |
 | [apps/shared/catalog.js](apps/shared/catalog.js) | A JavaScript-kliensek közös adatfeldolgozása, szűrése, rendezése és tárolókulcsai |
+| [apps/shared/theme.css](apps/shared/theme.css) · [theme.js](apps/shared/theme.js) | A témák színei és váltása, a Popcorn állapotjelzője. A WPF ugyanezeket a színeket a [Theme.cs](apps/wpf/Theme.cs) fájlban tartja. |
 | [apps/web](apps/web) · [apps/tizen](apps/tizen) | Böngészős vezérlés és átadás a VLC-nek, tévés fókuszkezelés és AVPlay |
 | [apps/wpf](apps/wpf) · [Filmora.slnx](Filmora.slnx) | WPF-nézetek, C#-os katalógusmodell, profilok és LibVLC-lejátszás |
 | [tools](tools) · [assets](assets) | Csomagolás, beállítás, telepítés, ikon és képek. A [common.py](tools/common.py) összeállításkor mindkét JavaScript-kliensbe beilleszti a közös modult. |
@@ -251,8 +256,9 @@ if ($first) {
 | `/` vagy `/index.html` | Webes felület és MKV-lejátszó egyetlen HTML-fájlban |
 | `/avi-0822/{file}` | Négy igény szerint betöltött JS- és WebAssembly-fájl |
 | `/health` | A folyamat elérhetősége. Az adatbázist a katalógus lekérésével ellenőrizd. |
-| `/api/catalog` | `library` és `titles`. Az 1-es típus film, a 2-es sorozat. |
-| `/api/title/{titleId}` | Tartalomismertető, közreműködők és a `videos` lista az azonosítóval, évaddal, epizóddal, formátummal, kodekkel és elérhetőséggel |
+| `/api/catalog` | `library` és `titles`. Az 1-es típus film, a 2-es sorozat. Az `added` a legújabb videó NMJ-dátuma. |
+| `/api/title/{titleId}` | Tartalomismertető, közreműködők és a `videos` lista az azonosítóval, évaddal, epizóddal, formátummal, kodekkel, játékidővel (`seconds`), felbontással (`resolution`) és elérhetőséggel |
+| `/api/status` | A kiszolgáló `version` értéke, a `free` és `total` bájtban, az `uptime` másodpercben. A `healthy` és a `celsius` csak hét napnál frissebb lemezjelentésnél szerepel. |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
 | `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` érkezik. |
 | `/api/popcorn/{videoId}` | A helyi fájl ellenőrzött útvonala a `path` mezőben. Az `X-Filmora-Player: hdmi` fejléc nélkül `403`. A fejléc nem hitelesít. |

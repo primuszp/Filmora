@@ -1,4 +1,4 @@
-// Bundled inside each client's private scope. The server never stores viewing history.
+// Bundled inside each client's private scope. Viewing state is kept here and shared through the Popcorn.
 const fold = (text) =>
   String(text || '')
     .toLocaleLowerCase(ui.code)
@@ -17,6 +17,108 @@ const catalog = (() => {
   const localArt = window.filmoraArtwork;
   const memory = new Map();
   let prefix = 'filmora.v1.';
+  // Shared keys: watched marks, resume points, favourites and audiobook bookmarks.
+  // at: server time of each key. dirty: local time of the changes the Popcorn has not received yet.
+  let box = null,
+    changed,
+    timer,
+    due = 0,
+    busy = false,
+    again = false,
+    sync = { rev: 0, offset: 0, at: {}, dirty: {} };
+  const isShared = (key) => /^(seen|ms|fav|book)\./.test(key);
+  function write(key, value) {
+    memory.set(prefix + key, value);
+    try {
+      localStorage.setItem(prefix + key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  // History from before sharing has no time. It may only fill gaps, so it is sent as very old.
+  function restoreSync() {
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(prefix + 'sync'));
+    } catch {}
+    sync = { rev: 0, offset: 0, at: {}, dirty: {}, ...stored };
+    if (stored) return;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const name = localStorage.key(i), key = name.slice(prefix.length);
+        if (!name.startsWith(prefix) || !isShared(key) || ['no', '0'].includes(localStorage.getItem(name))) continue;
+        sync.at[key] = 1;
+        sync.dirty[key] = -1e13;
+      }
+    } catch {}
+  }
+  function keepSync() {
+    write('sync', JSON.stringify(sync));
+  }
+  function plan(wait) {
+    if (box === null || (timer && due <= Date.now() + wait)) return;
+    clearTimeout(timer);
+    due = Date.now() + wait;
+    timer = setTimeout(exchange, wait);
+  }
+  function bodyOf(keys) {
+    const now = Date.now();
+    return keys.map((k) => Math.max(0, now - sync.dirty[k]) + ' ' + k + ' ' + catalog.read(k) + '\n').join('');
+  }
+  function receive(reply, sent) {
+    for (const key in sent) if (sync.dirty[key] === sent[key]) delete sync.dirty[key];
+    sync.offset = reply.now - Date.now();
+    // A replaced Popcorn disk starts empty. Give everything back with its own time.
+    if (reply.rev < sync.rev)
+      for (const key in sync.at) if (!(key in sync.dirty)) sync.dirty[key] = sync.at[key] - sync.offset;
+    sync.rev = reply.rev;
+    let news = false;
+    for (const [key, value, at] of reply.entries) {
+      if (!isShared(key) || key in sync.dirty) continue;
+      if (catalog.read(key) !== value) {
+        news = true;
+        write(key, value);
+      }
+      sync.at[key] = at;
+    }
+    keepSync();
+    if (news) changed();
+  }
+  function exchange() {
+    clearTimeout(timer);
+    timer = null;
+    if (box === null) return;
+    if (busy) {
+      again = true;
+      return;
+    }
+    busy = true;
+    again = false;
+    const keys = Object.keys(sync.dirty).slice(0, 500), sent = {}, origin = prefix;
+    for (const key of keys) sent[key] = sync.dirty[key];
+    const r = new XMLHttpRequest();
+    r.open(keys.length ? 'POST' : 'GET', box + '/api/state?since=' + sync.rev);
+    if (keys.length) r.setRequestHeader('X-Filmora-State', '1');
+    r.timeout = 9500;
+    r.onloadend = () => {
+      busy = false;
+      if (origin !== prefix) return;
+      // An older or unprepared server has no shared state. Everything stays on this device then.
+      if (r.status === 404 || r.status === 400) {
+        box = null;
+        return;
+      }
+      if (r.status !== 200) return;
+      try {
+        receive(JSON.parse(r.responseText), sent);
+      } catch {
+        return;
+      }
+      if (again || Object.keys(sync.dirty).length > 0) plan(again ? 0 : 1500);
+    };
+    r.send(keys.length ? bodyOf(keys) : null);
+  }
   const genres = (title) =>
     String(title.genre || '')
       .split(/[,;|]/)
@@ -28,15 +130,92 @@ const catalog = (() => {
       if (!/^[\w-]{1,64}$/.test(library) || !Array.isArray(data.titles))
         throw Error(ui.text('invalidCatalog'));
       prefix = library === 'legacy' ? 'filmora.v1.' : 'filmora.v2.' + library + '.';
+      restoreSync();
       return data.titles
         .filter((t) => t.playable !== 0 && Number.isSafeInteger(t.id) && t.id > 0)
         .map((t) => ({ ...t, type: String(t.type), title: clean(t.title) }));
+    },
+    // Starts sharing. The callback runs when another device has changed something.
+    share(address, callback) {
+      changed = callback;
+      box = address;
+      exchange();
+      if (this.sharing) return;
+      this.sharing = true;
+      setInterval(() => document.hidden || exchange(), 60000);
+      document.addEventListener('visibilitychange', () => document.hidden || exchange());
+      window.addEventListener('pagehide', () => {
+        const keys = Object.keys(sync.dirty).slice(0, 500);
+        if (box === null || !keys.length || !window.fetch) return;
+        fetch(box + '/api/state?since=' + sync.rev, {
+          method: 'POST', keepalive: true, headers: { 'X-Filmora-State': '1' }, body: bodyOf(keys),
+        }).catch(() => {});
+      });
+    },
+    exchange,
+    time(key) {
+      return sync.at[key] || 0;
+    },
+    // What has been watched of each title, from the shared keys alone.
+    progress() {
+      const all = new Map();
+      for (const key in sync.at) {
+        const m = /^(ms\.)?seen\.(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(key);
+        if (!m) continue;
+        const value = this.read(key), ms = m[1] ? Number(value) : 0;
+        if (m[1] ? !(ms >= 5000) : value !== 'yes') continue;
+        const id = Number(m[2]), at = sync.at[key];
+        const p = all.get(id) || { seen: 0, at: 0, ms: 0 };
+        if (!m[1]) p.seen++;
+        if (at >= p.at) Object.assign(p, { at, ms, season: Number(m[3]), episode: Number(m[4]) });
+        all.set(id, p);
+      }
+      return all;
+    },
+    // Films stopped half-way and series with an episode left, the latest first.
+    continuing(items) {
+      const all = this.progress();
+      return items
+        .map((title) => ({ title, ...all.get(title.id) }))
+        .filter((p) => p.ms > 0 || (p.title.type === '2' && p.seen > 0 && p.seen < p.title.playable))
+        .sort((a, b) => b.at - a.at)
+        .slice(0, 6);
+    },
+    continueLabel(p) {
+      if (p.title.type !== '2') return ui.text('resume') + ' ' + this.clock(p.ms);
+      return p.ms > 0 ? ui.text('resume') + ' · ' + this.code(p) : ui.text('nextEpisode');
+    },
+    code(v) {
+      const two = (n) => String(n || 0).padStart(2, '0');
+      return 'S' + two(v.season) + ' E' + two(v.episode);
+    },
+    // The episode to go on with: the one stopped last, or the one after the last watched.
+    next(title, videos) {
+      let last = -1, at = 0;
+      videos.forEach((v, i) => {
+        const key = this.resume(title, v) ? this.resumeKey(title, v) :
+          this.read(this.watchKey(title, v)) === 'yes' ? this.watchKey(title, v) : '';
+        const time = sync.at[key] || 1;
+        if (key && time >= at) [last, at] = [i, time];
+      });
+      if (last < 0 || this.resume(title, videos[last])) return videos[last];
+      return videos.slice(last + 1).find((v) => this.read(this.watchKey(title, v)) !== 'yes');
     },
     artwork(id) {
       return prefix === 'filmora.v1.' ? localArt[id] : undefined;
     },
     videos(x) {
       return x.videos.filter((v) => v.available && Number.isSafeInteger(v.id) && v.id > 0);
+    },
+    runtime(v) {
+      return v.seconds >= 60 ? ui.duration(v.seconds) : '';
+    },
+    specs(v) {
+      // Wide films have fewer lines and old ones fewer columns, so either side is enough.
+      const [w, h] = String(v.resolution || '').split('x').map(Number);
+      const size = !(w > 0 && h > 0) ? '' :
+        w >= 3200 || h >= 1800 ? '4K' : w >= 1800 || h >= 1000 ? '1080p' : w >= 1200 || h >= 700 ? '720p' : 'SD';
+      return [String(v.format || '').toUpperCase(), v.codec, size].filter(Boolean);
     },
     genres(items) {
       const unique = new Map();
@@ -48,12 +227,14 @@ const catalog = (() => {
     },
     order() {
       const key = this.read('sort');
-      return key === 'year' || key === 'rating' ? key : 'title';
+      return ['added', 'year', 'rating'].includes(key) ? key : 'title';
     },
     sorted(items) {
       const key = this.order();
       // The NMJ catalog already supplies title order. Keep it as the tie-breaker.
       if (key === 'title') return items;
+      if (key === 'added')
+        return items.slice().sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')));
       return items.slice().sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0));
     },
     resumeKey(title, v) {
@@ -68,17 +249,12 @@ const catalog = (() => {
       save(this.resumeKey(title, v), String(ms <= duration - 3000 ? Math.floor(ms) : 0));
     },
     resumeLabel(title, v) {
-      const seconds = Math.floor(this.resume(title, v) / 1000);
-      if (!seconds) return '';
-      const two = (n) => String(n).padStart(2, '0');
-      return (
-        ui.text('resume') + ' ' +
-        Math.floor(seconds / 3600) +
-        ':' +
-        two(Math.floor(seconds / 60) % 60) +
-        ':' +
-        two(seconds % 60)
-      );
+      const ms = this.resume(title, v);
+      return ms ? ui.text('resume') + ' ' + this.clock(ms) : '';
+    },
+    clock(ms) {
+      const seconds = Math.floor(ms / 1000), two = (n) => String(n).padStart(2, '0');
+      return Math.floor(seconds / 3600) + ':' + two(Math.floor(seconds / 60) % 60) + ':' + two(seconds % 60);
     },
     filter(items, type, genre, query) {
       const needle = fold(query);
@@ -99,14 +275,15 @@ const catalog = (() => {
       }
     },
     save(key, value) {
-      const k = prefix + key;
-      memory.set(k, value);
-      try {
-        localStorage.setItem(k, value);
-        return true;
-      } catch {
-        return false;
+      const ok = write(key, value);
+      if (isShared(key)) {
+        sync.dirty[key] = Date.now();
+        sync.at[key] = Date.now() + sync.offset;
+        keepSync();
+        // Positions change all the time during playback. Closing the player sends them at once.
+        plan(/^(ms|book)\./.test(key) ? 30000 : 1500);
       }
+      return ok;
     },
     watchKey(title, v) {
       return ['seen', title, v.season, v.episode, v.id].join('.');

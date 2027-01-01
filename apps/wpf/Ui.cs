@@ -41,5 +41,11 @@ internal static class Ui
         return args.Length == 0 ? value : string.Format(Culture, value, args);
     }
     public static string Count(string unit, int n) => Text($"count.{unit}." + (n == 1 ? "one" : "other"), n);
+    public static string Duration(long seconds)
+    {
+        long minutes = seconds / 60, hours = minutes / 60;
+        return hours >= 48 ? Text("durationDays", hours / 24, hours % 24) :
+            hours > 0 ? Text("durationHours", hours, minutes % 60) : Text("durationMinutes", minutes);
+    }
     public static string Genre(string name) => GenreKeys.TryGetValue(name, out var key) ? Text(key) : name;
 }

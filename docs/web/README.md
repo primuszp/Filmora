@@ -2,7 +2,7 @@
 
 [Dokumentáció](../README.md) · [Forrás és fordítás](../../apps/web/README.hu.md) · [Szervertelepítés](../A210.md)
 
-A **Beállítások → Felület nyelve** listában válassz magyar vagy angol nyelvet. Az oldal újratöltődik, és megjegyzi a választást ebben a böngészőben. A hangsáv és a filmfelirat nyelve külön állítható.
+A **Beállítások → Felület nyelve** listában válassz magyar vagy angol nyelvet. Az oldal újratöltődik, és megjegyzi a választást ebben a böngészőben. A hangsáv és a filmfelirat nyelve külön állítható. A **Megjelenés** listában sötétkék, fekete vagy világos témát választhatsz, a váltás azonnal érvényes. Alatta a Popcorn szabad helye és állapota látszik.
 
 ## Megnyitás
 
@@ -27,6 +27,6 @@ A **Minden**, **Filmek**, **Sorozatok**, **Kedvencek** és **Zenék** gomb egy s
 
 ## Helyi adatok és jogosultságok
 
-A kedvenceket, a megnézettséget és a listákat a böngésző tárolja. Frissítés után először töltsd újra az oldalt. A webhely adatainak törlésével a helyi listák és a párosítás is elveszhetnek.
+A kedvenceket, a megnézettséget és a listákat a böngésző tárolja. Ha a Popcornon be van kapcsolva a közös állapot, a listák kivételével a többi eszközzel is egyeztet. A **Folytatás** sor egy címe az adatlapot nyitja meg, a következő résznél. Frissítés után először töltsd újra az oldalt. A webhely adatainak törlésével a helyi listák és a párosítás is elveszhetnek.
 
 A filmtörléshez engedélyezett szerver és megfelelő jogosultság kell. A párosítást a **Beállítások → Törlési és leállítási jogosultság** menüben kérheted. Jóváhagyás előtt ellenőrizd az előnézetben felsorolt összes fájlt. A törlés a közös médiatárat érinti. A részletes lépéseket a [használati útmutató](../Usage.md) ismerteti.

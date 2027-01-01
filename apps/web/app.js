@@ -190,6 +190,7 @@
       x.year,
       ui.genres(x.genre),
       x.type === '2' ? ui.count('episode', x.videos.length) : '',
+      x.videos.length === 1 ? catalog.runtime(x.videos[0]) : '',
       x.rating > 0 ? '★ ' + Number(x.rating).toFixed(1) : '',
     ];
     col.appendChild(make('p', 'detail-meta', m.filter(Boolean).join('  ·  ')));
@@ -220,20 +221,31 @@
     main.appendChild(col);
     return main;
   }
+  function started(items) {
+    const plain = filter === 'all' && !$('genres').value && !$('search').value;
+    return plain ? catalog.continuing(items) : [];
+  }
+  let shownStart = '';
+  const startState = () => JSON.stringify(started(all).map((p) => [p.title.id, catalog.continueLabel(p)]));
   function render() {
     if (observer) observer.disconnect();
     artQueue = [];
-    const f = catalog.sorted(catalog.filter(all, filter, $('genres').value, $('search').value));
+    let f = catalog.sorted(catalog.filter(all, filter, $('genres').value, $('search').value));
+    const going = new Map(started(f).map((p) => [p.title.id, p])), progress = catalog.progress();
+    shownStart = startState();
+    f = [...Array.from(going.values(), (p) => p.title), ...f.filter((x) => !going.has(x.id))];
     var grid = $('grid'),
       fragment = document.createDocumentFragment();
     grid.textContent = '';
-    f.forEach(function (x) {
+    f.forEach(function (x, i) {
+      if (going.size && (i === 0 || i === going.size))
+        fragment.appendChild(make('h2', 'grid-title', ui.text(i ? 'allTitles' : 'continueRow')));
       var b = make('button', 'card');
       b.type = 'button';
       b.dataset.id = x.id;
       b.setAttribute('aria-label', x.title + (x.type === '2' ? ui.text('seriesSuffix') : ui.text('movieSuffix')));
       b.appendChild(artwork(x));
-      const badge = make('span', 'watch-badge', readLocal('badge.' + x.id) || '');
+      const badge = make('span', 'watch-badge', watchBadge(progress.get(x.id), x.playable || x.count));
       badge.hidden = !badge.textContent;
       b.appendChild(badge);
       if (x.type === '2') b.appendChild(make('span', 'card-kind', ui.text('seriesKind')));
@@ -242,7 +254,8 @@
       b.appendChild(name);
       var meta = x.type === '2' ? ui.count('episode', x.playable || x.count) : x.year || ui.text('movie');
       if (x.rating > 0) meta += ' · ★ ' + x.rating.toFixed(1);
-      b.appendChild(make('span', 'card-meta', meta));
+      const go = going.get(x.id);
+      b.appendChild(make('span', go ? 'card-meta going' : 'card-meta', go ? '▶ ' + catalog.continueLabel(go) : meta));
       b.onclick = function () {
         openTitle(x.id);
       };
@@ -254,6 +267,25 @@
     $('status').textContent = f.length ? '' : ui.text('noResults');
     $('status').hidden = !!f.length;
   }
+  function watchBadge(p, total) {
+    return !p || !p.seen ? '' : p.seen >= total ? '✓' : p.seen + ' / ' + total;
+  }
+  // Another device has watched something.
+  function remoteChange() {
+    if (!$('detail').hidden) {
+      if (!currentTitle || activeVideo || $('remove-layer')) return;
+      if (untouched) renderEpisodes(currentTitle);
+      else updateWatchUI();
+      showFavorite(currentTitle.id);
+      return;
+    }
+    const id = document.activeElement.dataset.id;
+    render();
+    const same = id && $('grid').querySelector('[data-id="' + id + '"]');
+    if (same) same.focus({ preventScroll: true });
+  }
+  let untouched = false;
+  for (const name of ['keydown', 'pointerdown']) $('detail').addEventListener(name, () => { untouched = false; });
   function nativeElement() {
     return (
       document.fullscreenElement ||
@@ -369,10 +401,11 @@
     catalog.saveProgress(saveLocal, activeTitleId, activeVideo, ms, playerVideo.duration * 1000);
     lastSaved = ms;
   }
-  function stopPlayer() {
+  function stopPlayer(keepScreen) {
     clearTimeout(streamTimer);
     if (activeVideo) {
       checkpoint();
+      catalog.exchange();
       updateWatchUI();
     }
     lastSaved = 0;
@@ -386,8 +419,10 @@
     sidecarInfo = [];
     var v = $('video');
     v.pause();
-    leaveNative();
-    setCinema(false);
+    if (!keepScreen) {
+      leaveNative();
+      setCinema(false);
+    }
     optionsOpen(false);
     if (chromeTimer) clearTimeout(chromeTimer);
     Array.prototype.forEach.call(v.querySelectorAll('track'), function (t) {
@@ -413,7 +448,7 @@
     currentTitle = null;
     $('detail').hidden = true;
     $('catalog').hidden = false;
-    if (filter === 'fav' && !catalog.favorite(lastCard)) render();
+    if ((filter === 'fav' && !catalog.favorite(lastCard)) || startState() !== shownStart) render();
     var b = lastCard && $('grid').querySelector('[data-id="' + lastCard + '"]');
     if (b) {
       b.focus({ preventScroll: true });
@@ -466,11 +501,8 @@
     if ($('ratio')) $('ratio').textContent = ui.text('watchedRatio', total, rows.length);
     const counter = $('grid').querySelector('[data-id="' + x.id + '"] .watch-badge');
     if (counter) {
-      const n = x.videos.filter((v) => seen(x, v)).length;
-      const val = n === 0 ? '' : n === x.videos.length ? '✓' : n + ' / ' + x.videos.length;
-      counter.textContent = val;
-      counter.hidden = !val;
-      saveLocal('badge.' + x.id, val);
+      counter.textContent = watchBadge({ seen: x.videos.filter((v) => seen(x, v)).length }, x.videos.length);
+      counter.hidden = !counter.textContent;
     }
   }
   function seasonOf(v) {
@@ -483,7 +515,9 @@
     return n ? ui.text('season', n) : ui.text('specials');
   }
   function firstUnseen() {
+    const next = catalog.next(currentTitle.id, currentTitle.videos), mark = next && $('mark-' + next.id);
     return (
+      (mark && mark.closest('.episode-row').querySelector('.episode')) ||
       $('episode-list').querySelector('.episode-row:not(.seen) .episode') ||
       $('episode-list').querySelector('.episode')
     );
@@ -517,7 +551,7 @@
     resume.id = 'resume-' + v.id;
     text.appendChild(resume);
     b.appendChild(text);
-    const fmt = [String(v.format || '').toUpperCase(), v.codec].filter(Boolean).join('  ·  ');
+    const fmt = [x.videos.length > 1 ? catalog.runtime(v) : '', ...catalog.specs(v)].filter(Boolean).join('  ·  ');
     b.appendChild(make('span', 'ep-meta', fmt));
     b.setAttribute('aria-label', label + (iosDevice ? ' ' + ui.text('playInVlc') : ' – ' + fmt));
     if (iosDevice) {
@@ -659,7 +693,8 @@
     }
     container.appendChild(rows);
     if (iosDevice) container.appendChild(makeIosHelp());
-    const remembered = readLocal('season.' + x.id);
+    const next = catalog.next(x.id, x.videos);
+    const remembered = next ? seasonOf(next) : readLocal('season.' + x.id);
     const chosen =
       remembered !== null && options.includes(Number(remembered))
         ? Number(remembered)
@@ -699,6 +734,7 @@
     $('detail-body').textContent = ui.text('loading');
     $('episodes').textContent = '';
     stopPlayer();
+    catalog.exchange();
     $('back').focus();
     window.scrollTo(0, 0);
     json('/api/title/' + id)
@@ -709,6 +745,7 @@
         $('detail-body').textContent = '';
         $('detail-body').appendChild(hero(x));
         renderEpisodes(x);
+        untouched = true;
         showFavorite(id);
         const remove = $('remove-film');
         remove.hidden = (!x.canDelete && $('device-settings').hidden) || x.type !== '1';
@@ -905,9 +942,9 @@
       loadingTracks = false;
     }
   }
-  function play(v) {
+  function play(v, keepScreen) {
     if (!v.available) return;
-    stopPlayer();
+    stopPlayer(keepScreen);
     activeVideo = v;
     activeTitleId = currentTitle && currentTitle.id;
     var token = playToken;
@@ -1101,11 +1138,15 @@
       return;
     saveLocal(catalog.resumeKey(activeTitleId, activeVideo), '0');
     saveLocal(watchKey(currentTitle, activeVideo), 'yes');
+    const x = currentTitle, following = x.type === '2' && x.videos[x.videos.indexOf(activeVideo) + 1];
     activeVideo = null;
     updateWatchUI();
-    const row = previousPlay && previousPlay.closest('.episode-row');
-    if (row && row.nextElementSibling) previousPlay = row.nextElementSibling.querySelector('.episode');
-    closePlayer();
+    if (!following) return closePlayer();
+    if (seasonOf(following) !== season) drawSeason(x, seasonOf(following), false);
+    previousPlay = $('mark-' + following.id).closest('.episode-row').querySelector('.episode');
+    if (playerVideo.webkitDisplayingFullscreen) leaveNative();
+    countdown(catalog.code(following) + '   ·   ' + clean(following.title), $('player'),
+      () => play(following, true), closePlayer);
   });
   document.addEventListener('fullscreenchange', () => {
     if ($('detail').hidden || !currentTitle || activeVideo) return;
@@ -1194,6 +1235,10 @@
   for (const { id, name } of ui.languages) language.add(new Option(name, id));
   language.value = ui.code;
   language.onchange = () => ui.select(language.value);
+  const look = $('ui-theme');
+  for (const name of theme.names) look.add(new Option(ui.text('theme.' + name), name));
+  look.value = theme.current;
+  look.onchange = () => theme.select(look.value);
   for (const option of $('rate').options) {
     option.textContent = Number(option.value).toLocaleString(ui.code) + '×';
   }
@@ -1201,7 +1246,10 @@
     var open = $('prefs').hidden;
     $('prefs').hidden = !open;
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) language.focus();
+    if (open) {
+      language.focus();
+      showBoxState($('box-state'), json('/api/status'));
+    }
   };
   $('pref-audio').value = pref.audio;
   $('pref-sub').value = pref.sub;
@@ -1221,6 +1269,7 @@
   }
   for (const [id, action] of [['power-reboot', 'reboot'], ['power-off', 'poweroff']])
     $(id).onclick = e => confirmPower(action, '', e.currentTarget, devices.open);
+  $('find-videos').onclick = e => findVideos('', e.currentTarget, devices.open, () => location.reload());
   $('pref-audio').onchange = savePrefs;
   $('pref-sub').onchange = savePrefs;
   $('external-toggle').onclick = function () {
@@ -1430,6 +1479,7 @@
       $('sort').value = catalog.order();
       for (const genre of catalog.genres(all)) $('genres').add(new Option(ui.genre(genre), genre));
       render();
+      catalog.share('', remoteChange);
       var first = $('grid').querySelector('button');
       if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
     })

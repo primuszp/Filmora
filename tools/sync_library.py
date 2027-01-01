@@ -405,17 +405,60 @@ def run(share, folder='Video', write=False, api=None):
     return done, unsure, sorted(missing), backup
 
 
+def watch(share, folder, api, beat=3, rounds=None):
+    """Runs the requests of the apps: scan only lists, add writes. The server leaves them in .filmora-sync."""
+    box = share / '.filmora-sync'
+    request, result = box / 'request', box / 'result.json'
+    def answer(number, state, **more):
+        fresh = box / 'result.new'
+        fresh.write_text(json.dumps({'id': number, 'state': state, 'done': [], 'unsure': [], 'text': '', **more}, ensure_ascii=False), encoding='utf-8')
+        os.replace(fresh, result)
+    while rounds is None or rounds > 0:
+        rounds = rounds and rounds - 1
+        try:
+            box.mkdir(exist_ok=True)
+            asked = request.stat().st_mtime
+            action, number = request.read_text(encoding='ascii').split()
+            request.unlink()
+            answer(number, 'working')
+            # Both times come from the Popcorn. A request left from before the computer slept is not wanted any more.
+            if action not in ('scan', 'add') or not re.fullmatch('[0-9a-f]{32}', number) or result.stat().st_mtime - asked > 60:
+                continue
+            print(f'{datetime.now():%H:%M:%S} {action}', flush=True)
+            try:
+                done, unsure, _, _ = run(share, folder, action == 'add', api)
+                answer(number, 'done', done=[text for _, text in done], unsure=[f"{p.rpartition('/')[2]}: {text}" for p, text in unsure])
+            except SystemExit as e:
+                answer(number, 'error', text=str(e))
+            except (OSError, sqlite3.Error) as e:
+                print(type(e).__name__, flush=True)
+                answer(number, 'error', text='Hálózati hiba. Az adatbázis nem változott.')
+        except FileNotFoundError:
+            time.sleep(beat)
+        except (OSError, ValueError) as e:
+            # The Popcorn is off, the share refuses us or a request is damaged. Try again later.
+            print(f'{datetime.now():%H:%M:%S} {e}', flush=True)
+            time.sleep(beat * 5)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Új videók felvétele a Popcorn NMJ-adatbázisába')
     parser.add_argument('--share', type=Path, help=r'A megosztás gyökere, alapból \\<host>\share')
     parser.add_argument('--video', default='Video', help='A videómappa neve')
     parser.add_argument('--write', action='store_true', help='Beírás. Nélküle csak lista készül.')
+    parser.add_argument('--watch', action='store_true', help='Folyamatosan fut, és az alkalmazásokból indított keresést végzi.')
     opt = parser.parse_args()
     share = opt.share or Path(rf"\\{settings()['host']}\share")
     file = LOCAL / 'tmdb.key'
     key = file.read_text(encoding='utf-8-sig').strip() if file.exists() else ''
     if not key:
         print('Nincs .local/tmdb.key, ezért új cím csak {tmdb-0} jelöléssel vehető fel.')
+    if opt.watch:
+        print('Várom az alkalmazások kéréseit. Leállítás: Ctrl+C')
+        try:
+            return watch(share, opt.video, Tmdb(key) if key else None)
+        except KeyboardInterrupt:
+            return
     try:
         done, unsure, missing, backup = run(share, opt.video, opt.write, Tmdb(key) if key else None)
     except (OSError, sqlite3.Error) as e:

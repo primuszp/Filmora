@@ -9,7 +9,8 @@ The native Windows client uses the shared HTTP API for films and music. Playback
 | File | Responsibility |
 | --- | --- |
 | [Filmora.csproj](Filmora.csproj) | .NET 10 application and LibVLCSharp dependencies |
-| [App.xaml](App.xaml) | Colors, templates, buttons and focus |
+| [App.xaml](App.xaml) | Templates, buttons and focus |
+| [Theme.cs](Theme.cs) | The three palettes, same colours as [theme.css](../shared/theme.css) |
 | [Catalog.cs](Catalog.cs) | HTTP client, catalogue and local history |
 | [MainWindow.xaml](MainWindow.xaml) | Library, details and settings |
 | [PlayerWindow.xaml.cs](PlayerWindow.xaml.cs) | LibVLC, audio tracks, subtitles and resume |

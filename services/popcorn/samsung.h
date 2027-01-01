@@ -7,7 +7,7 @@
 #else
 #define DMR_PORT 19197
 #endif
-typedef struct {struct in_addr ip; char name[96];} Screen;
+typedef struct {Device at; char name[96];} Screen;
 
 static int load_screens(Screen *tv,int limit){
  int f=open(APP "/samsung.conf",O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
@@ -15,19 +15,16 @@ static int load_screens(Screen *tv,int limit){
  struct stat st;
  if(fstat(f,&st)||!S_ISREG(st.st_mode)||st.st_size>2048){close(f);return 0;}
  FILE *in=fdopen(f,"r");if(!in){close(f);return 0;}
- int n=0;char line[256],host[16],label[96];
+ int n=0;char line[256],host[18],label[96];
  while(n<limit&&fgets(line,sizeof(line),in)){
-  if(sscanf(line,"%15[0-9.] %95[^\r\n]",host,label)!=2)continue;
-  if(inet_pton(AF_INET,host,&tv[n].ip)!=1)continue;
-  uint32_t ip=ntohl(tv[n].ip.s_addr);
-  if((ip&0xffffff00U)!=network||(ip&255)==0||(ip&255)==255||tv[n].ip.s_addr==bind_ip.s_addr)continue;
+  if(sscanf(line,"%17[0-9A-Fa-f:.] %95[^\r\n]",host,label)!=2||!parse_device(host,&tv[n].at))continue;
   strcpy(tv[n++].name,label);
  }
  fclose(in);return n;
 }
 static int tv_request(const Screen *tv,const char *op,const char *args,char *replybuf,size_t cap){
  struct sockaddr_in addr={0};
- addr.sin_family=AF_INET;addr.sin_port=htons(DMR_PORT);addr.sin_addr=tv->ip;
+ addr.sin_family=AF_INET;addr.sin_port=htons(DMR_PORT);addr.sin_addr=tv->at.ip;
  int s=socket(AF_INET,SOCK_STREAM,0);if(s<0)return 0;
  struct timeval timeout={2,0};
  setsockopt(s,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
@@ -58,6 +55,17 @@ static int tv_request(const Screen *tv,const char *op,const char *args,char *rep
  }
  end:close(s);return ok;
 }
+/* Settles the address of the screen. Only a Samsung renderer counts as found. */
+static int tv_online(Screen *tv,char *buf,size_t cap){
+ if(tv->at.ip.s_addr)return tv_request(tv,NULL,NULL,buf,cap);
+ /* A TV on Wi-Fi may need a few seconds to answer the sweep. */
+ for(time_t end=0;;usleep(250000)){
+  for(int i=0;find_address(&tv->at.mac,i,&tv->at.ip);i++)
+   if(tv_request(tv,NULL,NULL,buf,cap))return 1;
+  if(!end){if(!sweep_lan())return 0;end=time(NULL)+4;}
+  else if(time(NULL)>=end)return 0;
+ }
+}
 static int tv_element(const char *data,const char *tag,char *dst,size_t cap){
  char start[64],end[64];snprintf(start,sizeof(start),"<%s>",tag);snprintf(end,sizeof(end),"</%s>",tag);
  const char *p=strstr(data,start);if(!p)return 0;
@@ -82,7 +90,7 @@ static void tv_action(int fd,const char *path,int post){
  if(!starts(path,"/api/tv/")||path[8]<'1'||path[8]>'0'+count||path[9]!='/'){
   fail(fd,404,"TV unavailable",0);return;
  }
- const Screen *tv=&screens[path[8]-'1'];const char *action=path+10;
+ Screen *tv=&screens[path[8]-'1'];const char *action=path+10;
  int id=id_path(action,"play/"),start=id>0,pause=0,stop=0,status=0;
  if(!start){id=id_path(action,"pause/");pause=id>0;}
  if(id<0){id=id_path(action,"stop/");stop=id>0;}
@@ -101,7 +109,7 @@ static void tv_action(int fd,const char *path,int post){
  alarm(17);
  char buf[16384],state[48],current[512],uri[128];
  snprintf(uri,sizeof(uri),"%svideo/%d",origin,id);
- if(!tv_request(tv,NULL,NULL,buf,sizeof(buf)) ||
+ if(!tv_online(tv,buf,sizeof(buf)) ||
     !tv_request(tv,"GetTransportInfo","",buf,sizeof(buf)) ||
     !tv_element(buf,"CurrentTransportState",state,sizeof(state))){
   tv_reply(fd,"offline");return;

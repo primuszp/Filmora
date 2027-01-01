@@ -20,4 +20,4 @@ A használati útmutatóban a kezelés és a hibakeresés, a kliens README-jébe
 - [Közös klienspróbák](../tests/shared) és [szervertesztek](../tests/server) – ellenőrzés elkülönített tesztadatokkal.
 - [Változásnapló](../CHANGELOG.md) – a kiadások közötti különbségek.
 
-A három kliens egy helyi kiszolgálót olvas. A kedvencek, a lejátszási listák és a nézési előzmények eszközönként külön élnek. A jóváhagyott filmtörlés a közös állományokat érinti, ezért minden készüléken hatással van a kínálatra.
+A három kliens egy helyi kiszolgálót olvas. A kedvencek és a nézési előzmények a közös állapot bekapcsolásával minden eszközön azonosak, a lejátszási listák eszközönként külön élnek. A jóváhagyott filmtörlés a közös állományokat érinti, ezért minden készüléken hatással van a kínálatra.

@@ -31,9 +31,9 @@
   <DockPanel Name="TopBar" Background="#0A111C" Height="56">
    <Button DockPanel.Dock="Left" Content="{DynamicResource lang.playerBack}" Click="Leave" Margin="14,8"/>
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,18,0">
-    <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource lang.audio}" Foreground="{StaticResource Muted}"/>
+    <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="{DynamicResource lang.audio}" Foreground="{DynamicResource Muted}"/>
     <ComboBox Name="Audio" Width="174" SelectionChanged="AudioChanged" AutomationProperties.Name="{DynamicResource lang.audioTrack}"/>
-    <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="{DynamicResource lang.subtitles}" Foreground="{StaticResource Muted}"/>
+    <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="{DynamicResource lang.subtitles}" Foreground="{DynamicResource Muted}"/>
     <ComboBox Name="Subs" Width="174" SelectionChanged="SubChanged" AutomationProperties.Name="{DynamicResource lang.subtitles}"/>
    </StackPanel>
    <TextBlock Name="Caption" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
@@ -57,12 +57,12 @@
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal">
      <Button Content="−10" Style="{StaticResource Round}" Click="Rewind" ToolTip="{DynamicResource lang.back10Seconds}"/>
-     <Button Name="Pause" Click="PausePlay" Style="{StaticResource Round}" Background="{StaticResource Orange}" Foreground="#111B29"
+     <Button Name="Pause" Click="PausePlay" Style="{StaticResource Round}" Background="{DynamicResource Orange}" Foreground="#111B29"
              Width="58" Height="58" Margin="16,0" FontFamily="Segoe MDL2 Assets" FontSize="23" ToolTip="{DynamicResource lang.pause}" Content="&#xE769;"/>
      <Button Name="ForwardButton" Content="+10" Style="{StaticResource Round}" Click="Forward" ToolTip="{DynamicResource lang.forward10Seconds}"/>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-     <TextBlock Text="{DynamicResource lang.speed}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+     <TextBlock Text="{DynamicResource lang.speed}" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
      <ComboBox Name="Speed" Width="95" SelectionChanged="RateChanged" AutomationProperties.Name="{DynamicResource lang.speed}"/>
      <Button Style="{StaticResource Glyph}" Content="&#xE740;" Click="Fullscreen" Margin="12,0,0,0" ToolTip="{DynamicResource lang.fullscreenF}"/>
     </StackPanel>

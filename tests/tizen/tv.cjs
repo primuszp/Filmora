@@ -250,6 +250,8 @@ const root = path.join(__dirname, '../../dist/Filmtar'),
       await page.$eval('.episode-row:nth-child(2) .mark', (b) => b.getAttribute('aria-pressed')),
       'true',
     );
+    assert.equal(await focused(), 'Lejátszás', 'the next episode is offered');
+    await keys('ArrowLeft', 'Enter');
     assert(await page.$eval('.episode-row:nth-child(3) .episode', (b) => b === document.activeElement));
     await keys('ArrowUp', 'ArrowRight', 'Enter');
     assert.equal(await page.$eval('.mark:focus', (b) => b.getAttribute('aria-pressed')), 'false');

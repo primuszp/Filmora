@@ -35,6 +35,12 @@ const ui = (() => {
     return text('count.' + unit + (Number(value) === 1 ? '.one' : '.other'), value);
   }
 
+  function duration(seconds) {
+    const minutes = Math.floor(seconds / 60), hours = Math.floor(minutes / 60);
+    if (hours >= 48) return text('durationDays', Math.floor(hours / 24), hours % 24);
+    return hours ? text('durationHours', hours, minutes % 60) : text('durationMinutes', minutes);
+  }
+
   // Match known genre aliases in either language without rewriting NMJ records.
   const genreKeys = new Map();
   for (const dict of Object.values(dictionaries)) {
@@ -59,5 +65,5 @@ const ui = (() => {
       node.setAttribute(attr, text(node.getAttribute(source)));
     }
   }
-  return { code, languages, text, count, number, select, genre, genres };
+  return { code, languages, text, count, number, duration, select, genre, genres };
 })();

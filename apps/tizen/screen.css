@@ -13,13 +13,16 @@ body {
   font:
     28px Arial,
     sans-serif;
-  color: #f5f6f7;
+  color: var(--text);
   background: transparent;
 }
 #library,
 #movie {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   left: 0;
   top: 0;
   width: 1920px;
@@ -27,7 +30,7 @@ body {
   border: none;
 }
 #library {
-  background: radial-gradient(ellipse at 75% 0%, #1a3043, transparent 58%), #0a111c;
+  background: radial-gradient(ellipse at 75% 0%, var(--glow), transparent 58%), var(--bg);
   padding: 52px 86px;
 }
 header,
@@ -46,7 +49,7 @@ header {
 .meta,
 #count,
 footer {
-  color: #afbfcb;
+  color: var(--muted);
   font-weight: normal;
 }
 #count {
@@ -54,7 +57,7 @@ footer {
 }
 button {
   color: inherit;
-  background: #182639;
+  background: var(--panel2);
   border: 0;
   border-radius: 12px;
   padding: 14px 26px;
@@ -64,16 +67,16 @@ button {
 nav button {
   margin: 0 6px;
   background: transparent;
-  color: #bcc9d6;
+  color: var(--muted);
 }
 nav .chosen {
-  background: #324457;
-  color: white;
+  background: var(--chosen);
+  color: var(--on-chosen);
 }
 button:focus,
 .episode:focus {
-  color: #121925;
-  background: #ffbc61;
+  color: var(--on-accent);
+  background: var(--accent);
   outline: none;
   box-shadow: none;
 }
@@ -93,13 +96,11 @@ button:focus,
   position: relative;
   overflow: hidden;
   border-radius: 14px;
-  background: linear-gradient(145deg, #2c455d, #162230);
+  background: var(--fill-film) center/46% no-repeat var(--art);
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: #ffca84;
-  font-size: 36px;
   font-weight: bold;
 }
 .cover img {
@@ -118,7 +119,7 @@ button:focus,
   opacity: 0.76;
 }
 .card:focus {
-  color: #ffca84;
+  color: var(--accent-text);
   background: none;
   outline: none;
   box-shadow: none;
@@ -133,7 +134,7 @@ button:focus,
   bottom: 0;
   left: 0;
   border-radius: 14px;
-  border: 6px solid #ffbc61;
+  border: 6px solid var(--accent);
   pointer-events: none;
   z-index: 2;
 }
@@ -206,8 +207,8 @@ h1 {
   top: 66px;
   left: 50%;
   transform: translateX(-50%);
-  background: #26384d;
-  color: white;
+  background: var(--chosen);
+  color: var(--on-chosen);
   padding: 22px 34px;
   border-radius: 18px;
   max-width: 1300px;
@@ -264,7 +265,8 @@ h1 {
   line-height: 26px; /* The ★ comes from a taller font and would push the cover up. */
 }
 #library.showing {
-  background: #080f19;
+  background: var(--stage);
+  color: var(--text);
 }
 #scenery,
 #scenery:after {
@@ -284,7 +286,7 @@ h1 {
     linear-gradient(90deg, rgba(4, 10, 19, 0.9), rgba(4, 10, 19, 0.52) 46%, rgba(4, 10, 19, 0.03) 88%),
     linear-gradient(
       0deg,
-      #060d17 3%,
+      var(--stage) 3%,
       rgba(6, 13, 23, 0.9) 22%,
       rgba(6, 13, 23, 0.42) 57%,
       transparent 84%,
@@ -382,7 +384,6 @@ header,
 }
 #hint {
   white-space: pre;
-  color: #c5d5e5;
 }
 #hud {
   z-index: 3;
@@ -474,12 +475,12 @@ body.controls #caption {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(2, 7, 15, 0.8);
+  background: var(--veil);
 }
 #leave section,
 #chooser {
-  background: linear-gradient(140deg, #1d3043, #0d1828 85%);
-  border: 1px solid #526276;
+  background: linear-gradient(140deg, var(--dialog), var(--dialog-end) 85%);
+  border: 1px solid var(--dialog-line);
   box-shadow: 0 32px 95px #000a;
   border-radius: 32px;
 }
@@ -511,7 +512,7 @@ body.controls #caption {
 }
 #leave button:not(:focus),
 #choices button:not(:focus) {
-  background: #2a3c50;
+  background: var(--button);
 }
 #chooser {
   position: absolute;
@@ -655,20 +656,23 @@ body.controls #caption {
 .no-results {
   grid-column: 1/-1;
   margin: 240px auto;
-  color: #afbfcb;
+  color: var(--muted);
 }
 #browse {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 8;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #020711e8;
+  background: var(--veil);
 }
 #browse section {
   width: 1260px;
-  background: linear-gradient(130deg, #1b3044, #101c2c 60%);
+  background: linear-gradient(130deg, var(--dialog), var(--dialog-end) 60%);
   padding: 46px 58px 38px;
   border-radius: 28px;
   box-shadow: 0 32px 95px #0009;
@@ -680,7 +684,7 @@ body.controls #caption {
   text-overflow: ellipsis;
   white-space: nowrap;
   padding-top: 14px;
-  color: #ffca84;
+  color: var(--accent-text);
   font-size: 26px;
 }
 #browse h2 {
@@ -689,7 +693,7 @@ body.controls #caption {
   letter-spacing: -1px;
 }
 #query {
-  background: #080f1c;
+  background: var(--field);
   border-radius: 14px;
   padding: 22px 26px;
   margin-bottom: 28px;
@@ -699,7 +703,7 @@ body.controls #caption {
   white-space: nowrap;
 }
 #query.empty {
-  color: #9baec0;
+  color: var(--muted);
 }
 #pad {
   display: grid;
@@ -713,9 +717,6 @@ body.controls #caption {
 #pad.genres {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-#pad.settings {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 #pad button {
   height: 74px;
   padding: 0 18px;
@@ -724,12 +725,13 @@ body.controls #caption {
   font-weight: 600;
 }
 #pad button:not(:focus) {
-  background: #24384e;
+  background: var(--button);
 }
 #pad button[aria-pressed='true']:not(:focus),
 #apply-search:not(:focus) {
-  color: #ffca84;
-  background: #3a3b3e;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 #pad.find button:nth-child(n + 37) {
   grid-column: span 2;
@@ -747,8 +749,24 @@ body.controls #caption {
   overflow-wrap: anywhere;
   font-size: 25px;
 }
-#power-reboot, #power-off { margin-top: 20px; }
-#power-off:not(:focus) { color: #ffb6b4; }
+#power-off:not(:focus) { color: var(--danger); }
+#pad.settings { display: block; }
+.choice {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 250px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.settings .box-state {
+  margin-top: 34px;
+  padding: 24px 28px;
+  border-radius: 14px;
+  background: var(--tint);
+  font-size: 24px;
+}
 #pad small {
   font-size: 23px;
   opacity: 0.78;
@@ -756,7 +774,7 @@ body.controls #caption {
 }
 #browse .help {
   position: static;
-  color: #b5c5d5;
+  color: var(--muted);
   margin-top: 32px;
   text-align: center;
   font-size: 23px;
@@ -780,11 +798,11 @@ body.controls #caption {
 }
 #favorite[aria-pressed='true'],
 .heart {
-  color: #ffbc61;
+  color: var(--accent-text);
 }
 #favorite:focus {
-  background: #ffbc61;
-  color: #101923;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .episode small {
   white-space: nowrap;
@@ -792,7 +810,7 @@ body.controls #caption {
 }
 
 #remove-film { position: absolute; top: -100px; background: #101b2cda; color: #ffb6b4; }
-#remove-film:focus { background: #ffbc61; color: #101923; }
+#remove-film:focus { background: var(--accent); color: var(--on-accent); }
 body .remove-layer { font-size: 29px; }
 
 /* The TV canvas is always 1920 × 1080. Keep touch layouts out of the TV controls. */
@@ -803,13 +821,13 @@ body .remove-layer { font-size: 29px; }
   height: 60px;
 }
 #filters #music-open:not(:focus) {
-  color: #ffca80;
-  background: #ffbc6114;
+  color: var(--accent-text);
+  background: var(--accent-soft);
   border-color: transparent;
 }
 #filters button:focus, #filters #music-open:focus {
-  background: #ffbc61;
-  color: #101923;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 #filters #genres, #filters #find { min-width: 154px; }
 #count { min-width: 210px; font-size: 23px; font-variant-numeric: tabular-nums; }
@@ -830,7 +848,7 @@ body .remove-layer { font-size: 29px; }
   overflow: hidden;
   --edge: 86px;
   font: 25px/1.25 Arial, sans-serif;
-  background: radial-gradient(ellipse at 18% 0%, #1b334b, transparent 62%), #0a111c;
+  background: radial-gradient(ellipse at 18% 0%, var(--glow), transparent 62%), var(--bg);
 }
 #music-room.mu-tv .mu-body {
   padding: 52px var(--edge) 40px;
@@ -844,7 +862,7 @@ body .remove-layer { font-size: 29px; }
   transition: none;
 }
 #music-room.mu-tv button:focus { box-shadow: none; }
-#music-room.mu-tv button:not(.mu-card):focus { color: #101923; background: #ffbc61; }
+#music-room.mu-tv button:not(.mu-card):focus { color: var(--on-accent); background: var(--accent); }
 #music-room.mu-tv .mu-heading, #music-room.mu-tv .mu-actions {
   gap: 8px;
   flex-wrap: nowrap;
@@ -863,13 +881,13 @@ body .remove-layer { font-size: 29px; }
   border-radius: 12px;
 }
 #music-room.mu-tv .mu-heading .mu-input { width: 495px; font-weight: 400; }
-#music-room.mu-tv .mu-tab:not(:focus) { color: #bcc9d6; }
-#music-room.mu-tv .mu-tab[aria-pressed=true]:not(:focus) { color: #fff; background: #324457; }
+#music-room.mu-tv .mu-tab:not(:focus) { color: var(--muted); }
+#music-room.mu-tv .mu-tab[aria-pressed=true]:not(:focus) { color: var(--on-chosen); background: var(--chosen); }
 #music-room.mu-tv .mu-page {
   width: 165px;
   text-align: right;
   font-size: 23px;
-  color: #bcc9d6;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 #music-room.mu-tv.mu-detail .mu-page { margin-left: auto; width: auto; }
@@ -916,8 +934,6 @@ body .remove-layer { font-size: 29px; }
   position: relative;
   aspect-ratio: auto;
   border-radius: 14px;
-  background: linear-gradient(140deg,#674539,#26394f 75%);
-  text-align: center;
 }
 #music-room.mu-tv .mu-cover:before { content: none; }
 #music-room.mu-tv .mu-cover img,
@@ -928,11 +944,10 @@ body .remove-layer { font-size: 29px; }
 #music-room.mu-tv .mu-card .mu-cover {
   width: 256px;
   height: 256px;
-  line-height: 256px;
   flex: none;
 }
 #music-room.mu-tv .mu-card:focus .mu-cover {
-  box-shadow: 0 0 0 5px #ffbc61, 0 14px 26px #0005;
+  box-shadow: 0 0 0 5px var(--accent), 0 14px 26px #0005;
 }
 #music-room.mu-tv .mu-card strong,
 #music-room.mu-tv .mu-card small {
@@ -960,7 +975,6 @@ body .remove-layer { font-size: 29px; }
   max-width: none;
   width: 540px;
   height: 540px;
-  line-height: 540px;
   border-radius: 22px;
   box-shadow: 0 12px 35px #0006;
 }
@@ -984,7 +998,7 @@ body .remove-layer { font-size: 29px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#music-room.mu-tv .mu-about strong { font-size: 27px; color: #ffca81; }
+#music-room.mu-tv .mu-about strong { font-size: 27px; color: var(--accent-text); }
 #music-room.mu-tv .mu-about p { font-size: 22px; margin: 12px 0 5px; }
 #music-room.mu-tv .mu-about small { font-size: 21px; }
 #music-room.mu-tv .mu-songs {
@@ -993,7 +1007,7 @@ body .remove-layer { font-size: 29px; }
   min-height: 0;
 }
 #music-room.mu-tv .mu-actions { margin: 0 0 20px; gap: 14px; }
-#music-room.mu-tv .mu-actions .mu-primary:not(:focus) { background: #344255; color: #ffd092; }
+#music-room.mu-tv .mu-actions .mu-primary:not(:focus) { background: var(--button); color: var(--accent-text); }
 #music-room.mu-tv .mu-tracks {
   flex: 1;
   min-height: 0;
@@ -1022,16 +1036,21 @@ body .remove-layer { font-size: 29px; }
 #music-room.mu-tv .mu-song .mu-number { font-size: 21px; }
 #music-room.mu-tv .mu-player { height: 116px; padding: 15px var(--edge); flex: none; }
 #music-room.mu-tv .mu-player .mu-small { height: 80px; width: 80px; }
-#music-room.mu-tv .mu-player .mu-primary:not(:focus) { background: #344255; color: white; }
-#music-room.mu-tv.mu-playing .mu-meta .mu-cover { width: 475px; height: 475px; line-height: 475px; }
+#music-room.mu-tv .mu-player .mu-primary:not(:focus) { background: var(--button); color: inherit; }
+#music-room.mu-tv.mu-playing .mu-meta .mu-cover { width: 475px; height: 475px; }
 #music-room.mu-tv.mu-playing .mu-about { margin-top: 19px; }
 #music-room.mu-tv.mu-playing .mu-about h2 { font-size: 38px; }
-#music-room.mu-tv.mu-playing .mu-card .mu-cover { width: 235px; height: 235px; line-height: 235px; }
+#music-room.mu-tv.mu-playing .mu-card .mu-cover { width: 235px; height: 235px; }
 #music-room.mu-tv.mu-playing .mu-card strong, #music-room.mu-tv.mu-playing .mu-card small { width: 235px; }
 
 #filters #language {
-  color: #b6d5f3;
+  color: var(--text);
   padding: 0 14px;
 }
 #language svg { display: block; width: 28px; height: 28px; }
-#filters #language:focus { color: #101923; }
+#filters #language:focus { color: var(--on-accent); }
+
+/* Started titles and the countdown to the next episode */
+.card .going { color: var(--accent-text); font-weight: 600; }
+.remove-layer.countdown { align-items: flex-end; justify-content: flex-end; padding: 0 86px 86px 0; }
+#music-room.mu-tv .mu-extra { gap: 10px; }

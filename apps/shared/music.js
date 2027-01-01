@@ -3,6 +3,43 @@ function musicRoom(baseUrl, tv) {
   let root, body, panel, bar, origin, query, tab, detail, restore, audio;
   let tracks, albums, lists, current, order, position, storeKey, opener, savedScroll;
   let playerTitle, playButton, scrub, elapsed, toast, timer, observer;
+  let rateButton, sleepButton, sleep = 0, sleepAt = 0, startAt = 0, savedAt = 0;
+  const rates = [1, 1.25, 1.5, 1.75, 2, 0.75], naps = [0, 15, 30, 45, 60, 'chapter'];
+  const rate = () => rates.includes(Number(catalog.read('bookrate'))) ? Number(catalog.read('bookrate')) : 1;
+  // A bookmark is the chapter and the second, stored under the first chapter of the book.
+  function keepPlace(t, sec) {
+    if (!t || !t.bookmark) return;
+    savedAt = sec;
+    catalog.save(t.bookmark, t.key + '.' + Math.floor(sec));
+  }
+  function place(songs) {
+    const [key, sec] = String((songs[0] && songs[0].bookmark && catalog.read(songs[0].bookmark)) || '').split('.');
+    const i = songs.findIndex(t => t.key === key);
+    return i < 0 ? null : { i, sec: Number(sec) || 0 };
+  }
+  function paintExtra() {
+    rateButton.hidden = !current || !current.book;
+    rateButton.textContent = rate().toLocaleString(ui.code) + '×';
+    sleepButton.textContent = sleep === 'chapter' ? ui.text('sleepChapter') :
+      sleep ? ui.text('sleepMinutes', Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000))) : ui.text('sleepOff');
+  }
+  function changeRate() {
+    catalog.save('bookrate', String(rates[(rates.indexOf(rate()) + 1) % rates.length]));
+    audio.playbackRate = audio.defaultPlaybackRate = rate();
+    paintExtra();
+  }
+  function changeSleep() {
+    const options = current && current.book ? naps : naps.slice(0, -1);
+    sleep = options[(options.indexOf(sleep) + 1) % options.length];
+    sleepAt = Date.now() + sleep * 60000;
+    paintExtra();
+  }
+  function fallAsleep() {
+    sleep = 0;
+    audio.pause();
+    paintExtra();
+    message(ui.text('sleepDone'));
+  }
 
   function node(parent, tag, cls, text) {
     const n = document.createElement(tag);
@@ -50,7 +87,9 @@ function musicRoom(baseUrl, tv) {
         done=true;
         clearTimeout(timeout);
         img.onload=img.onerror=null;
-        if(!ok){img.removeAttribute('src');img.remove();}
+        // An unfinished image would cover the placeholder with an empty frame.
+        if(ok)img.className='mu-ready';
+        else{img.removeAttribute('src');img.remove();}
         loading.delete(img);
         loadArt();
       }
@@ -58,8 +97,9 @@ function musicRoom(baseUrl, tv) {
     }
   }
   function cover(parent, t, cls) {
-    const box = node(parent, 'span', cls || 'cover', '♫');
+    const box = node(parent, 'span', cls || 'cover');
     if (!t) return;
+    if (t.book) box.classList.add('mu-book');
     const img = node(box, 'img');
     img.alt = '';
     img.dataset.url = baseUrl + '/album-art/' + t.id + '?large=3&k=' + t.key;
@@ -164,10 +204,14 @@ function musicRoom(baseUrl, tv) {
     const task = audio.play();
     if (task) task.catch(err=>{if(root && err.name!=='AbortError')message(ui.text('playbackDidNotStartTryAgain'));});
   }
-  function play(songs, i) {
+  function play(songs, i, from = 0) {
     if (!songs[i]) return;
     order = songs.slice(); position=i; current=order[i];
+    startAt = savedAt = from;
     audio.pause();audio.src = baseUrl + '/audio/' + current.id;
+    audio.playbackRate = audio.defaultPlaybackRate = current.book ? rate() : 1;
+    if (sleep === 'chapter' && !current.book) sleep = 0;
+    paintExtra();
     bar.hidden=false;
     if(tv) root.classList.add('mu-playing');
     playerTitle.textContent='';
@@ -193,19 +237,38 @@ function musicRoom(baseUrl, tv) {
     transportButton(controls,'previous',ui.text('previous'),()=>jump(-1));
     playButton=transportButton(controls,'play',ui.text('play'),toggle);
     transportButton(controls,'next',ui.text('next'),()=>jump(1));
+    const extra=node(bar,'div','extra');
+    rateButton=button(extra,'',changeRate,null,ui.text('playbackSpeed'));
+    sleepButton=button(extra,'',changeSleep);
+    paintExtra();
     const clock=node(bar,'div','clock');
     elapsed=node(clock,'span',null,'0:00');
     scrub=node(clock,'input');scrub.type='range';scrub.min=0;scrub.max=1000;
     scrub.setAttribute('aria-label',ui.text('position'));
     scrub.oninput=()=>{if(isFinite(audio.duration))audio.currentTime=scrub.value*audio.duration/1000;};
     audio=node(root,'audio');audio.hidden=true;
-    audio.onplay=audio.onpause=highlight;
-    audio.onended=()=>{if(position+1<order.length)play(order,position+1);else highlight();};
+    audio.onplay=highlight;
+    audio.onpause=()=>{
+      highlight();
+      if(current && !startAt && audio.currentTime>0 && !audio.ended){keepPlace(current,audio.currentTime);catalog.exchange();}
+    };
+    audio.onloadedmetadata=()=>{
+      if(startAt && startAt<audio.duration-3)audio.currentTime=startAt;
+      startAt=0;
+    };
+    audio.onended=()=>{
+      const next=order[position+1];
+      if(!next){if(current.bookmark)catalog.save(current.bookmark,'0');highlight();}
+      else if(sleep==='chapter'){keepPlace(next,0);catalog.exchange();fallAsleep();highlight();}
+      else play(order,position+1);
+    };
     audio.onerror=()=>{if(audio.hasAttribute('src'))message(ui.text('thisAudioFileIsUnavailable'));};
     audio.ontimeupdate=()=>{
       if(!isFinite(audio.duration))return;
       scrub.value=audio.currentTime*1000/(audio.duration||1);
       elapsed.textContent=time(audio.currentTime)+' / '+time(audio.duration);
+      if(!startAt && Math.abs(audio.currentTime-savedAt)>=10)keepPlace(current,audio.currentTime);
+      if(sleep && sleep!=='chapter'){if(Date.now()>=sleepAt)fallAsleep();else paintExtra();}
     };
   }
   function show(entry) {
@@ -216,7 +279,9 @@ function musicRoom(baseUrl, tv) {
     const b=button(grid,'',()=>show(entry),'card');
     cover(b,songs[0]);
     node(b,'strong',null,entry.name);
-    node(b,'small',null,entry.keys?ui.count('track', songs.length):[entry.artist,entry.year].filter(Boolean).join(' · '));
+    const mark=entry.book && place(songs);
+    if(mark)node(b,'small','going','▶ '+(mark.i+1)+' / '+songs.length+' · '+time(mark.sec));
+    else node(b,'small',null,entry.keys?ui.count('track', songs.length):[entry.artist,entry.year].filter(Boolean).join(' · '));
     return b;
   }
   function rows(container,songs,list) {
@@ -278,7 +343,11 @@ function musicRoom(baseUrl, tv) {
       content.textContent='';
       pageNav=null;
       if (tv) pageLabel.textContent='';
-      const selected=tab===2?lists:albums.filter(a=>a.book===(tab===1));
+      let selected=tab===2?lists:albums.filter(a=>a.book===(tab===1));
+      if(tab===1){
+        const open=selected.filter(a=>place(a.songs)), at=a=>catalog.time(a.songs[0].bookmark);
+        selected=open.sort((a,b)=>at(b)-at(a)).concat(selected.filter(a=>!open.includes(a)));
+      }
       const matches=fold(query);
       if(matches){
         const songs=[];
@@ -316,8 +385,13 @@ function musicRoom(baseUrl, tv) {
       if(!list)node(data,'small',null,[t.format.toUpperCase(),t.bitrate&&Math.round(t.bitrate/1000)+' kbps',t.hz&&t.hz/1000+' kHz'].filter(Boolean).join(' · '));
       const right=node(layout,'div','songs'),actions=node(right,'div','actions');
       if(t){
-        button(actions,ui.text('playIconPlay'),()=>start(songs,false),'primary');
-        button(actions,ui.text('shuffle'),()=>start(songs,true));
+        const mark=place(songs);
+        if(mark)button(actions,'▶  '+ui.text('resume')+' · '+(mark.i+1)+' / '+songs.length+' · '+time(mark.sec),()=>{
+          const now=place(songs)||mark;
+          play(songs,now.i,now.sec);
+        },'primary');
+        button(actions,ui.text(mark?'fromStart':'playIconPlay'),()=>start(songs,false),mark?null:'primary');
+        if(!detail.book)button(actions,ui.text('shuffle'),()=>start(songs,true));
         if(!list)button(actions,ui.text('addToPlaylistButton'),()=>addToList(songs));
       }
       if(list){
@@ -339,7 +413,10 @@ function musicRoom(baseUrl, tv) {
     clearTimeout(timer);pending.length=0;
     if(request)request.abort();
     pageNav=lastBodyFocus=request=null;
-    audio.onplay=audio.onpause=audio.ontimeupdate=audio.onended=audio.onerror=null;
+    if(current && !audio.paused && !startAt)keepPlace(current,audio.currentTime);
+    catalog.exchange();
+    sleep=0;
+    audio.onplay=audio.onpause=audio.ontimeupdate=audio.onended=audio.onerror=audio.onloadedmetadata=null;
     audio.pause();audio.removeAttribute('src');audio.load();
     root.remove();root=null;origin.hidden=false;
     releaseDetachedArt();
@@ -529,6 +606,7 @@ function musicRoom(baseUrl, tv) {
           const key=JSON.stringify([t.book,name]);
           if(!groups.has(key))groups.set(key,{name,artist,year,book:t.book,songs:[]});
           groups.get(key).songs.push(t);
+          if(t.book)t.bookmark='book.'+groups.get(key).songs[0].key;
         });
         const compare=window.Intl && Intl.Collator ? new Intl.Collator(ui.code).compare : (a,b)=>a.localeCompare(b);
         albums=Array.from(groups.values()).sort((a,b)=>compare(a.artist,b.artist)||compare(a.name,b.name));

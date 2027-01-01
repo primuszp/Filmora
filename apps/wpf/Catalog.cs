@@ -48,17 +48,32 @@ public sealed class Library(Uri address)
         return await response.Content.ReadFromJsonAsync<Removal>(token)
             ?? throw new InvalidDataException(Ui.Text("emptyResponse"));
     }
-    public async Task<bool> Power(string action, CancellationToken token)
+    // reboot, poweroff, scan or add
+    public async Task<Accepted?> Command(string action, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Url("api/remove/browser"));
         request.Headers.Add("X-Filmora-Pair", action);
         using var response = await Http.SendAsync(request, token);
-        return response.IsSuccessStatusCode &&
-            (await response.Content.ReadFromJsonAsync<Removal>(token))?.State == "accepted";
+        var reply = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<Accepted>(token) : null;
+        return reply?.State == "accepted" ? reply : null;
+    }
+    // Sends the changes, if there are any, and returns what is newer than the given revision. Null: not supported.
+    public async Task<SharedState?> Exchange(long since, string changes, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(changes == "" ? HttpMethod.Get : HttpMethod.Post, Url("api/state?since=" + since));
+        if (changes != "") { request.Headers.Add("X-Filmora-State", "1"); request.Content = new StringContent(changes); }
+        using var response = await Http.SendAsync(request, token).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<SharedState>(token).ConfigureAwait(false);
     }
     public Task<byte[]> Image(string path, CancellationToken token) => Http.GetByteArrayAsync(Url(path), token);
 }
 
+public sealed record Accepted(string State, string? Id);
+public sealed record SyncResult(string Id, string State, string[] Done, string[] Unsure, string Text);
+public sealed record SharedState(long Now, long Rev, JsonElement[][] Entries);
+public sealed record BoxStatus(long Free, long Total, long Uptime, bool? Healthy, int Celsius);
 public sealed record Removal(int Id, string State, string? Title, string? Token, string[]? Paths, long Bytes, bool Shared);
 
 public sealed class Catalog
@@ -81,6 +96,7 @@ public sealed class Movie
     public bool Poster { get; set; }
     public bool Wallpaper { get; set; }
     public int Playable { get; set; }
+    public string Added { get; set; } = "";
     public string Summary { get; set; } = "";
     public string[] People { get; set; } = [];
     public List<Video> Videos { get; set; } = [];
@@ -93,7 +109,7 @@ public sealed class Movie
     public string[] Genres => Genre.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(Ui.Genre).Distinct().ToArray();
     public string Metadata => string.Join("   ·   ", new[]{Year,Kind, string.Join(", ",Genres.Take(3)),
-        Series && Playable > 0 ? Ui.Count("part", Playable) : ""}.Where(s => s.Length > 0));
+        Series ? Playable > 0 ? Ui.Count("part", Playable) : "" : Videos.Count == 1 ? Videos[0].Runtime : ""}.Where(s => s.Length > 0));
     public string RatingText => Rating > 0 ? "★  " + Rating.ToString("0.0", CultureInfo.InvariantCulture) : "";
     static string Fold(string input) => Regex.Replace(input.Normalize(NormalizationForm.FormD), @"\p{Mn}+", "").ToLowerInvariant();
     public bool Matches(string query, string genre) =>
@@ -112,7 +128,13 @@ public sealed record Video
     public string Title { get; init; } = "";
     public string Format { get; init; } = "";
     public string Codec { get; init; } = "";
-    public string Info => string.Join(" · ", new[] { Format, Codec }.Where(s => s.Length > 0)).ToUpperInvariant();
+    public int Seconds { get; init; }
+    public string Resolution { get; init; } = "";
+    public string Runtime => Seconds >= 60 ? Ui.Duration(Seconds) : "";
+    // Wide films have fewer lines and old ones fewer columns, so either side is enough.
+    public string Size => Resolution.Split('x') is [var x, var y] && int.TryParse(x, out var w) && int.TryParse(y, out var h) && w > 0 && h > 0
+        ? w >= 3200 || h >= 1800 ? "4K" : w >= 1800 || h >= 1000 ? "1080p" : w >= 1200 || h >= 700 ? "720p" : "SD" : "";
+    public string Info => string.Join(" · ", new[] { Format.ToUpperInvariant(), Codec.ToUpperInvariant(), Size }.Where(s => s.Length > 0));
 }
 
 public sealed record Subtitle(int Id, string Label, string Lang, bool Forced);
@@ -126,8 +148,121 @@ public sealed class Viewing
     public HashSet<int> Favorites { get; set; } = [];
     public Dictionary<int, int> Seasons { get; set; } = [];
     public Dictionary<int, long> Positions { get; set; } = [];
-    public Dictionary<int, int> LastVideo { get; set; } = [];
+    public Dictionary<int, int> LastVideo { get; set; } = []; // Only read: history from before sharing.
     public Dictionary<int, int> Completed { get; set; } = [];
+    public double BookRate { get; set; } = 1;
+    // The same keys and rules as in apps/shared/catalog.js.
+    public sealed record Entry(string Value, long At);
+    public sealed record Started(int Seen, long At, long Ms, int Season, int Episode);
+    public Dictionary<string, Entry> Shared { get; set; } = [];
+    public Dictionary<string, long> Dirty { get; set; } = [];
+    public long Revision { get; set; }
+    public long Offset { get; set; }
+    public bool Seeded { get; set; }
+    static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    public static string Key(int title, Video v) => $"seen.{title}.{v.Season}.{v.Episode}.{v.Id}";
+    public string Read(string key) => Shared.GetValueOrDefault(key)?.Value ?? "";
+    public long Time(string key) => Shared.GetValueOrDefault(key)?.At ?? 0;
+    public void Put(string key, string value)
+    {
+        Shared[key] = new(value, Now + Offset);
+        Dirty[key] = Now;
+        Apply(key, value);
+    }
+    // History from before sharing has no time. It may only fill gaps.
+    public void PutOld(string key, string value)
+    {
+        if (Shared.TryAdd(key, new(value, 1))) Dirty[key] = -10_000_000_000_000;
+    }
+    public void Seed(Movie m)
+    {
+        foreach (var v in m.Parts)
+        {
+            if (Seen.Contains(v.Id)) PutOld(Key(m.Id, v), "yes");
+            if (Positions.TryGetValue(v.Id, out var ms)) PutOld("ms." + Key(m.Id, v), ms.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+    void Apply(string key, string value)
+    {
+        var p = key.Split('.');
+        if (p is ["fav", var title] && int.TryParse(title, out var id)) { if (value == "yes") Favorites.Add(id); else Favorites.Remove(id); }
+        else if (p is ["ms", "seen", _, _, _, var part] && int.TryParse(part, out id))
+        {
+            if (long.TryParse(value, out var ms) && ms >= 5000) Positions[id] = ms; else Positions.Remove(id);
+        }
+        else if (p is ["seen", var show, _, _, var video] && int.TryParse(video, out id) && int.TryParse(show, out var owner))
+        {
+            if (value == "yes") Seen.Add(id); else Seen.Remove(id);
+            Completed[owner] = Shared.Count(e => e.Value.Value == "yes" && e.Key.StartsWith($"seen.{owner}.", StringComparison.Ordinal));
+        }
+    }
+    public (Dictionary<string, long> Sent, string Text) Changes()
+    {
+        var sent = Dirty.Take(500).ToDictionary();
+        return (sent, string.Concat(sent.Select(d => $"{Math.Max(0, Now - d.Value)} {d.Key} {Read(d.Key)}\n")));
+    }
+    public bool Receive(SharedState reply, Dictionary<string, long> sent)
+    {
+        foreach (var (key, at) in sent) if (Dirty.GetValueOrDefault(key) == at) Dirty.Remove(key);
+        Offset = reply.Now - Now;
+        // A replaced Popcorn disk starts empty. Give everything back with its own time.
+        if (reply.Rev < Revision) foreach (var (key, e) in Shared) Dirty.TryAdd(key, e.At - Offset);
+        Revision = reply.Rev;
+        bool news = false;
+        foreach (var e in reply.Entries)
+        {
+            string key = e[0].GetString()!, value = e[1].GetString()!;
+            if (Dirty.ContainsKey(key)) continue;
+            bool change = Read(key) != value;
+            Shared[key] = new(value, e[2].GetInt64());
+            if (!change) continue;
+            news = true;
+            Apply(key, value);
+        }
+        return news;
+    }
+    public Dictionary<int, Started> Progress()
+    {
+        var all = new Dictionary<int, Started>();
+        foreach (var (key, e) in Shared)
+        {
+            var p = key.Split('.');
+            bool resume = p[0] == "ms";
+            if (resume) p = p[1..];
+            if (p is not ["seen", var title, var season, var episode, _] || !int.TryParse(title, out var id) ||
+                !int.TryParse(season, out var s) || !int.TryParse(episode, out var n)) continue;
+            long ms = resume && long.TryParse(e.Value, out var x) ? x : 0;
+            if (resume ? ms < 5000 : e.Value != "yes") continue;
+            var old = all.GetValueOrDefault(id) ?? new(0, 0, 0, 0, 0);
+            var next = e.At >= old.At ? new Started(old.Seen, e.At, ms, s, n) : old;
+            all[id] = resume ? next : next with { Seen = old.Seen + 1 };
+        }
+        return all;
+    }
+    // Films stopped half-way and series with an episode left, the latest first.
+    public List<(Movie Title, string Label)> Continuing(IEnumerable<Movie> titles)
+    {
+        var all = Progress();
+        return titles.Where(m => all.ContainsKey(m.Id)).Select(m => (m, p: all[m.Id]))
+            .Where(x => x.p.Ms > 0 || x.m.Series && x.p.Seen > 0 && x.p.Seen < x.m.Playable)
+            .OrderByDescending(x => x.p.At).Take(6)
+            .Select(x => (x.m, !x.m.Series ? Ui.Text("resume") + " " + TimeSpan.FromMilliseconds(x.p.Ms).ToString(@"h\:mm\:ss") :
+                x.p.Ms > 0 ? $"{Ui.Text("resume")} · S{x.p.Season:00} E{x.p.Episode:00}" : Ui.Text("nextEpisode"))).ToList();
+    }
+    // The episode to go on with: the one stopped last, or the one after the last watched.
+    public Video? Next(Movie m)
+    {
+        var parts = m.Parts.ToList();
+        int last = -1; long at = 0;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            var key = Key(m.Id, parts[i]);
+            if (Positions.ContainsKey(parts[i].Id)) key = "ms." + key; else if (!Seen.Contains(parts[i].Id)) continue;
+            long time = Math.Max(1, Time(key));
+            if (time >= at) (last, at) = (i, time);
+        }
+        return last < 0 ? null : Positions.ContainsKey(parts[last].Id) ? parts[last] : parts.Skip(last + 1).FirstOrDefault(v => !Seen.Contains(v.Id));
+    }
     public void Mark(int video, bool seen)
     {
         if (seen) Seen.Add(video); else Seen.Remove(video);
@@ -141,6 +276,7 @@ public sealed class History
     {
         public string Server { get; set; } = "";
         public string Language { get; set; } = "hu";
+        public string Theme { get; set; } = "dark";
         public int Volume { get; set; } = 80;
         public Dictionary<string, Viewing> Libraries { get; set; } = [];
     }
@@ -148,6 +284,7 @@ public sealed class History
     private readonly Data data = new();
     public string Server { get => data.Server; set => data.Server = value; }
     public string Language { get => data.Language; set => data.Language = value; }
+    public string Theme { get => data.Theme; set => data.Theme = value; }
     public int Volume { get => data.Volume; set => data.Volume = value; }
     public History(string directory)
     {

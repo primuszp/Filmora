@@ -29,6 +29,8 @@ public partial class PlayerWindow : Window
     public PlayerWindow(Library library, Video video, string title, long position)
     {
         lib = library; item = video; resume = position;
+        // Films play on a dark frame in every theme.
+        if (Theme.Current == "light") Theme.Fill(Resources, "dark");
         InitializeComponent();
         Speed.ItemsSource = Rates.Select(r => r.ToString("0.##", Ui.Culture) + "×").ToArray();
         Speed.SelectedIndex = 1;

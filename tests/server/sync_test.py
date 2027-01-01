@@ -1,5 +1,7 @@
 """Library maintenance on a temporary NMJ. No network and no real device."""
 from pathlib import Path
+import json
+import os
 import sqlite3
 import sys
 import tempfile
@@ -143,4 +145,22 @@ with tempfile.TemporaryDirectory() as tmp:
     except SystemExit:
         pass
     assert live.read_bytes() == original and not live.with_name('media.db.filmora-new').exists()
+    sync.publish = publish
+
+    # Requests of the apps: a list, a stale one, a damaged one, then the writing.
+    box = share / '.filmora-sync'
+    def ask(text, age=0):
+        box.mkdir(exist_ok=True)
+        (box / 'request').write_text(text)
+        os.utime(box / 'request', (time.time() - age,) * 2)
+        (box / 'result.json').unlink(missing_ok=True)
+        sync.watch(share, 'Video', Fake(), beat=0, rounds=1)
+        file = box / 'result.json'
+        return json.loads(file.read_text(encoding='utf-8')) if file.exists() else None
+    seen = ask('scan ' + 'a' * 32)
+    assert (seen['id'], seen['state'], len(seen['done'])) == ('a' * 32, 'done', 6) and live.read_bytes() == original, seen
+    assert ask('add ' + 'b' * 32, 300)['state'] == 'working' and ask('format c:') ['state'] == 'working' and ask('x') is None
+    assert live.read_bytes() == original
+    time.sleep(1.1)
+    assert len(ask('add ' + 'c' * 32)['done']) == 6 and live.read_bytes() != original and not (box / 'request').exists()
 print('Library maintenance: parsing, matching, moves, backup, repeat run and concurrent change OK')

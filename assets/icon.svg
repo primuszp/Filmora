@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="back" cx=".5" cy=".5" r=".46"><stop stop-color="#001029"/><stop offset=".55" stop-color="#000b22"/><stop offset="1" stop-color="#00051a"/></radialGradient>
+    <linearGradient id="bar" gradientUnits="userSpaceOnUse" x1="62" y1="70" x2="203" y2="44"><stop stop-color="#f67d00"/><stop offset=".45" stop-color="#fca000"/><stop offset=".72" stop-color="#fdb005"/><stop offset="1" stop-color="#fec623"/></linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="72" y1="80" x2="88" y2="206"><stop stop-color="#be4800"/><stop offset=".18" stop-color="#dc6200"/><stop offset=".42" stop-color="#f58700"/><stop offset=".72" stop-color="#fca200"/><stop offset="1" stop-color="#fdb40c"/></linearGradient>
+    <linearGradient id="play" gradientUnits="userSpaceOnUse" x1="116" y1="92" x2="126" y2="156"><stop stop-color="#fdf0d0"/><stop offset="1" stop-color="#fcdf98"/></linearGradient>
+  </defs>
+  <path fill="#00051a" d="M0 0h256v256H0z"/>
+  <path fill="url(#back)" d="M0 0h256v256H0z"/>
+  <path fill="url(#stem)" d="M55.800 108C58 92 74 80 101 78.800c-4.500 1.200-7.200 3.500-7.200 8V194c0 6-4.500 12-13 18.500-3 1.500-6 1.900-9.500 1.900-9 0-15.500-6.400-15.500-14.400z"/>
+  <path fill="url(#bar)" d="M55.800 108V80c0-22.500 17.500-40.200 40-40.200h97.500c8 0 11.500 6.500 8.600 12.700-3.200 6.500-7.400 13-12.400 19-4 4.700-8.500 7.300-14.500 7.300h-74C78 80 60 90 55.800 108z"/>
+  <path fill="url(#play)" stroke="url(#play)" stroke-width="9" stroke-linejoin="round" d="M106.500 94.500v57.500L160 123.200z"/>
+</svg>

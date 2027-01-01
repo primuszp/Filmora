@@ -8,7 +8,7 @@
 
 A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. Choose Hungarian or English on each device. The default is Hungarian.
 
-**Switch to English** in the web or Windows settings under *Felület nyelve*. On a Samsung TV, press Up from the top poster row, select **HU**, choose **English** and press OK. This changes the interface independently of audio tracks and subtitles. See [localization](docs/Localization.md) for details and instructions for adding a language.
+**Switch to English** in the web or Windows settings under *Felület nyelve*. On a Samsung TV, press Up from the top poster row, select the gear, choose **English** and press OK. This changes the interface independently of audio tracks and subtitles. See [localization](docs/Localization.md) for details and instructions for adding a language.
 
 The A-210 serves the catalogue and streams original files to the phone, TV or PC for local decoding. In **Popcorn HDMI** mode the A-210 itself decodes the video for a directly connected TV. The development PC can stay off in either case.
 
@@ -75,7 +75,7 @@ Look for `STARTED`, then check `server.log` for `READY` and try [the API checks]
 <a id="play"></a>
 ## Browse and play
 
-**All clients.** Choose *All*, *Movies*, *Series* or *Favorites*. Combine a genre with an accent-insensitive title, genre or year search. Sort by title A–Z, newest year or highest rating. The heart applies to a whole title. On a series page, choose a season and then an episode. The watched control applies to that video. Reaching the end marks it watched. Closing early saves a resume point when sufficiently far from either end.
+**All clients.** Choose *All*, *Movies*, *Series* or *Favorites*. Combine a genre with an accent-insensitive title, genre or year search. Sort by title A–Z, recently added, newest year or highest rating. The heart applies to a whole title. On a series page, choose a season and then an episode. The watched control applies to that video. Reaching the end marks it watched. Closing early saves a resume point when sufficiently far from either end.
 
 ### Playback controls
 
@@ -117,7 +117,7 @@ The TV requests the original file directly from the Popcorn over DLNA and starts
 
 The TV handles codecs, audio tracks and subtitles. Browser position and track settings stay in the browser. If the file plays only in the browser, try **Browser** on an iPhone and use **Control Center → Screen Mirroring** with an AirPlay receiver. Keep the phone playing in this mode.
 
-With both server and page at 0.10.0 or later, put an optional `samsung.conf` beside `pch-jukebox` on the A-210. Use UTF-8 without a BOM and one IPv4 address and name per line, for example `192.168.1.50 Living room`. Configure up to four TVs in the same /24 as the player. Make the file readable by the service and writable only by the administrator. Reopen the picker to reload it. Keep this file out of source control.
+With both server and page at 0.10.0 or later, put an optional `samsung.conf` beside `pch-jukebox` on the A-210. Use UTF-8 without a BOM and one IPv4 address and name per line, for example `192.168.1.50 Living room`. A hardware (MAC) address also works in place of the IPv4 address, for example `AA:BB:CC:12:34:56 Living room`, and keeps working when the router assigns a new IP. The TV shows it on its network status page. Wired and Wi-Fi connections may differ. Configure up to four TVs in the same /24 as the player. Make the file readable by the service and writable only by the administrator. Reopen the picker to reload it. Keep this file out of source control.
 
 The Samsung renderer must respond on TCP port 9197 and reach the Popcorn on port 8095. Use only on a trusted LAN. The controller does not authenticate users.
 
@@ -127,9 +127,9 @@ On web, Samsung TV or Windows, open a movie and choose **Delete**. On TV press U
 
 Review the paths, including subtitles, artwork and nested folders. A movie can have several videos. Shared folders, other movies, shared artwork and unknown file types are retained. The preview expires after two minutes. Request a fresh preview if the list changed. There is no recycle bin. Series are excluded.
 
-Deletion is off by default. For server 0.11.0, place a root-owned, mode 600 `delete.allow` next to the executable. List up to twelve trusted IPv4 addresses on the same /24, one per line. Restart the Filmora service to load changes. The nmt account (UID 1001) needs write access to the NMJ 2.0.0 database and media. Keep the file out of Git.
+Deletion is off by default. For server 0.11.0, place a root-owned, mode 600 `delete.allow` next to the executable. List up to twelve trusted IPv4 addresses on the same /24, one per line. A MAC address also works, so the permission stays with the device when its IP changes. Restart the Filmora service to load changes. The nmt account (UID 1001) needs write access to the NMJ 2.0.0 database and media. Keep the file out of Git.
 
-Local HTTP and IP filtering do not authenticate individuals. Anyone using an allowed device can delete movies. Use reserved addresses on a trusted LAN only. Never expose the service to the internet. Stop playing the movie and let NMJ finish any scans before deleting.
+Local HTTP and IP filtering do not authenticate individuals. Anyone using an allowed device can delete movies. Use MAC or reserved IP addresses on a trusted LAN only. Both can be forged on the local network. Never expose the service to the internet. Stop playing the movie and let NMJ finish any scans before deleting.
 
 ### Pair a browser
 
@@ -139,11 +139,15 @@ Local HTTP and IP filtering do not authenticate individuals. Anyone using an all
 
 Pairing applies to one browser profile and the Popcorn host. The phone may change IP addresses and the management computer may stay off after approval. Revoke access on the management computer or in the paired browser. The cookie has a maximum age of one year. Clearing site data, switching browsers or losing the cookie requires pairing again. Revoke old entries on the management computer.
 
-To enable this feature on 0.12.0 or later, reserve the first valid address in `delete.allow` for the management computer. Create an empty `paired` directory beside the server executable owned by nmt (UID 1001) with mode 700 and restart the Filmora service. Keep the private `paired/devices` file out of Git and network shares. Paired browsers cannot approve other devices. Local HTTP traffic is unencrypted. Use only on a trusted LAN.
+To enable this feature on 0.12.0 or later, put the management computer first in `delete.allow`, by MAC address or reserved IP. Create an empty `paired` directory beside the server executable owned by nmt (UID 1001) with mode 700 and restart the Filmora service. Keep the private `paired/devices` file out of Git and network shares. Paired browsers cannot approve other devices. Local HTTP traffic is unencrypted. Use only on a trusted LAN.
 
 ### Restart or turn off the Popcorn
 
 Open **Settings**, choose **Restart Popcorn** or **Turn off Popcorn**, then confirm. On TV the gear icon opens the menu. Playback stops on every device. Filmora cannot turn the Popcorn on again.
+
+### Theme and Popcorn status
+
+**Settings** offers *Dark blue*, *Black* and *Light* themes. The choice applies at once and stays on that device. The same menu shows free disk space and uptime. Disk health and temperature appear when the Popcorn has a [recent disk report](docs/A210.md#a-popcorn-állapota).
 
 These buttons use the same permission as deletion: addresses in `delete.allow` and paired browsers. In an unpaired browser the button opens pairing.
 
@@ -169,7 +173,7 @@ Use a Samsung TV compatible with the project's Tizen 6.5 target and AVPlay. Enab
 | --- | --- |
 | Search from the first poster under *All* | Up → Left → OK, enter text and select *Results*. |
 | Choose a genre from the same poster | Up → Left → Left → OK. |
-| Change sort order | Select *Title A–Z* in the top menu. OK cycles through year, rating and title. Down returns to posters. |
+| Change sort order | Select *Title A–Z* in the top menu. OK cycles through recently added, year, rating and title. Down returns to posters. |
 | Select a season | Left or Right on the season tabs, then OK or Down for episodes. |
 | Favourite or mark watched | Move up from the first play button, via the season tab if present, to the heart. On an episode, Right → OK toggles watched. |
 | During playback | Up opens audio, Down opens subtitles. Select with arrows and OK. Back closes the menu or leaves playback. |
@@ -211,7 +215,7 @@ flowchart TB
 
 ### Where state lives
 
-Sort order belongs to a library, favourites and season selection to a title, watched state and position to a video. Clients keep these locally. Nothing synchronises between devices or writes viewing history to NMJ.
+Sort order belongs to a library, favourites and season selection to a title, watched state and position to a video. With [shared state](docs/A210.md#közös-állapot-bekapcsolása) enabled on the Popcorn, watched marks, resume points, favourites and audiobook bookmarks are the same on every device. The latest change wins. When the Popcorn is unreachable, a client records changes locally and sends them later. Playlists, selected season, sort order and theme stay on each device. Filmora never writes viewing history to NMJ.
 
 - Web and Tizen use separate `localStorage` stores. Keys start with `filmora.v2.<library>.` or `filmora.v1.` for legacy catalogues. A browser also separates origins by protocol, host and port. Use the same bookmark. If storage is unavailable, state lasts only for the session.
 - Windows keeps profiles by server and library in `%LOCALAPPDATA%\Filmora\history.json`.
@@ -223,6 +227,7 @@ Sort order belongs to a library, favourites and season selection to a title, wat
 | --- | --- |
 | [services/popcorn](services/popcorn) | Linux startup, HTTP worker processes, SQLite queries and file access |
 | [apps/shared/catalog.js](apps/shared/catalog.js) | Normalisation, filtering, sorting and storage keys shared by JS clients |
+| [apps/shared/theme.css](apps/shared/theme.css) · [theme.js](apps/shared/theme.js) | Theme colours and switching, Popcorn status block. WPF keeps the same palette in [Theme.cs](apps/wpf/Theme.cs). |
 | [apps/web](apps/web) · [apps/tizen](apps/tizen) | Browser controls and VLC handoff, TV focus navigation and AVPlay |
 | [apps/wpf](apps/wpf) · [Filmora.slnx](Filmora.slnx) | WPF views, C# catalogue model, profiles and LibVLC playback |
 | [tools](tools) · [assets](assets) | Packaging, setup, deployment, icon and artwork. [common.py](tools/common.py) embeds shared JS in both clients at build time. |
@@ -251,8 +256,9 @@ if ($first) {
 | `/` or `/index.html` | Web interface and MKV player in one HTML document |
 | `/avi-0822/{file}` | Four versioned JS and WebAssembly assets, loaded on demand |
 | `/health` | Process liveness. Use the catalogue endpoint to check the database. |
-| `/api/catalog` | `library` and `titles`. Type 1 is a movie, type 2 a series. |
-| `/api/title/{titleId}` | Synopsis, people and `videos` with IDs, season, episode, format, codec and availability |
+| `/api/catalog` | `library` and `titles`. Type 1 is a movie, type 2 a series. `added` is the newest video's NMJ date. |
+| `/api/title/{titleId}` | Synopsis, people and `videos` with IDs, season, episode, format, codec, `seconds`, `resolution` and availability |
+| `/api/status` | Server `version`, `free` and `total` bytes, `uptime` in seconds. `healthy` and `celsius` appear with a disk report from the last seven days. |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Poster and background artwork |
 | `/video/{videoId}` | Original file. Valid byte ranges receive `206 Partial Content`. |
 | `/api/popcorn/{videoId}` | Validated local `path`. Requires `X-Filmora-Player: hdmi` or returns `403`. The header does not authenticate callers. |

@@ -8,7 +8,7 @@ A felület első indításkor magyarul jelenik meg. A nyelvet minden eszközön 
 
 | Kliens | Hol válthatsz? | Hol marad meg? |
 | --- | --- | --- |
-| Samsung Tizen | A felső borítósorról nyomd meg a Fel gombot. A Zenék és a rendezés között válaszd a HU vagy EN gombot, majd a nyelvet és az OK-t. | A tévé alkalmazástárában |
+| Samsung Tizen | A felső borítósorról nyomd meg a Fel gombot. A Zenék és a rendezés között válaszd a fogaskereket, majd a nyelvet és az OK-t. | A tévé alkalmazástárában |
 | Web és mobil | Beállítások → Felület nyelve | A böngészőben, az adott szervercímhez és porthoz |
 | Windows WPF | Fogaskerék → Felület nyelve. Az első kapcsolódás előtt is elérhető. | A Windows-fiók Filmora-profiljában |
 

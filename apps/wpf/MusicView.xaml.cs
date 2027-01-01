@@ -25,7 +25,8 @@ record Song(int Id, string Key, string Title, string Artist, string Creator, str
 public partial class MusicView : UserControl, IDisposable
 {
     readonly Library server;
-    readonly Action save, exit;
+    readonly Viewing state;
+    readonly Action save, share, exit;
     readonly Action<string> tell;
     readonly Dictionary<string,List<string>> lists;
     readonly CancellationTokenSource life = new();
@@ -37,19 +38,24 @@ public partial class MusicView : UserControl, IDisposable
     List<Song> queue = [];
     string? detail;
     int tab, index;
-    bool ticking, ready;
+    bool ticking, ready, reached;
+    readonly Dictionary<string,string> bookOf = [];
+    static readonly double[] Rates = [1, 1.25, 1.5, 1.75, 2, .75];
+    static readonly int[] Naps = [0, 15, 30, 45, 60, -1]; // -1: the end of the chapter
+    int nap, startAt, savedAt;
+    DateTime sleepAt;
     double offset;
     LibVLC? engine;
     AudioPlayer? player;
-    Brush Gold => (Brush)FindResource("Orange");
+    Brush Gold => (Brush)FindResource("Gold");
     Brush Muted => (Brush)FindResource("Muted");
     static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
     static string Time(int sec) => $"{sec/60}:{sec%60:00}";
     static string Join(params string[] parts) => string.Join("  ·  ", parts.Where(x => x.Length > 0));
 
-    public MusicView(Library library, Dictionary<string,List<string>> localLists, Action persist, Action<string> notice, Action close)
+    public MusicView(Library library, Viewing viewing, Action persist, Action send, Action<string> notice, Action close)
     {
-        server=library; lists=localLists; save=persist; tell=notice; exit=close;
+        server=library; state=viewing; lists=viewing.MusicLists; save=persist; share=send; tell=notice; exit=close;
         InitializeComponent();
         timer.Tick += Tick;
     }
@@ -67,6 +73,8 @@ public partial class MusicView : UserControl, IDisposable
             foreach (var t in result.Tracks)
                 tracks[t.Key] = t with { Title=Decode(t.Title), Album=Decode(t.Album), Creator=Decode(t.Creator),
                     Artist=Decode(t.Artist), Genre=Decode(t.Genre) };
+            foreach (var book in tracks.Values.Where(t=>t.Book).GroupBy(t=>t.Album))
+                foreach (var t in book) bookOf[t.Key]="book."+book.First().Key;
             ready = Nav.IsEnabled = Query.IsEnabled = true;
             Render();
             Nav.Children[0].Focus();
@@ -188,7 +196,7 @@ public partial class MusicView : UserControl, IDisposable
             return;
         }
         var groups = list ? lists.ToDictionary(l=>l.Key,l=>l.Value.Where(tracks.ContainsKey).Select(k=>tracks[k]).ToList()) :
-            selected.GroupBy(t=>t.Album.Length>0?t.Album:Ui.Text("unknownAlbum")).OrderBy(g=>g.First().By).ThenBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.ToList());
+            selected.GroupBy(t=>t.Album.Length>0?t.Album:Ui.Text("unknownAlbum")).OrderByDescending(g=>Place(g.ToList())==null?0:state.Time(bookOf[g.First().Key])).ThenBy(g=>g.First().By).ThenBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.ToList());
         if (detail!=null) { Album(detail,groups[detail],list);return; }
         LabelIn(Body,"F I L M O R A    /    Z E N E",12,Gold);
         LabelIn(Body,new[]{Ui.Text("albums"),Ui.Text("audiobooks"),Ui.Text("playlists")}[tab],35);
@@ -204,7 +212,8 @@ public partial class MusicView : UserControl, IDisposable
             StackPanel tile=new(){Width=181};
             Cover(tile,first,181);
             LabelIn(tile,name,16);
-            LabelIn(tile,list?Ui.Count("track", songs.Count):Join(first!.By,first.Year)).Opacity=.75;
+            if (Place(songs) is {} mark) LabelIn(tile,$"▶ {mark.Index+1} / {songs.Count} · {Time(mark.Second)}",14,Gold);
+            else LabelIn(tile,list?Ui.Count("track", songs.Count):Join(first!.By,first.Year)).Opacity=.75;
             card.Content=tile;
         }
     }
@@ -229,8 +238,14 @@ public partial class MusicView : UserControl, IDisposable
         WrapPanel actions=new(){Margin=new(0,0,0,14)};right.Children.Add(actions);
         if (songs.Count>0)
         {
-            ActionIn(actions,Ui.Text("desktopPlay"),()=>Play(songs,0),true);
-            ActionIn(actions,Ui.Text("shuffle"),()=>Play(songs.OrderBy(_=>Random.Shared.Next()).ToList(),0));
+            var mark=Place(songs);
+            if (mark is {} m) ActionIn(actions,$"▶   {Ui.Text("resume")} · {m.Index+1} / {songs.Count} · {Time(m.Second)}",()=>
+            {
+                var now=Place(songs)??m;
+                Play(songs,now.Index,now.Second);
+            },true);
+            ActionIn(actions,Ui.Text(mark==null?"desktopPlay":"fromStart"),()=>Play(songs,0),mark==null);
+            if (first?.Book!=true) ActionIn(actions,Ui.Text("shuffle"),()=>Play(songs.OrderBy(_=>Random.Shared.Next()).ToList(),0));
             if (!list) ActionIn(actions,Ui.Text("desktopAddToPlaylist"),()=>AddSongs(songs));
         }
         else LabelIn(right,Ui.Text("selectOnAnAlbumToAdd"));
@@ -311,7 +326,7 @@ public partial class MusicView : UserControl, IDisposable
         StackPanel box=new(){Margin=new(24)};
         Window dialog=new(){Owner=Window.GetWindow(this),Title="Filmora",Width=420,SizeToContent=SizeToContent.Height,
             ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterOwner,
-            Background=(Brush)FindResource("Panel"),Foreground=Brushes.White,Content=box};
+            Background=(Brush)FindResource("Dialog"),Foreground=(Brush)FindResource("Text"),Content=box};
         LabelIn(box,old==null?Ui.Text("newPlaylist"):Ui.Text("renamePlaylist"),21);
         TextBox input=new(){MaxLength=56,Text=old??"",Margin=new(0,14,0,6),Padding=new(10),FontSize=16};
         box.Children.Add(input);
@@ -339,9 +354,48 @@ public partial class MusicView : UserControl, IDisposable
     void Highlight()
     {
         foreach (var (key,b) in rows)
-            b.Foreground=queue.Count>0 && queue[index].Key==key?Gold:Brushes.White;
+            b.Foreground=queue.Count>0 && queue[index].Key==key?Gold:(Brush)FindResource("Text");
     }
-    void Play(List<Song> songs,int i)
+    // A bookmark is the chapter and the second, stored under the first chapter of the book.
+    void KeepPlace(Song song,int second)
+    {
+        if (!bookOf.TryGetValue(song.Key,out var key)) return;
+        savedAt=second;
+        state.Put(key,song.Key+"."+second);
+        save();
+    }
+    (int Index,int Second)? Place(List<Song> songs)
+    {
+        if (songs.Count==0 || !bookOf.TryGetValue(songs[0].Key,out var key) || state.Read(key).Split('.') is not [var chapter,var second]) return null;
+        int i=songs.FindIndex(s=>s.Key==chapter);
+        return i<0?null:(i,int.TryParse(second,out var n)?n:0);
+    }
+    void KeepCurrent()
+    {
+        if (player==null || !reached) return;
+        KeepPlace(queue[index],(int)(player.Time/1000));
+        share();
+    }
+    void PaintExtra()
+    {
+        RateButton.Visibility=Show(queue.Count>0 && queue[index].Book);
+        RateButton.Content=state.BookRate.ToString("0.##",Ui.Culture)+"×";
+        SleepButton.Content=nap==0?Ui.Text("sleepOff"):nap<0?Ui.Text("sleepChapter"):
+            Ui.Text("sleepMinutes",Math.Max(1,(int)Math.Ceiling((sleepAt-DateTime.UtcNow).TotalMinutes)));
+    }
+    void ChangeRate(object sender,RoutedEventArgs e)
+    {
+        state.BookRate=Rates[(Array.IndexOf(Rates,state.BookRate)+1)%Rates.Length];
+        save();PaintExtra();
+    }
+    void ChangeSleep(object sender,RoutedEventArgs e)
+    {
+        int count=queue.Count>0 && queue[index].Book?Naps.Length:Naps.Length-1;
+        nap=Naps[(Array.IndexOf(Naps,nap)+1)%count];
+        sleepAt=DateTime.UtcNow.AddMinutes(nap);
+        PaintExtra();
+    }
+    void Play(List<Song> songs,int i,int from=0)
     {
         if (songs.Count==0||life.IsCancellationRequested) return;
         try
@@ -356,15 +410,25 @@ public partial class MusicView : UserControl, IDisposable
                 engine=new LibVLC(options.ToArray());
             }
             ReleasePlayer();
-            queue=songs; index=i;
+            queue=songs; index=i; startAt=savedAt=from; reached=false;
+            if (nap<0 && !songs[i].Book) nap=0;
+            PaintExtra();
             var t=songs[i];
             var active=new AudioPlayer(engine);
             player=active;
             active.EndReached+=(_,_)=>Dispatcher.InvokeAsync(()=>
             {
                 if (player!=active) return;
-                if (index+1<queue.Count) Play(queue,index+1);
-                else {timer.Stop();PlayButton.Content="\uE768";ReleasePlayer();}
+                if (index+1<queue.Count && nap>=0) Play(queue,index+1);
+                else
+                {
+                    if (index+1<queue.Count)
+                    {
+                        index++;SongTitle.Text=queue[index].Title;Highlight();
+                        KeepPlace(queue[index],0);FallAsleep();share();
+                    }
+                    else if (bookOf.TryGetValue(queue[index].Key,out var key)) {state.Put(key,"0");save();share();}
+                    timer.Stop();PlayButton.Content="\uE768";ReleasePlayer();}
             });
             active.EncounteredError+=(_,_)=>Dispatcher.InvokeAsync(()=>
             {
@@ -376,6 +440,7 @@ public partial class MusicView : UserControl, IDisposable
             Highlight();
             Bar.Visibility=Visibility.Visible;
             using var media=new Media(engine,server.Url("audio/"+t.Id));
+            if (from>0) media.AddOption(":start-time="+from);
             if (!active.Play(media)) throw new InvalidOperationException(Ui.Text("couldNotStartPlayback"));
             timer.Start();Tick(this,EventArgs.Empty);
         }
@@ -389,6 +454,20 @@ public partial class MusicView : UserControl, IDisposable
         Clock.Text=Time((int)Math.Max(0,player.Time/1000))+"  /  "+Time((int)Math.Max(0,player.Length/1000));
         PlayButton.Content=player.IsPlaying?"\uE769":"\uE768";
         ticking=false;
+        if (!player.IsPlaying) return;
+        float rate=queue[index].Book?(float)state.BookRate:1;
+        if (Math.Abs(player.Rate-rate)>.01) player.SetRate(rate);
+        int second=(int)(player.Time/1000);
+        if (second>=startAt) reached=true;
+        if (reached && Math.Abs(second-savedAt)>=10) KeepPlace(queue[index],second);
+        if (nap<=0) return;
+        if (DateTime.UtcNow<sleepAt) {PaintExtra();return;}
+        player.SetPause(true);KeepCurrent();FallAsleep();
+    }
+    void FallAsleep()
+    {
+        nap=0;PaintExtra();
+        tell(Ui.Text("sleepDone"));
     }
     void SeekTo(object sender,RoutedPropertyChangedEventArgs<double> e)
     {
@@ -396,7 +475,7 @@ public partial class MusicView : UserControl, IDisposable
     }
     void Pause(object sender,RoutedEventArgs e)
     {
-        if (player==null) Play(queue,index);else player.Pause();
+        if (player==null) Play(queue,index);else {player.Pause();KeepCurrent();}
     }
     void Previous(object sender,RoutedEventArgs e)
     {
@@ -412,6 +491,6 @@ public partial class MusicView : UserControl, IDisposable
     }
     public void Dispose()
     {
-        timer.Stop();life.Cancel();ReleasePlayer();engine?.Dispose();life.Dispose();
+        KeepCurrent();timer.Stop();life.Cancel();ReleasePlayer();engine?.Dispose();life.Dispose();
     }
 }

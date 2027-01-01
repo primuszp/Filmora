@@ -39,7 +39,11 @@ def browser(address, op, cookie='', status=200, origin='http://127.0.0.1:8095', 
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    (root/'delete.allow').write_text('127.0.0.2\n')
+    (root/'delete.allow').write_text('127.0.0.2\nAA:BB:CC:00:00:04\nAA:BB:CC\n')
+    # The third device moved, and its old entry is still in the table.
+    (root/'arp').write_text('IP address HW type Flags HW address Mask Device\n'
+        '127.0.0.9 0x1 0x2 aa:bb:cc:00:00:04 * eth0\n127.0.0.4 0x1 0x2 aa:bb:cc:00:00:04 * eth0\n'
+        '127.0.0.5 0x1 0x2 aa:bb:cc:00:00:05 * eth0\n127.0.0.6 0x1 0x0 aa:bb:cc:00:00:04 * eth0\n')
     (root/'delete.allow').chmod(0o600)
     (root/'paired').mkdir(mode=0o700)
     queue = root/'readymedia'
@@ -57,12 +61,12 @@ with tempfile.TemporaryDirectory() as tmp:
     INSERT INTO DB_VERSION VALUES('2.0.0');
     CREATE TABLE SHOWS(ID, TITLE, YEAR, RATING, TITLE_TYPE, POSTERS_ID);
     CREATE TABLE SHOWS_VIDEOS(SHOWS_ID, VIDEOS_ID);
-    CREATE TABLE VIDEOS(ID, PATH);
+    CREATE TABLE VIDEOS(ID, PATH, CREATE_TIME);
     CREATE TABLE EPISODES(SERIES_ID, EPISODE_ID, SEASON_ID, SEASON, EPISODE);
     CREATE TABLE SHOWS_GENRES(SHOWS_ID,GENRES_ID);
     CREATE TABLE VIDEO_GENRES(ID,NAME);
     CREATE TABLE VIDEO_POSTERS(ID,POSTER,THUMBNAIL,WALLPAPER);
-    CREATE TABLE VIDEO_PROPERTIES(ID,VIDEO_CODEC);
+    CREATE TABLE VIDEO_PROPERTIES(ID,VIDEO_CODEC,RUNTIME,RESOLUTION);
     CREATE TABLE VIDEO_BOOKMARKS(VIDEOS_ID,THUMBNAIL);
     CREATE TABLE VIDEO_SUBTITLES(VIDEOS_ID,FILE_NAME,LANGUAGE);
     CREATE TABLE MOVIE_LAST_OPEN(VIDEOS_ID);
@@ -76,9 +80,9 @@ with tempfile.TemporaryDirectory() as tmp:
     CREATE TABLE SONGS(PATH);
     INSERT INTO SHOWS VALUES(1,'Film',2000,5,'1',NULL),(2,'Left',2002,5,'1',NULL),(3,'Right',2000,5,'1',NULL),(4,'Series',2004,5,'2',NULL);
     INSERT INTO SHOWS_VIDEOS VALUES(1,11),(2,12),(3,13);
-    INSERT INTO VIDEOS VALUES(11,'Video/Movies/Film/Film.mkv'),(12,'Video/Movies/Pair/Left.mp4'),(13,'Video/Movies/Pair/Right.mp4');
+    INSERT INTO VIDEOS(ID,PATH) VALUES(11,'Video/Movies/Film/Film.mkv'),(12,'Video/Movies/Pair/Left.mp4'),(13,'Video/Movies/Pair/Right.mp4');
     INSERT INTO SYNOPSISES VALUES(1,'film');
-    INSERT INTO VIDEO_PROPERTIES VALUES(11,'AVC');
+    INSERT INTO VIDEO_PROPERTIES(ID,VIDEO_CODEC) VALUES(11,'AVC');
     INSERT INTO VIDEO_SUBTITLES VALUES(11,'Film.srt','hu');
     INSERT INTO SHOWS_GENRES VALUES(1,20);
     INSERT INTO VIDEO_GENRES VALUES(20,'Adventure');
@@ -133,6 +137,12 @@ with tempfile.TemporaryDirectory() as tmp:
                     time.sleep(.05)
                 assert power.read_bytes()==b'rp'
                 print('PASS power commands need an owner or a paired browser')
+                assert browser(2,'scan',origin='null')['state']=='unavailable'
+                box = root/'.filmora-sync'
+                box.mkdir()
+                wanted = browser(2,'scan',origin='null')
+                assert wanted['state']=='accepted' and (box/'request').read_text()=='scan '+wanted['id']+'\n',wanted
+                print('PASS search for new videos is handed to the computer')
                 continue
             browser(4,'reboot',cookie,403)
             call(target,status=403)
@@ -141,6 +151,11 @@ with tempfile.TemporaryDirectory() as tmp:
             assert call('/api/remove/4','preview')['state']=='blocked'
             assert call(target,'0'*32)['state']=='expired'
             assert call('/api/title/1')['canDelete']
+            for address,listed in [(4,True),(5,False),(6,False),(7,False)]:
+                c = http.client.HTTPConnection('127.0.0.1',8095,timeout=5,source_address=('127.0.0.'+str(address),0))
+                c.request('GET','/api/title/1')
+                assert json.loads(c.getresponse().read()).get('canDelete',False)==listed,address
+                c.close()
             link=folder/'link'
             link.symlink_to(pair)
             assert call(target,'preview')['state']=='blocked'

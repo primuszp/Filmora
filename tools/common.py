@@ -44,11 +44,16 @@ def translations():
 def client_js(name, mapping):
     language = (ROOT / 'apps/shared/i18n.js').read_text(encoding='utf-8')
     shared = language.replace('/* FILMORA_LOCALES */ {}', translations())
+    shared += '\n' + (ROOT / 'apps/shared/theme.js').read_text(encoding='utf-8')
     shared += '\n' + (ROOT / 'apps/shared/catalog.js').read_text(encoding='utf-8')
     shared += '\n' + (ROOT / 'apps/shared/remove.js').read_text(encoding='utf-8')
     shared += '\n' + (ROOT / 'apps/shared/music.js').read_text(encoding='utf-8')
     js = (ROOT / 'apps' / name / 'app.js').read_text(encoding='utf-8')
     return js.replace('/* FILMORA_SHARED */',shared.replace('window.filmoraArtwork',json.dumps(mapping)))
+
+def client_css(name):
+    files = ('shared/theme.css', name + '/screen.css', 'shared/remove.css', 'shared/music.css')
+    return '\n'.join((ROOT / 'apps' / file).read_text(encoding='utf-8') for file in files)
 
 def stage_tv(portable=False):
     base = '{{JUKEBOX_URL}}' if portable else 'http://' + settings()['host'] + ':8095'
@@ -56,10 +61,12 @@ def stage_tv(portable=False):
     mapping = artwork(portable)
     out.mkdir(exist_ok=True, parents=True)
     for name in ('app.js','screen.css','index.html','config.xml'):
-        data = client_js('tizen', mapping) if name=='app.js' else (ROOT / 'apps/tizen' / name).read_text(encoding='utf-8')
-        if name == 'screen.css':
-            data += '\n' + (ROOT / 'apps/shared/remove.css').read_text(encoding='utf-8')
-            data += '\n' + (ROOT / 'apps/shared/music.css').read_text(encoding='utf-8')
+        if name == 'app.js':
+            data = client_js('tizen', mapping)
+        elif name == 'screen.css':
+            data = client_css('tizen')
+        else:
+            data = (ROOT / 'apps/tizen' / name).read_text(encoding='utf-8')
         data = data.replace('{{JUKEBOX_URL}}', base)
         (out / name).write_bytes(data.encode('utf-8'))
     for old in out.glob('scene-*.jpg'):

@@ -77,6 +77,16 @@ Napi futtatáshoz a gyökérmappából hozz létre ütemezett feladatot. A gépn
 Register-ScheduledTask -TaskName "Filmora sync" -Trigger (New-ScheduledTaskTrigger -Daily -At 20:00) -Action (New-ScheduledTaskAction -Execute cmd.exe -Argument "/c python -X utf8 tools\sync_library.py --write > .local\sync.log 2>&1" -WorkingDirectory $PWD)
 ```
 
+### Keresés az alkalmazásokból
+
+A kliensek **Új videók keresése** gombja akkor működik, ha a számítógépen fut a figyelő:
+
+```powershell
+npm.cmd run sync:watch
+```
+
+A gomb először listáz, és csak külön jóváhagyásra ír. A figyelő a megosztás `.filmora-sync` mappáján keresztül kapja a kéréseket, a percnél régebbieket eldobja.
+
 A zenéket a ReadyMedia saját ütemezett frissítése veszi fel, ehhez a program nem kell.
 
 ## Helyi összeállítás és telepítés

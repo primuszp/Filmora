@@ -38,7 +38,22 @@ public partial class MainWindow
             Snap("desktop-shelf");
             Settings(this, new RoutedEventArgs());
             Power.Visibility = Visibility.Visible;
+            status = new BoxStatus(1890588573696, 2950049939456, 35131, true, 34);
+            ShowBoxState();
             Snap("desktop-settings");
+            foreach (var look in new[] { 2, 1, 0 })
+            {
+                UiTheme.SelectedIndex = look;
+                UpdateLayout();
+                var back = ((SolidColorBrush)Background).Color;
+                Check(Theme.Current == Theme.Names[look] && history.Theme == Theme.Current &&
+                      back == (Color)FindResource("BgColor") && ((SolidColorBrush)Foreground).Color != back, "theme " + Theme.Current);
+                Preferences.Visibility = Visibility.Collapsed;
+                await Task.Delay(1300);
+                Snap("desktop-shelf-" + Theme.Current);
+                Preferences.Visibility = Visibility.Visible;
+                Snap("desktop-settings-" + Theme.Current);
+            }
             UiLanguage.SelectedValue = "en";
             await Task.Delay(150);
             Check((string)MusicTab.Content == "♫  Music" && (string)Connect.Content == "Connect" &&
@@ -70,7 +85,23 @@ public partial class MainWindow
                 Check(music.Seek.Value>0 && music.SongTitle.Text.Length>0,"audio playback (dummy output)");
                 Snap("desktop-songs");
                 music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)music.Nav.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)music.Body.Children.OfType<WrapPanel>().Single().Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                WrapPanel Actions() => (WrapPanel)((StackPanel)((DockPanel)music.Body.Children[0]).Children[1]).Children[0];
+                ((Button)Actions().Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                music.RateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                string Mark() => state.Shared.FirstOrDefault(e => e.Key.StartsWith("book.")).Value?.Value ?? "";
+                for (int i=0;i<100 && Mark()=="";i++) await Task.Delay(150);
+                Check(Mark().Contains('.') && state.BookRate==1.25 && music.RateButton.IsVisible,"audiobook bookmark "+Mark());
+                Snap("desktop-book");
                 music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ((Button)music.Body.Children.OfType<WrapPanel>().Single().Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(((Button)Actions().Children[0]).Content.ToString()!.Contains("Folytatás"),"continue the audiobook");
+                Theme.Select("light"); music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(1500); Snap("desktop-music-light");
+                Theme.Select("dark");
+                music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(50);
                 Check(MusicHost.Content==null && Shell.IsVisible,"back to films");
             }
             // A locally assigned selected color must not hide the focused caption.
@@ -112,9 +143,25 @@ public partial class MainWindow
             ToggleFavorite(this, new RoutedEventArgs());
             Check(state.Favorites.Contains(title.Id) && state.Seen.Count == 1, "favorite and watched");
             await Task.Delay(500); Snap("desktop-details");
+            UiTheme.SelectedIndex = 2;
+            await Task.Delay(100); Snap("desktop-details-light");
+            Check(((Button)Tabs.Children[0]).Background == Navy && Favorite.Foreground == Gold, "theme switch on an open title");
+            UiTheme.SelectedIndex = 0;
             Back(this, new RoutedEventArgs());
             await Open(title);
             Check(Episodes.Children.Count == 7, "restore season");
+            var film = movies.First(m => !m.Series);
+            state.Put($"ms.seen.{film.Id}.0.0.1", "754000");
+            Back(this, new RoutedEventArgs());
+            Check(Continue.Children.Count == 2 && ((Button)Continue.Children[0]).Tag == film && Shelf.Children.Count == movies.Count - 2, "continue row");
+            Scroll.ScrollToVerticalOffset(200); await Task.Delay(1200); Snap("desktop-continue");
+            _ = Dispatcher.InvokeAsync(async () =>
+            {
+                await Task.Delay(1400);
+                var box = OwnedWindows[0]; Snap("desktop-next", box); box.DialogResult = false;
+            });
+            Check(!Countdown(title.Parts.FirstOrDefault() ?? new Video { Season = 1, Episode = 2, Title = "Próba" }), "stop the countdown");
+            await Open(title);
             var player = new PlayerWindow(server!, detail!.Parts.First(), "Filmora próba", 0)
             {
                 TestFile = Path.Combine(dir, "desktop-test.mkv"),

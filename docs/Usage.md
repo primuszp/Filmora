@@ -12,7 +12,7 @@ A borítók között a nyilakkal mozoghatsz. A felső sorból a **Fel** nyíl a 
 | --- | --- |
 | Keresés az első borítóról a Minden nézetben | Fel → Balra → OK. Írd be a keresett szöveget, majd válaszd a Találatok gombot. |
 | Műfaj kiválasztása ugyaninnen | Fel → Balra → Balra → OK |
-| Rendezés | A felső menüben válaszd a Cím A–Z gombot. Az OK az év, az értékelés, majd újra a cím szerinti sorrendre vált. A Le nyíllal térhetsz vissza a borítókhoz. |
+| Rendezés | A felső menüben válaszd a Cím A–Z gombot. Az OK a legutóbb hozzáadott, az év, az értékelés, majd újra a cím szerinti sorrendre vált. A Le nyíllal térhetsz vissza a borítókhoz. |
 | Adatlap | A borítón nyomj OK-t. |
 | Kedvencek | A film első lejátszógombjáról lépj felfelé. Sorozatnál az első epizódról az évadfülre, majd onnan még egyet felfelé. A szívnél az OK hozzáadja vagy eltávolítja a címet. |
 | Évad és epizód | Az évadok között a bal és jobb nyíl vált. Az OK vagy a Le nyíl az epizódokra lép. Egy évad esetén rögtön a részeket látod. |
@@ -86,9 +86,17 @@ A lejátszósáv **Elölről** gombja a kiválasztott epizódot vagy filmet null
 
 ## Folytatás
 
-Indítsd el ugyanazt a filmet vagy epizódot azon az eszközön, ahol abbahagytad. A beépített lejátszók körülbelül öt másodperc után tárolnak használható pozíciót. A videó utolsó három másodpercében már nem érdemes folytatást várni. Az automatikus ugrás feltétele, hogy a lejátszó ismerje az időtartamot és tudjon tekerni. A kézi jelölés és a végigjátszás törli a mentett pozíciót.
+Ha a Popcornon be van kapcsolva a közös állapot, a megnézettség, a folytatási pontok, a kedvencek és a hangoskönyv-könyvjelzők minden eszközön azonosak. Ütközéskor a legutóbbi változás érvényes. Ha a Popcorn nem érhető el, az eszköz helyben jegyez, és később küldi el. A lejátszási listák, a kiválasztott évad, a rendezés és a téma eszközönként külön él. Az NMJ-be a Filmora nem ír megtekintéseket.
 
-A böngésző a protokoll, gépnév és port együttese alapján tárolja az adatokat. Maradj ugyanannál a könyvjelzőnél. A 80-as és a 8095-ös porton megnyitott oldal külön előzményeket láthat. Az alkalmazás adatainak vagy a böngésző helyi tárának törlése elveszítheti a jelöléseket.
+A félbehagyott filmek és a megkezdett sorozatok a kezdőlap tetején, a **Folytatás** sorban várnak. Egy rész végén tíz másodperc múlva indul a következő, a **Mégsem** leállítja. A beépített lejátszók körülbelül öt másodperc után tárolnak használható pozíciót. A videó utolsó három másodpercében már nem érdemes folytatást várni. Az automatikus ugrás feltétele, hogy a lejátszó ismerje az időtartamot és tudjon tekerni. A kézi jelölés és a végigjátszás törli a mentett pozíciót.
+
+A böngésző a protokoll, gépnév és port együttese alapján tárolja az adatokat. Maradj ugyanannál a könyvjelzőnél. Közös állapot nélkül a 80-as és a 8095-ös porton megnyitott oldal külön előzményeket láthat. Az alkalmazás adatainak vagy a böngésző helyi tárának törlése elveszítheti a jelöléseket. Közös állapotnál ezek a következő megnyitáskor visszatérnek.
+
+A hangoskönyvek a fejezetet és a másodpercet jegyzik meg. A megkezdettek a lista elejére kerülnek, a **Folytatás** onnan indul, ahol abbahagytad. A lejátszósávban a sebesség 0,75 és 2 között váltható. Az elalváskapcsoló 15, 30, 45 vagy 60 perc múlva, hangoskönyvnél a fejezet végén is megállítja a lejátszást.
+
+## Új videók keresése
+
+A beállításokban az **Új videók keresése** gomb a törléshez is jogosult eszközökön látszik. Először csak listáz, és a **Felvétel** gombra írja be a videókat. A munkát egy számítógép végzi, amelyen [fut a figyelő](../CONTRIBUTING.md#keresés-az-alkalmazásokból). Ha a számítógép ki van kapcsolva, a Filmora ezt jelzi.
 
 ## Hibaelhárítás
 

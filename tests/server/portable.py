@@ -1,10 +1,13 @@
 """Linux integration check. Run as a normal user with cc and SQLite development headers."""
 from pathlib import Path
 import http.client
+import http.server
 import json
+import os
 import sqlite3
 import subprocess
 import tempfile
+import threading
 
 src = Path(__file__).resolve().parents[2] / 'services/popcorn'
 
@@ -27,23 +30,24 @@ def fixture(root):
         INSERT INTO SONG_ALBUM_POSTERS VALUES(7,'nmj_database/media/music/poster/full.jpg');
         CREATE TABLE SHOWS(ID, TITLE, YEAR, RATING, TITLE_TYPE);
         CREATE TABLE SHOWS_VIDEOS(SHOWS_ID, VIDEOS_ID);
-        CREATE TABLE VIDEOS(ID, PATH);
+        CREATE TABLE VIDEOS(ID, PATH, CREATE_TIME);
         CREATE TABLE EPISODES(SERIES_ID, EPISODE_ID, SEASON, EPISODE);
         CREATE TABLE SHOWS_GENRES(SHOWS_ID,GENRES_ID);
         CREATE TABLE VIDEO_GENRES(ID,NAME);
         CREATE TABLE VIDEO_POSTERS(ID,POSTER,THUMBNAIL,WALLPAPER);
-        CREATE TABLE VIDEO_PROPERTIES(ID,VIDEO_CODEC);
+        CREATE TABLE VIDEO_PROPERTIES(ID,VIDEO_CODEC,RUNTIME,RESOLUTION);
+        INSERT INTO VIDEO_PROPERTIES VALUES(930007,'AVC',5400,'1920x804');
         INSERT INTO SHOWS VALUES (910003,'Űr',2020,7,'1'),(20,'Lost',2020,7,'1'),(21,'Test',2021,8,'2'),(22,'Part',2021,0,'3');
         INSERT INTO SHOWS_VIDEOS VALUES (910003,930007),(20,2),(20,3),(20,4),(22,930007);
-        INSERT INTO VIDEOS VALUES (930007,'My Films/Űr.mkv'),(2,'My Films/missing.mp4'),(3,'My Films/link.mp4'),(4,'My Films/../other.mp4');
+        INSERT INTO VIDEOS VALUES (930007,'My Films/Űr.mkv','2026-12-31 12:00:00'),(2,'My Films/missing.mp4',NULL),(3,'My Films/link.mp4',NULL),(4,'My Films/../other.mp4',NULL);
         INSERT INTO EPISODES VALUES (21,22,4,8);
     """)
     conn.close()
     return db
 
-def request(path, status=200, method='GET', **headers):
+def request(path, status=200, method='GET', body=None, **headers):
     c = http.client.HTTPConnection('127.0.0.1',8095,timeout=4)
-    c.request(method,path,headers=headers)
+    c.request(method,path,body,headers)
     r = c.getresponse()
     content = r.read()
     if path == '/':
@@ -115,10 +119,61 @@ with tempfile.TemporaryDirectory() as tmp:
             (root/'samsung.conf').write_text('127.0.0.2 TV Test\n10.0.1.1 Other\n')
             assert json.loads(request('/api/tv',**tv)) == [{'id':1,'name':'TV Test'}]
             request('/api/tv/1/play/930007',405,**tv)
+            # Listed by hardware address: the lingering old entry is skipped.
+            (root/'samsung.conf').write_text('AA:BB:CC:00:00:03 TV Test\n')
+            (root/'arp').write_text('127.0.0.9 0x1 0x2 aa:bb:cc:00:00:03 * eth0\n127.0.0.3 0x1 0x2 aa:bb:cc:00:00:03 * eth0\n')
+            class Renderer(http.server.BaseHTTPRequestHandler):
+                def answer(self, body):
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(body)
+                def do_GET(self):
+                    self.answer(b'<root><manufacturer>Samsung</manufacturer>:device:MediaRenderer:'
+                                b'<controlURL>/upnp/control/AVTransport1</controlURL></root>')
+                def do_POST(self):
+                    self.rfile.read(int(self.headers['Content-Length']))
+                    self.answer(b'<s:Envelope><u:GetTransportInfoResponse><CurrentTransportState>STOPPED'
+                                b'</CurrentTransportState></u:GetTransportInfoResponse></s:Envelope>')
+                def log_message(self, *args): pass
+            with http.server.HTTPServer(('127.0.0.3',19197),Renderer) as renderer:
+                threading.Thread(target=renderer.serve_forever,daemon=True).start()
+                assert json.loads(request('/api/tv/1/status/930007',**tv)) == {'state':'stopped'}
+                renderer.shutdown()
+            (root/'arp').unlink()
+            assert json.loads(request('/api/tv/1/status/930007',**tv)) == {'state':'offline'}
             request('/api/tv/1/play/2',404,'POST',Origin='http://127.0.0.1:8095',**tv)
             index = json.loads(request('/api/catalog'))
             assert index['library']=='sample' and sorted(t['id'] for t in index['titles'])==[21,910003],index
-            assert json.loads(request('/api/title/21'))['videos'][0]['season']==4
+            assert {t['added'] for t in index['titles']}=={'2026-12-31 12:00:00'},index
+            part = json.loads(request('/api/title/21'))['videos'][0]
+            assert (part['season'],part['seconds'],part['resolution'])==(4,5400,'1920x804'),part
+            state = json.loads(request('/api/status'))
+            assert 0<state['free']<=state['total'] and state['uptime']>0 and 'healthy' not in state,state
+            report = root/'disk-status'
+            report.write_text('STATUS=WARNING SMART_RC=0 CRC=9 TEMPERATURE_C=41\n')
+            state = json.loads(request('/api/status'))
+            assert (state['healthy'],state['celsius'])==(False,41),state
+            os.utime(report,(1,1))
+            assert 'celsius' not in json.loads(request('/api/status'))
+            request('/api/status',405,'POST')
+            # Shared viewing state: optional folder, last change wins, other origins and bad lines are refused.
+            request('/api/state',404)
+            (root/'state').mkdir()
+            shared = {'X-Filmora-State':'1'}
+            assert json.loads(request('/api/state'))['entries'] == []
+            first = json.loads(request('/api/state?since=0',200,'POST','5000 seen.1.0.0.2 yes\n0 fav.1 yes\n',**shared))
+            assert [e[:2] for e in first['entries']] == [['seen.1.0.0.2','yes'],['fav.1','yes']] and first['rev']==2,first
+            old = json.loads(request('/api/state?since=2',200,'POST','99999999999999 fav.1 no\n60000 seen.1.0.0.2 no\n',**shared))
+            assert old['entries'] == [],old
+            assert json.loads(request('/api/state?since=2',200,'POST','0 fav.1 no\n',**shared))['entries'][0][:2] == ['fav.1','no']
+            request('/api/state',403,'POST','0 fav.1 yes\n')
+            request('/api/state',403,'POST','0 fav.1 yes\n',Origin='http://invalid.test',**shared)
+            for bad in ('0 fav.1\n','x fav.1 yes\n','0 fav.1 yes no\n',"0 fav'1 yes\n",'0 '+'k'*81+' yes\n','0 a b\n0 bad\n'):
+                request('/api/state',400,'POST',bad,**shared)
+            request('/api/state',400,'POST','0 a '+'b'*70000,**shared)
+            request('/api/state?since=-1',400)
+            after = json.loads(request('/api/state'))
+            assert {k:v for k,v,_ in after['entries']} == {'seen.1.0.0.2':'yes','fav.1':'no'},after
             path = '/api/popcorn/930007'
             request(path, 403)
             hdmi = {'X-Filmora-Player': 'hdmi'}

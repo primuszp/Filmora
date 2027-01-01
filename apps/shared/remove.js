@@ -53,8 +53,8 @@ function confirmBox(heading, trigger, done, ...body) {
 function confirmRequest(url, header, value) {
   return new Promise((resolve,reject) => {
     const r = new XMLHttpRequest();
-    r.open('POST', url);
-    r.setRequestHeader(header, value);
+    r.open(header ? 'POST' : 'GET', url);
+    if (header) r.setRequestHeader(header, value);
     r.timeout = 30000;
     r.onerror = r.ontimeout = () => reject(Error('network'));
     r.onload = () => {
@@ -65,6 +65,92 @@ function confirmRequest(url, header, value) {
     };
     r.send();
   });
+}
+// Starts the next episode after ten seconds, unless it is stopped. The player may be the parent.
+function countdown(text, parent, go, stop) {
+  const info = make('p', '', '');
+  const dialog = confirmBox(ui.text('nextEpisode'), { focus: stop }, go, make('strong', '', text), info);
+  let left = 10;
+  const paint = () => { info.textContent = ui.text('startsIn', left); };
+  const timer = setInterval(() => {
+    if (!dialog.layer.isConnected) return clearInterval(timer);
+    left--;
+    if (document.hidden) dialog.close();
+    else if (left > 0) paint();
+    else dialog.yes.click();
+  }, 1000);
+  dialog.layer.classList.add('countdown', 'safe');
+  dialog.yes.textContent = ui.text('play');
+  dialog.yes.onclick = () => {
+    dialog.finished = true;
+    clearInterval(timer);
+    dialog.close();
+  };
+  paint();
+  parent.appendChild(dialog.layer);
+  dialog.yes.focus();
+}
+// New videos: the computer with tools/sync_library.py --watch looks them up, then adds them on request.
+function findVideos(address, trigger, pair, done) {
+  if ($('remove-layer')) return;
+  const info = make('p', '', ui.text('syncSearching'));
+  info.setAttribute('aria-live', 'polite');
+  const rows = make('div', 'remove-files');
+  const dialog = confirmBox(ui.text('findVideos'), trigger, done, info, rows);
+  const open = () => dialog.layer.isConnected;
+  const say = (text) => dialog.message(ui.text('findVideos'), info, text);
+  dialog.yes.hidden = true;
+  dialog.layer.classList.add('safe');
+  async function ask(action) {
+    const sent = await confirmRequest(address + '/api/remove/browser', 'X-Filmora-Pair', action);
+    if (sent.state !== 'accepted') throw Error(sent.state);
+    // The computer answers within seconds. Looking up many titles can take minutes.
+    for (let i = 0, working = false; open() && i < (working ? 450 : 15); i++) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      const r = await confirmRequest(address + '/api/sync').catch(() => null);
+      if (!r || r.id !== sent.id) continue;
+      if (r.state !== 'working') return r;
+      working = true;
+    }
+    throw Error('unavailable');
+  }
+  function list(r) {
+    rows.textContent = '';
+    r.done.forEach((text) => rows.appendChild(make('div', '', text)));
+    r.unsure.forEach((text) => rows.appendChild(make('div', '', ui.text('syncUnsure') + ' ' + text)));
+  }
+  async function run(action) {
+    try {
+      const r = await ask(action);
+      if (!open()) return;
+      if (r.state !== 'done') return say(r.text);
+      list(r);
+      if (action === 'add') {
+        dialog.busy = false;
+        dialog.finished = r.done.length > 0;
+        return say(ui.text('syncAdded', r.done.length));
+      }
+      if (!r.done.length) return say(ui.text('syncNothing'));
+      info.textContent = ui.text('syncFound', r.done.length);
+      dialog.yes.textContent = ui.text('syncAdd');
+      dialog.yes.hidden = false;
+      dialog.yes.focus();
+    } catch (e) {
+      if (!open()) return;
+      dialog.busy = false;
+      if (e.message === 'HTTP 403' && pair) {
+        dialog.close();
+        pair(() => findVideos(address, trigger, null, done));
+      } else say(ui.text('syncUnavailable'));
+    }
+  }
+  dialog.yes.onclick = () => {
+    if (dialog.busy) return;
+    dialog.busy = dialog.cancel.disabled = dialog.yes.disabled = true;
+    info.textContent = ui.text('syncAdding');
+    run('add');
+  };
+  run('scan');
 }
 // action: reboot or poweroff. A browser without permission is sent to pairing first.
 function confirmPower(action, address, trigger, pair) {
