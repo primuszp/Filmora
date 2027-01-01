@@ -17,6 +17,10 @@ record Song(int Id, string Key, string Title, string Artist, string Creator, str
 {
     public string By => Creator != "" ? Creator : Artist;
     public string Year => Date[..Math.Min(Date.Length,4)];
+    // The first genre of a book is its category, a second one names a collection within it.
+    public string[] Shelves => Genre.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(g=>!g.Equals("Audiobook",StringComparison.OrdinalIgnoreCase)).ToArray();
+    public string Genres => string.Join(", ",Genre.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Ui.Genre));
     public int Seconds => TimeSpan.TryParse(Duration, CultureInfo.InvariantCulture, out var t) ? (int)t.TotalSeconds : 0;
     public bool Matches(string query) => CultureInfo.CurrentCulture.CompareInfo.IndexOf(
         $"{Artist} {Title} {Album} {Creator} {Genre} {Date}", query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
@@ -37,6 +41,8 @@ public partial class MusicView : UserControl, IDisposable
     readonly Dictionary<string,Button> rows = [];
     List<Song> queue = [];
     string? detail;
+    string[] categories = [""]; // in the order of the list, the first one means all
+    string Category => categories[Math.Max(0,Categories.SelectedIndex)];
     int tab, index;
     bool ticking, ready, reached;
     readonly Dictionary<string,string> bookOf = [];
@@ -76,6 +82,7 @@ public partial class MusicView : UserControl, IDisposable
                     Artist=Decode(t.Artist), Genre=Decode(t.Genre) };
             foreach (var book in tracks.Values.Where(t=>t.Book).GroupBy(t=>t.Album))
                 foreach (var t in book) bookOf[t.Key]="book."+book.First().Key;
+            ListCategories();
             ready = Nav.IsEnabled = Query.IsEnabled = true;
             Render();
             Nav.Children[0].Focus();
@@ -153,6 +160,21 @@ public partial class MusicView : UserControl, IDisposable
         detail=null;
         if (Query.Text!="") Query.Clear(); else Render();
     }
+    void ListCategories()
+    {
+        var found=tracks.Values.Where(t=>t.Book).GroupBy(t=>t.Album).Select(g=>g.First().Shelves)
+            .SelectMany(all=>all.Select((name,i)=>(Name:name,Parent:i==0?"":all[0])))
+            .GroupBy(c=>c.Name).Select(g=>(g.Key,g.First().Parent,Count:g.Count()))
+            .OrderBy(c=>Ui.Genre(c.Parent==""?c.Key:c.Parent)).ThenBy(c=>c.Parent!="").ThenBy(c=>c.Key).ToList();
+        categories=["",..found.Select(c=>c.Key)];
+        Categories.ItemsSource=new[]{Ui.Text("allCategories")}
+            .Concat(found.Select(c=>(c.Parent==""?"":"     ")+Ui.Genre(c.Key)+"  ·  "+c.Count)).ToList();
+        Categories.SelectedIndex=0;
+    }
+    void CategoryChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ready) Render();
+    }
     void SearchChanged(object sender, TextChangedEventArgs e)
     {
         Placeholder.Visibility=Show(Query.Text=="");
@@ -162,10 +184,12 @@ public partial class MusicView : UserControl, IDisposable
     {
         if (detail!=null) { detail=null; Render(); Scroll.ScrollToVerticalOffset(offset); }
         else if (Query.Text!="") Query.Clear();
+        else if (tab==1 && Category!="") Categories.SelectedIndex=0;
         else exit();
     }
     public void HandleKey(KeyEventArgs e)
     {
+        if (Categories.IsDropDownOpen) return;
         if (e.Key==Key.Escape) GoBack(this,e);
         else if (e.Key==Key.F && Keyboard.Modifiers==ModifierKeys.Control && SearchBox.IsVisible) { Query.Focus(); Query.SelectAll(); }
         else if (e.Key==Key.MediaPlayPause) Pause(this,e);
@@ -181,6 +205,7 @@ public partial class MusicView : UserControl, IDisposable
         ReturnButton.Content=detail==null?Ui.Text("desktopLibrary"):Ui.Text("musicBack");
         Nav.Visibility=Show(detail==null);
         SearchBox.Visibility=Show(detail==null&&!list);
+        Categories.Visibility=Show(detail==null&&tab==1&&categories.Length>1);
         AddList.Visibility=Show(detail==null&&list);
         foreach (Button b in Nav.Children)
         {
@@ -189,6 +214,11 @@ public partial class MusicView : UserControl, IDisposable
             b.Background=current?(Brush)FindResource("Panel"):Brushes.Transparent;
         }
         var selected=tracks.Values.Where(t=>t.Book==(tab==1));
+        if (tab==1 && Category!="")
+        {
+            var inside=tracks.Values.Where(t=>t.Book).GroupBy(t=>t.Album).Where(g=>g.First().Shelves.Contains(Category)).Select(g=>g.Key).ToHashSet();
+            selected=selected.Where(t=>inside.Contains(t.Album));
+        }
         if (!string.IsNullOrWhiteSpace(Query.Text))
         {
             var found=selected.Where(t=>t.Matches(Query.Text.Trim())).ToList();
@@ -200,7 +230,7 @@ public partial class MusicView : UserControl, IDisposable
             selected.GroupBy(t=>t.Album.Length>0?t.Album:Ui.Text("unknownAlbum")).OrderByDescending(g=>Place(g.ToList())==null?0:state.Time(bookOf[g.First().Key])).ThenBy(g=>g.First().By).ThenBy(g=>g.Key).ToDictionary(g=>g.Key,g=>g.ToList());
         if (detail!=null) { Album(detail,groups[detail],list);return; }
         LabelIn(Body,"F I L M O R A    /    Z E N E",12,Gold);
-        LabelIn(Body,new[]{Ui.Text("albums"),Ui.Text("audiobooks"),Ui.Text("playlists")}[tab],35);
+        LabelIn(Body,tab==1&&Category!=""?Ui.Genre(Category):new[]{Ui.Text("albums"),Ui.Text("audiobooks"),Ui.Text("playlists")}[tab],35);
         LabelIn(Body,Ui.Count(new[]{"album","book","list"}[tab], groups.Count)+"   ·   "+Ui.Count(tab==1?"chapter":"track", groups.Values.Sum(g=>g.Count)),15,Muted);
         if (list&&groups.Count==0) LabelIn(Body,Ui.Text("desktopNewPlaylistHelp"),16);
         WrapPanel shelf=new(){Margin=new(-8,18,0,0)};
@@ -230,7 +260,7 @@ public partial class MusicView : UserControl, IDisposable
         if (!list&&first!=null)
         {
             LabelIn(meta,first.By,17).TextWrapping=TextWrapping.Wrap;
-            LabelIn(meta,Join(first.Year,first.Genre),15,Muted).TextWrapping=TextWrapping.Wrap;
+            LabelIn(meta,Join(first.Year,first.Genres),15,Muted).TextWrapping=TextWrapping.Wrap;
             LabelIn(meta,Join(first.Format.ToUpperInvariant(),first.Bitrate>0?$"{first.Bitrate/1000} kbps":"",
                 first.Hz>0?$"{first.Hz/1000.0:g} kHz":""),14,Muted);
         }

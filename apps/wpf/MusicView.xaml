@@ -15,6 +15,7 @@
     <Button Content="{DynamicResource lang.myPlaylists}" Height="40" Click="SelectSection" Tag="2"/>
    </StackPanel>
    <Button DockPanel.Dock="Right" Name="AddList" Height="40" Content="{DynamicResource lang.desktopNewPlaylist}" Click="NewList" HorizontalAlignment="Right" Style="{StaticResource Primary}" Visibility="Collapsed"/>
+   <ComboBox Name="Categories" Width="235" Height="40" Margin="14,0,0,0" Visibility="Collapsed" SelectionChanged="CategoryChanged" AutomationProperties.Name="{DynamicResource lang.category}"/>
    <Border Name="SearchBox" HorizontalAlignment="Right" MaxWidth="310" Height="40" Background="{DynamicResource Field}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="10">
     <Grid Margin="12,0">
      <TextBlock Name="Placeholder" Text="{DynamicResource lang.albumArtistTrackGenre}" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/>

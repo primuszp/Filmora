@@ -86,6 +86,15 @@ public partial class MainWindow
                 Snap("desktop-songs");
                 music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 ((Button)music.Nav.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                int Books() => music.Body.Children.OfType<WrapPanel>().Single().Children.Count;
+                int all=Books();
+                await Task.Delay(150);
+                Check(music.Categories.IsVisible && music.Categories.Items.Count>1 && music.Categories.ActualHeight==40,"audiobook categories "+(music.Categories.Items.Count-1));
+                music.Categories.SelectedIndex=1;
+                Check(Books()>0 && Books()<all && music.Categories.Items[1].ToString()!.EndsWith(" "+Books()),$"category filter {Books()} / {all}");
+                await Task.Delay(1500); Snap("desktop-category");
+                music.ReturnButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(Books()==all && music.Categories.SelectedIndex==0,"back clears the category");
                 ((Button)music.Body.Children.OfType<WrapPanel>().Single().Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 WrapPanel Actions() => (WrapPanel)((StackPanel)((DockPanel)music.Body.Children[0]).Children[1]).Children[0];
                 ((Button)Actions().Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -61,6 +61,13 @@ const titles = [
             genre:'Pop',date:'2020',duration:'0:03:00',format:'mp3',number:i+1,book:i===2
           }))};
         }
+        if (file === 'api/music') {
+          // The category comes from the first chapter, whatever a later one says.
+          const shelf=['Hit és vallás, A hit filozófiája','Nyelvtanulás, Oxford Bookworms 1','Nyelvtanulás, Oxford Bookworms 2','Audiobook'];
+          shelf.forEach((genre,a)=>obj.tracks.push(...[1,2].map(n=>({...obj.tracks[2],id:600+a*2+n,key:'shelf-'+a+n,
+            number:n,album:'Könyv '+a,genre:n===1?genre:'Podcast'}))));
+          obj.tracks[2].genre='audiobook';
+        }
         if (file === 'api/music' && largeMusic) {
           const tracks=[];
           for (let a=0;a<25;a++) for (let n=0;n<11;n++) {
@@ -565,7 +572,24 @@ const titles = [
       await page.click('#music-open');
       await page.waitForSelector('.mu-card');
       await page.click('.mu-tab:nth-child(3)');
-      assert.equal(await page.$eval('.mu-card strong',el=>el.textContent),'Mesék');
+      const cards = () => page.$$eval('.mu-card strong',els=>els.map(e=>e.textContent));
+      const pick = async (n) => {
+        await page.click('.mu-category');
+        await page.click('.mu-box [aria-pressed]:nth-of-type('+n+')');
+      };
+      assert.equal((await cards()).length,5);
+      await page.click('.mu-category');
+      assert.deepEqual(await page.$$eval('.mu-box [aria-pressed]',els=>els.map(e=>e.textContent.replace(/\s+/g,' '))),
+        ['Minden kategória','Hit és vallás · 1','A hit filozófiája · 1','Nyelvtanulás · 2','Oxford Bookworms 1 · 1','Oxford Bookworms 2 · 1']);
+      await key('Escape');
+      await pick(4);
+      assert.deepEqual(await cards(),['Könyv 1','Könyv 2']);
+      assert.equal(await page.$eval('.mu-intro h1',e=>e.textContent),'Nyelvtanulás');
+      await pick(6);
+      assert.deepEqual(await cards(),['Könyv 2']);
+      await key('Escape');
+      assert.equal((await cards()).length,5);
+      assert((await cards()).includes('Mesék'));
       await page.click('.mu-tab:nth-child(4)');
       assert.equal(await page.$eval('.mu-card strong',el=>el.textContent),'Nyár');
       await page.click('.mu-card');

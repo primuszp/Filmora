@@ -74,6 +74,9 @@
 .mu-box{display:flex;flex-direction:column;gap:.8em;width:min(92vw,26em);max-height:85vh;overflow:auto;padding:1.75em;border-radius:1.25em;background:var(--dialog);border:1px solid var(--dialog-line)}
 .mu-box .mu-input{width:100%}
 .mu-box>*{flex-shrink:0;overflow-wrap:anywhere}
+.mu-room .mu-box [aria-pressed]{justify-content:flex-start;text-align:left}
+.mu-room .mu-box .mu-inner{margin-left:1.6em;background:transparent}
+.mu-room .mu-box [aria-pressed=true]{color:var(--accent-text);background:var(--accent-soft)}
 .mu-toast{position:absolute;z-index:3;bottom:12%;align-self:center;max-width:90vw;background:var(--chosen);color:var(--on-chosen);padding:.85em 1.5em;border-radius:1em;pointer-events:none}
 .mu-toast:empty{display:none}
 @media(max-width:900px){

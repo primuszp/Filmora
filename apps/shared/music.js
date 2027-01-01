@@ -1,6 +1,6 @@
 // Album browser and persistent local playlists. Scoped to this server and library.
 function musicRoom(baseUrl, tv) {
-  let root, body, panel, bar, origin, query, tab, detail, restore, audio;
+  let root, body, panel, bar, origin, query, category, tab, detail, restore, audio;
   let tracks, albums, lists, current, order, position, storeKey, opener, savedScroll;
   let playerTitle, playButton, scrub, elapsed, toast, timer, observer;
   let rateButton, sleepButton, sleep = 0, sleepAt = 0, startAt = 0, savedAt = 0;
@@ -139,6 +139,28 @@ function musicRoom(baseUrl, tv) {
     }));
     button(box,ui.text('cancel'),closePanel);
     focus(create);
+  }
+  // A book's first genre is its category, a second one names a collection within it.
+  const shelves = book => book.songs[0].genre.split(/[,;|]/).map(g=>g.trim()).filter(g=>g && g.toLowerCase()!=='audiobook');
+  function categories() {
+    const found=new Map();
+    albums.filter(a=>a.book).forEach(a=>shelves(a).forEach((name,i,all)=>{
+      if(!found.has(name))found.set(name,{name,parent:i?all[0]:'',count:0});
+      found.get(name).count++;
+    }));
+    const top=c=>ui.genre(c.parent||c.name);
+    return Array.from(found.values()).sort((a,b)=>top(a).localeCompare(top(b),ui.code)||!!a.parent-!!b.parent||a.name.localeCompare(b.name,ui.code));
+  }
+  function pickCategory() {
+    const box=modal(ui.text('category'));
+    const option=(name,label,cls)=>{
+      const b=button(box,label,()=>{category=name;closePanel();render();},cls);
+      b.setAttribute('aria-pressed',String(category===name));
+      return b;
+    };
+    option('',ui.text('allCategories'));
+    categories().forEach(c=>option(c.name,ui.genre(c.name)+'  ·  '+c.count,c.parent?'button mu-inner':null));
+    focus(box.querySelector('[aria-pressed=true]'));
   }
   function deleteList(l) {
     const box = modal(ui.text('deleteThisPlaylist'));
@@ -316,6 +338,7 @@ function musicRoom(baseUrl, tv) {
       });
       if(tab===2)button(head,ui.text('newPlaylistButton'),()=>edit(),'primary');
       else{
+        if(tab===1 && categories().length)button(head,(ui.genre(category)||ui.text('allCategories'))+'  ▾',pickCategory,'button mu-category',ui.text('category')+': '+(ui.genre(category)||ui.text('allCategories')));
         const search=node(head,'input','input');search.type='search';
         search.placeholder=ui.text('albumArtistTrackGenre');search.value=query;
         search.setAttribute('aria-label',ui.text('searchMusic'));
@@ -328,7 +351,7 @@ function musicRoom(baseUrl, tv) {
       content.textContent='';
       pageNav=null;
       if (tv) pageLabel.textContent='';
-      let selected=tab===2?lists:albums.filter(a=>a.book===(tab===1));
+      let selected=tab===2?lists:albums.filter(a=>a.book===(tab===1) && (!tab || !category || shelves(a).includes(category)));
       if(tab===1){
         const open=selected.filter(a=>place(a.songs)), at=a=>catalog.time(a.songs[0].bookmark);
         selected=open.sort((a,b)=>at(b)-at(a)).concat(selected.filter(a=>!open.includes(a)));
@@ -344,7 +367,7 @@ function musicRoom(baseUrl, tv) {
       }
       const heading=node(content,'div','intro');
       node(heading,'span','eyebrow','FILMORA   /   ZENE');
-      node(heading,'h1',null,[ui.text('albums'),ui.text('audiobooks'),ui.text('playlists')][tab]);
+      node(heading,'h1',null,tab===1&&category?ui.genre(category):[ui.text('albums'),ui.text('audiobooks'),ui.text('playlists')][tab]);
       const total=selected.reduce((sum,a)=>sum+(a.keys?items(a):a.songs).length,0);
       if(selected.length)node(heading,'small',null,ui.count(['album','book','list'][tab], selected.length)+'   ·   '+ui.count(tab===1?'chapter':'track', total));
       else node(content,'p',null,tab===2?ui.text('playlistEmpty'):ui.text('noAlbumsAvailableYet'));
@@ -366,7 +389,7 @@ function musicRoom(baseUrl, tv) {
       node(data,'span','eyebrow',list?ui.text('playlist'):detail.book?ui.text('audiobook'):ui.text('albumTag'));
       node(data,'h2',null,detail.name);
       if(!list)node(data,'strong',null,detail.artist);
-      node(data,'p',null,[detail.year,!list&&t.genre,ui.count(detail.book?'chapter':'track', songs.length),time(songs.reduce((s,x)=>s+seconds(x),0))].filter(Boolean).join('  ·  '));
+      node(data,'p',null,[detail.year,!list&&ui.genres(t.genre),ui.count(detail.book?'chapter':'track', songs.length),time(songs.reduce((s,x)=>s+seconds(x),0))].filter(Boolean).join('  ·  '));
       if(!list)node(data,'small',null,[t.format.toUpperCase(),t.bitrate&&Math.round(t.bitrate/1000)+' kbps',t.hz&&t.hz/1000+' kHz'].filter(Boolean).join(' · '));
       const right=node(layout,'div','songs'),actions=node(right,'div','actions');
       if(t){
@@ -394,6 +417,7 @@ function musicRoom(baseUrl, tv) {
     if(!panel.hidden){closePanel();return;}
     if(detail){const old=detail;detail=null;render(true,old);return;}
     if(query){query='';render();return;}
+    if(tab===1&&category){category='';render();return;}
     if(observer)observer.disconnect();
     clearTimeout(timer);
     pageNav=lastBodyFocus=null;
@@ -540,7 +564,7 @@ function musicRoom(baseUrl, tv) {
     if(root)return;
     origin=document.querySelector(tv?'#library':'main.wrap');
     opener=document.getElementById('music-open');
-    tab=0;detail=current=null;query='';order=[];
+    tab=0;detail=current=null;query=category='';order=[];
     origin.hidden=true;document.body.classList.add('music-open');
     root=node(document.body,'section','room');root.id='music-room';
     if(tv)root.classList.add('mu-tv');

@@ -199,6 +199,7 @@ Install the **.NET 10 Desktop Runtime x64** and **VLC 3 x64** in its standard Wi
 Open **Music** after **Favorites** in the browser, on Samsung TVs or on Windows. On the TV, press Up from the first row of posters to reach the menu. Select an album with OK. On TV, use the arrows to navigate 12 covers or 8 tracks per page. Back restores your selection. Back returns to the album grid while music continues. Leaving the music section stops playback.
 
 - Browse **Albums** and **Audiobooks** separately. Search the current collection by artist, album, track, genre or year. Accents are optional.
+- Filter audiobooks with **All categories**. The category is the first genre of the first chapter. A second genre after a comma names a collection within it, such as `Language Learning, Oxford Bookworms 1`. `Audiobook` itself is not a category.
 - Album details show available tags, track durations and the first track’s audio format. Play in order, shuffle or start at a track. The player bar supports pause, previous, next and seeking.
 - Use **＋** beside a track or **Add to playlist** for an album. Open **My playlists** to create, rename or delete playlists. Use the arrows to reorder tracks and minus to remove an entry. Deleting a playlist leaves the original audio files intact.
 - Each device stores its own lists. Use the same address and port in the browser. Clearing site data removes local playlists. Add tracks again if you move or rename their files.

@@ -1,5 +1,9 @@
 # Változásnapló
 
+## Kiadatlan
+
+- A hangoskönyvek kategória és azon belül gyűjtemény szerint szűrhetők a tévén, a weben és a Windows-kliensben. Az adat a könyv műfaja, új adatbázismező nem kell hozzá.
+
 ## 0.16.1 · 2027. január 1.
 
 - A kiszolgáló terheléskor nem utasít el kérést, hanem sorba állítja. A böngészők üres tartalék kapcsolatai nem foglalnak el feldolgozót.
