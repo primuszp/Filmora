@@ -11,11 +11,9 @@ namespace Filmora;
 
 public sealed class Library(Uri address)
 {
-    private static readonly HttpClient Http = new(new HttpClientHandler
+    private static readonly HttpClient Http = new(new Retry
     {
-        AllowAutoRedirect = false,
-        UseProxy = false,
-        MaxConnectionsPerServer = 4
+        InnerHandler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, MaxConnectionsPerServer = 4 }
     })
     { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 12 * 1024 * 1024 };
     public Uri Base => address;
@@ -68,6 +66,24 @@ public sealed class Library(Uri address)
         return await response.Content.ReadFromJsonAsync<SharedState>(token).ConfigureAwait(false);
     }
     public Task<byte[]> Image(string path, CancellationToken token) => Http.GetByteArrayAsync(Url(path), token);
+}
+
+// The Popcorn has few HTTP workers and the network may drop a request. Reading twice is harmless, a command is never repeated.
+sealed class Retry : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        if (request.Method != HttpMethod.Get) return await base.SendAsync(request, token).ConfigureAwait(false);
+        try
+        {
+            var response = await base.SendAsync(request, token).ConfigureAwait(false);
+            if (response.StatusCode != HttpStatusCode.ServiceUnavailable) return response;
+            response.Dispose();
+        }
+        catch (HttpRequestException) { }
+        await Task.Delay(700, token).ConfigureAwait(false);
+        return await base.SendAsync(request, token).ConfigureAwait(false);
+    }
 }
 
 public sealed record Accepted(string State, string? Id);
@@ -160,6 +176,8 @@ public sealed class Viewing
     public long Offset { get; set; }
     public bool Seeded { get; set; }
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    // VLC reports a lost connection as the end of the file. Files with a wrong length get some tolerance.
+    public static bool Ended(long at, long length) => length <= 0 || length - at <= Math.Max(60_000, length / 20);
     public static string Key(int title, Video v) => $"seen.{title}.{v.Season}.{v.Episode}.{v.Id}";
     public string Read(string key) => Shared.GetValueOrDefault(key)?.Value ?? "";
     public long Time(string key) => Shared.GetValueOrDefault(key)?.At ?? 0;
@@ -181,7 +199,10 @@ public sealed class Viewing
             if (Seen.Contains(v.Id)) PutOld(Key(m.Id, v), "yes");
             if (Positions.TryGetValue(v.Id, out var ms)) PutOld("ms." + Key(m.Id, v), ms.ToString(CultureInfo.InvariantCulture));
         }
+        Count(m.Id);
     }
+    void Count(int title) =>
+        Completed[title] = Shared.Count(e => e.Value.Value == "yes" && e.Key.StartsWith($"seen.{title}.", StringComparison.Ordinal));
     void Apply(string key, string value)
     {
         var p = key.Split('.');
@@ -193,7 +214,7 @@ public sealed class Viewing
         else if (p is ["seen", var show, _, _, var video] && int.TryParse(video, out id) && int.TryParse(show, out var owner))
         {
             if (value == "yes") Seen.Add(id); else Seen.Remove(id);
-            Completed[owner] = Shared.Count(e => e.Value.Value == "yes" && e.Key.StartsWith($"seen.{owner}.", StringComparison.Ordinal));
+            Count(owner);
         }
     }
     public (Dictionary<string, long> Sent, string Text) Changes()
@@ -206,15 +227,20 @@ public sealed class Viewing
         foreach (var (key, at) in sent) if (Dirty.GetValueOrDefault(key) == at) Dirty.Remove(key);
         Offset = reply.Now - Now;
         // A replaced Popcorn disk starts empty. Give everything back with its own time.
-        if (reply.Rev < Revision) foreach (var (key, e) in Shared) Dirty.TryAdd(key, e.At - Offset);
-        Revision = reply.Rev;
+        // Then read everything again.
+        bool lost = reply.Rev < Revision;
+        if (lost) foreach (var (key, e) in Shared) Dirty.TryAdd(key, e.At - Offset);
+        Revision = lost ? 0 : reply.Rev;
         bool news = false;
         foreach (var e in reply.Entries)
         {
             string key = e[0].GetString()!, value = e[1].GetString()!;
-            if (Dirty.ContainsKey(key)) continue;
+            long time = e[2].GetInt64();
+            // The later change wins, as on the Popcorn. A key that has just been sent comes back as an echo.
+            if (Dirty.TryGetValue(key, out var mine) && (sent.ContainsKey(key) || time <= mine + Offset)) continue;
+            Dirty.Remove(key);
             bool change = Read(key) != value;
-            Shared[key] = new(value, e[2].GetInt64());
+            Shared[key] = new(value, time);
             if (!change) continue;
             news = true;
             Apply(key, value);
@@ -261,12 +287,7 @@ public sealed class Viewing
             long time = Math.Max(1, Time(key));
             if (time >= at) (last, at) = (i, time);
         }
-        return last < 0 ? null : Positions.ContainsKey(parts[last].Id) ? parts[last] : parts.Skip(last + 1).FirstOrDefault(v => !Seen.Contains(v.Id));
-    }
-    public void Mark(int video, bool seen)
-    {
-        if (seen) Seen.Add(video); else Seen.Remove(video);
-        Positions.Remove(video);
+        return last < 0 ? null : Positions.ContainsKey(parts[last].Id) ? parts[last] : parts.Skip(last + 1).Concat(parts).FirstOrDefault(v => !Seen.Contains(v.Id)); // At last the ones skipped earlier.
     }
 }
 

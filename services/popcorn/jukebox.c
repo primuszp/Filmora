@@ -10,6 +10,7 @@
 #include <sys/sendfile.h>
 #include <sys/statvfs.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <netinet/ether.h>
 #include <sys/mman.h>
 #include <arpa/inet.h>
@@ -110,15 +111,22 @@ static int getrange(const char *r,off_t size,off_t *a,off_t *z){
  if(y<(unsigned long long)size)*z=(off_t)y;
  return 1;
 }
+static const char *known_tag=""; /* If-None-Match of this request */
 static void send_file(int fd,int in,const char *type,const char *range,int head,int is_html,int cache){
  struct stat st;if(fstat(in,&st)||!S_ISREG(st.st_mode)){close(in);fail(fd,404,"Nem talalhato.",head);return;}
- off_t a,z;int partial=getrange(range,st.st_size,&a,&z);char h[2048];
+ off_t a,z;int partial=getrange(range,st.st_size,&a,&z);char h[2048],tag[64]="";
+ if(is_html||cache){
+  snprintf(tag,sizeof(tag),"\"%llx-%llx\"",(unsigned long long)st.st_mtime,(unsigned long long)st.st_size);
+  if(!range&&!strcmp(known_tag,tag)){
+   int n=snprintf(h,sizeof(h),"HTTP/1.1 304 Not Modified\r\nETag: %s\r\nConnection: close\r\n\r\n",tag);out(fd,h,n);close(in);return;
+  }
+ }
  if(partial<0){int n=snprintf(h,sizeof(h),"HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */%lld\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",(long long)st.st_size);out(fd,h,n);close(in);return;}
  long long len=st.st_size?(long long)(z-a+1):0;char cr[160]="";
  if(partial)snprintf(cr,sizeof(cr),"Content-Range: bytes %lld-%lld/%lld\r\n",(long long)a,(long long)z,(long long)st.st_size);
  if(tv_diag){fprintf(stderr,"TV file %s %s\n",partial?"206":"200",is_html?"HTML":"media");fflush(stderr);}
- int n=snprintf(h,sizeof(h),"HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %lld\r\nAccept-Ranges: bytes\r\n%sConnection: close\r\nCache-Control: %s\r\nX-Content-Type-Options: nosniff\r\n%s\r\n",
- partial?"206 Partial Content":"200 OK",type,len,cr,cache?"private, max-age=3600":"no-store",is_html?html_headers:"");
+ int n=snprintf(h,sizeof(h),"HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %lld\r\nAccept-Ranges: bytes\r\n%sConnection: close\r\nCache-Control: %s\r\n%s%s%sX-Content-Type-Options: nosniff\r\n%s\r\n",
+ partial?"206 Partial Content":"200 OK",type,len,cr,cache?"private, max-age=3600":is_html?"no-cache":"no-store",*tag?"ETag: ":"",tag,*tag?"\r\n":"",is_html?html_headers:"");
  if(n<=0||(size_t)n>=sizeof(h)||out(fd,h,n)||head||!len){close(in);return;}
  off_t pos=a;long long remain=len;int fallback=0;char buf[32768];
  while(remain>0){
@@ -206,14 +214,17 @@ static void detail(int fd,sqlite3 *db,int id,int head){
  const char *sql=series?
  "SELECT COALESCE(v.ID,0),ep.TITLE,e.SEASON,e.EPISODE,v.PATH,COALESCE(vp.VIDEO_CODEC,''),COALESCE(vp.RUNTIME,0),COALESCE(vp.RESOLUTION,'') FROM EPISODES e JOIN SHOWS ep ON ep.ID=e.EPISODE_ID LEFT JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=ep.ID LEFT JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID LEFT JOIN VIDEO_PROPERTIES vp ON vp.ID=v.ID WHERE e.SERIES_ID=?1 UNION ALL SELECT vid,title,sn,en,path,'',0,'' FROM bonus WHERE sid=?1 ORDER BY 3,4,2":
  "SELECT COALESCE(v.ID,0),t.TITLE,0,0,v.PATH,COALESCE(vp.VIDEO_CODEC,''),COALESCE(vp.RUNTIME,0),COALESCE(vp.RESOLUTION,'') FROM SHOWS t LEFT JOIN SHOWS_VIDEOS sv ON sv.SHOWS_ID=t.ID LEFT JOIN VIDEOS v ON v.ID=sv.VIDEOS_ID LEFT JOIN VIDEO_PROPERTIES vp ON vp.ID=v.ID WHERE t.ID=?1 UNION ALL SELECT vid,title,sn,en,path,'',0,'' FROM bonus WHERE sid=?1";
+ int rc=SQLITE_ERROR;
  if(prepare(db,&s,sql,id)){
-  int f=1;while(sqlite3_step(s)==SQLITE_ROW){
+  int f=1;while((rc=sqlite3_step(s))==SQLITE_ROW){
    const char *p=txt(s,4);int available=playable(p);if(!available)continue;
    if(!f)sqlite3_str_appendchar(o,1,',');f=0;sqlite3_str_appendf(o,"{\"id\":%d,",sqlite3_column_int(s,0));jkey(o,"title",txt(s,1));
    sqlite3_str_appendf(o,",\"season\":%d,\"episode\":%d,\"available\":%s,",sqlite3_column_int(s,2),sqlite3_column_int(s,3),available?"true":"false");
    jkey(o,"format",extension(p));sqlite3_str_appendchar(o,1,',');jkey(o,"codec",txt(s,5));sqlite3_str_appendf(o,",\"seconds\":%d,",sqlite3_column_int(s,6));jkey(o,"resolution",txt(s,7));sqlite3_str_appendchar(o,1,'}');
   }
- }if(s)sqlite3_finalize(s);sqlite3_str_appendall(o,"]}");send_json(fd,o,head);
+ }if(s)sqlite3_finalize(s);
+ if(rc!=SQLITE_DONE){sqlite3_free(sqlite3_str_finish(o));fail(fd,503,"Adatbazis hiba.",head);return;}
+ sqlite3_str_appendall(o,"]}");send_json(fd,o,head);
 }
 static const char *video_query="SELECT PATH FROM main.VIDEOS WHERE ID=?1 UNION ALL SELECT path FROM bonus WHERE vid=?1 LIMIT 1";
 /* Resolve a catalogue ID only. The browser sends the local URI to the A-210. */
@@ -422,6 +433,7 @@ static void handle(int fd){
    char value[64];int l=snprintf(value,sizeof(value),"http://%s/",p+6);
    local_host=l>0&&l<(int)sizeof(value)&&(!strcmp(value,origin)||!strcmp(value,origin80));
   }
+  if(!strncasecmp(p,"If-None-Match: ",15))known_tag=p+15;
   if(!strncasecmp(p,"Range:",6)){p+=6;while(*p==' '||*p=='\t')p++;if(strlen(p)>=sizeof(range)||rp){fail(fd,400,"Invalid range",head);return;}strcpy(range,p);rp=range;}if(!z)break;p=z+2;}}
  char *query=strchr(path,'?');if(query)*query=0;
  const char *prefix=starts(path,origin)?origin:starts(path,origin80)?origin80:NULL;
@@ -502,6 +514,8 @@ static void handle(int fd){
 static int allowed(struct sockaddr_in *a){uint32_t h=ntohl(a->sin_addr.s_addr);return (h&0xffffff00U)==network&&(h&255)>0&&(h&255)<255;}
 static int listen_on(int port){
  int srv=socket(AF_INET,SOCK_STREAM,0);if(srv<0)return -1;int one=1;setsockopt(srv,SOL_SOCKET,SO_REUSEADDR,&one,sizeof(one));
+ /* Browsers open spare connections. Do not give a worker to one before it asks for something. */
+ int wait=5;setsockopt(srv,IPPROTO_TCP,TCP_DEFER_ACCEPT,&wait,sizeof(wait));
  struct sockaddr_in a;memset(&a,0,sizeof(a));a.sin_family=AF_INET;a.sin_port=htons(port);a.sin_addr=bind_ip;
  if(bind(srv,(struct sockaddr*)&a,sizeof(a))||listen(srv,32)){close(srv);return -1;}return srv;
 }
@@ -556,7 +570,7 @@ int main(int argc,char **argv){
  sqlite3_finalize(schema);sqlite3_close(db);
  fprintf(stderr,"READY %s:%d uid=%d SQLite=%s port80=%s\n",args[1],PORT,(int)geteuid(),sqlite3_libversion(),web>=0?"YES":"NO");fflush(stderr);
  int workers=0;unsigned tv_count=0;for(;;){
-  int st;while(waitpid(-1,&st,WNOHANG)>0)if(workers>0)workers--;
+  int st;while(waitpid(-1,&st,workers<MAXWORKERS?WNOHANG:0)>0)if(workers>0)workers--;
   struct pollfd pf[2]={{srv,POLLIN,0},{web,POLLIN,0}};
   int pr=poll(pf,web>=0?2:1,-1);if(pr<0){if(errno==EINTR)continue;perror("poll");return 7;}
   int listener=(pf[0].revents&POLLIN)?srv:((web>=0&&(pf[1].revents&POLLIN))?web:-1);
@@ -565,8 +579,6 @@ int main(int argc,char **argv){
   /* A dropped client or a full descriptor table must not stop the server. */
   if(fd<0){if(errno!=EINTR&&errno!=ECONNABORTED){perror("accept");usleep(100000);}continue;}
   if(!allowed(&peer)){close(fd);continue;}
-  while(waitpid(-1,&st,WNOHANG)>0)if(workers>0)workers--;
-  if(workers>=MAXWORKERS){fail(fd,503,"Server busy",0);close(fd);continue;}
   int diag=(ntohl(peer.sin_addr.s_addr)==FILMORA_TV&&tv_count<40);if(diag)tv_count++;
   pid_t pid=fork();if(pid==0){close(srv);if(web>=0)close(web);tv_diag=diag;if(diag)tvlog(listener==web?"port 80 connected":"port 8095 connected");handle(fd);close(fd);_exit(0);}if(pid>0)workers++;else fail(fd,503,"Server busy",0);close(fd);
  }

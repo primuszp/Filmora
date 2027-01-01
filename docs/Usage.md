@@ -88,15 +88,15 @@ A lejátszósáv **Elölről** gombja a kiválasztott epizódot vagy filmet null
 
 Ha a Popcornon be van kapcsolva a közös állapot, a megnézettség, a folytatási pontok, a kedvencek és a hangoskönyv-könyvjelzők minden eszközön azonosak. Ütközéskor a legutóbbi változás érvényes. Ha a Popcorn nem érhető el, az eszköz helyben jegyez, és később küldi el. A lejátszási listák, a kiválasztott évad, a rendezés és a téma eszközönként külön él. Az NMJ-be a Filmora nem ír megtekintéseket.
 
-A félbehagyott filmek és a megkezdett sorozatok a kezdőlap tetején, a **Folytatás** sorban várnak. Egy rész végén tíz másodperc múlva indul a következő, a **Mégsem** leállítja. A beépített lejátszók körülbelül öt másodperc után tárolnak használható pozíciót. A videó utolsó három másodpercében már nem érdemes folytatást várni. Az automatikus ugrás feltétele, hogy a lejátszó ismerje az időtartamot és tudjon tekerni. A kézi jelölés és a végigjátszás törli a mentett pozíciót.
+A félbehagyott filmek és a megkezdett sorozatok a kezdőlap tetején, a **Folytatás** sorban várnak. Egy rész végén tíz másodperc múlva indul a következő, a **Mégsem** leállítja. A beépített lejátszók körülbelül öt másodperc után tárolnak használható pozíciót. A videó utolsó három másodpercében már nem érdemes folytatást várni. Az automatikus ugrás feltétele, hogy a lejátszó ismerje az időtartamot és tudjon tekerni. A kézi jelölés és a végigjátszás törli a mentett pozíciót. A megszakadt kapcsolat nem számít végigjátszásnak. Ha egy sorozat utolsó részét megnézted, de korábban kihagytál egyet, a sor a kihagyott részt ajánlja.
 
 A böngésző a protokoll, gépnév és port együttese alapján tárolja az adatokat. Maradj ugyanannál a könyvjelzőnél. Közös állapot nélkül a 80-as és a 8095-ös porton megnyitott oldal külön előzményeket láthat. Az alkalmazás adatainak vagy a böngésző helyi tárának törlése elveszítheti a jelöléseket. Közös állapotnál ezek a következő megnyitáskor visszatérnek.
 
-A hangoskönyvek a fejezetet és a másodpercet jegyzik meg. A megkezdettek a lista elejére kerülnek, a **Folytatás** onnan indul, ahol abbahagytad. A lejátszósávban a sebesség 0,75 és 2 között váltható. Az elalváskapcsoló 15, 30, 45 vagy 60 perc múlva, hangoskönyvnél a fejezet végén is megállítja a lejátszást.
+A hangoskönyvek a fejezetet és a másodpercet jegyzik meg. A megkezdettek a lista elejére kerülnek, a **Folytatás** onnan indul, ahol abbahagytad. A lejátszósávban a sebesség 0,75 és 2 között váltható. Az elalváskapcsoló 15, 30, 45 vagy 60 perc múlva, hangoskönyvnél a fejezet végén is megállítja a lejátszást. A fejezet végi megállás után a lejátszás gomb a következő fejezetet indítja.
 
 ## Új videók keresése
 
-A beállításokban az **Új videók keresése** gomb a törléshez is jogosult eszközökön látszik. Először csak listáz, és a **Felvétel** gombra írja be a videókat. A munkát egy számítógép végzi, amelyen [fut a figyelő](../CONTRIBUTING.md#keresés-az-alkalmazásokból). Ha a számítógép ki van kapcsolva, a Filmora ezt jelzi.
+A beállításokban az **Új videók keresése** gomb a törléshez is jogosult eszközökön látszik. Először csak listáz, és a **Felvétel** gombra írja be a videókat. A munkát egy számítógép végzi, amelyen [fut a figyelő](../CONTRIBUTING.md#keresés-az-alkalmazásokból). Ha a számítógép ki van kapcsolva, a Filmora ezt jelzi. Felvétel közben az ablak bezárható, a számítógép befejezi a munkát. Az új címek ilyenkor a katalógus következő betöltésekor jelennek meg.
 
 ## Hibaelhárítás
 

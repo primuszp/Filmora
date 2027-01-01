@@ -9,7 +9,7 @@ const edge = ['C:\\Program Files (x86)', 'C:\\Program Files']
   .map((x) => x + '\\Microsoft\\Edge\\Application\\msedge.exe').find(fs.existsSync);
 const video = (id, season, episode) => ({ id, season, episode, available: true, format: 'mp4', codec: 'AVC', seconds: 40, title: 'Rész ' + id });
 const titles = [
-  { id: 1, type: '1', title: 'Alma', genre: 'Dráma', year: '2000', playable: 1, videos: [video(11, 0, 0)] },
+  { id: 1, type: '1', title: 'Alma', genre: 'Dráma', year: '2000', poster: true, playable: 1, videos: [video(11, 0, 0)] },
   { id: 2, type: '2', title: 'Sorozat', genre: 'Sci-Fi', year: '2021', playable: 3, videos: [video(21, 1, 1), video(22, 1, 2), video(23, 2, 1)] },
   { id: 3, type: '1', title: 'Zebra', genre: 'Kaland', year: '1999', playable: 1, videos: [video(31, 0, 0)] },
 ];
@@ -39,6 +39,7 @@ async function client(browser, tv) {
   await page.setViewport(tv ? { width: 1920, height: 1080 } : { width: 1280, height: 800 });
   page.setDefaultTimeout(6000);
   page.errors = [];
+  page.lost = new Set();
   page.on('pageerror', (e) => page.errors.push(e.message));
   if (tv) await page.evaluateOnNewDocument(() => {
     window.webapis = { avplay: { open() {}, setDisplayRect() {}, play() {}, pause() {}, stop() {}, close() {},
@@ -50,6 +51,12 @@ async function client(browser, tv) {
     const url = new URL(req.url()), file = url.pathname.slice(1);
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'X-Filmora-State, X-Filmora-Pair' };
     if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers });
+    // Every client loses its first catalogue and cover request and has to ask again.
+    if (/^(api\/catalog|poster\/1)$/.test(file) && !page.lost.has(file)) {
+      page.lost.add(file);
+      return tv ? req.abort() : req.respond({ status: 503, headers, body: 'Server busy' });
+    }
+    if (file === 'poster/1') return req.respond({ headers, contentType: 'image/png', body: fs.readFileSync(path.join(__dirname, '../../assets/icon.png')) });
     let obj;
     if (file === 'api/catalog') obj = { library: 'alpha', canPower: true, titles: titles.map(({ videos, ...t }) => t) };
     if (file.startsWith('api/title/')) obj = titles.find((t) => t.id === Number(file.slice(10)));
@@ -113,6 +120,7 @@ const wake = (page) => page.evaluate(() => document.dispatchEvent(new Event('vis
     await web.waitForFunction(() => localStorage.getItem('filmora.v2.alpha.fav.3') === 'no');
     await tv.start();
     await shown(tv, '.card .label', '♥ Alma');
+    for (const page of [tv, web]) await page.waitForFunction(() => [...document.querySelectorAll('.cover img, .art img')].some((i) => i.complete && i.naturalWidth > 0));
 
     // A film stopped on the TV goes on in the browser.
     await tv.keyboard.press('ArrowRight');
@@ -238,6 +246,14 @@ const wake = (page) => page.evaluate(() => document.dispatchEvent(new Event('vis
     assert.equal(sync.id, 'add');
     await tv.keyboard.press('Enter');
     await tv.waitForSelector('#shelf .card');
+
+    // A replaced Popcorn disk, already filled again by another device: both sides end up complete.
+    state.clear();
+    rev = 1;
+    state.set('fav.2', { value: 'yes', at: Date.now(), rev });
+    await wake(web);
+    await until(() => value('fav.1') === 'no', 'the device gives its history back');
+    await web.waitForFunction(() => localStorage.getItem('filmora.v2.alpha.fav.2') === 'yes');
     assert.deepEqual([...tv.errors, ...web.errors], []);
     console.log('Shared state, continue row, next episode, bookmarks and new videos OK');
   } finally {

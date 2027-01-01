@@ -47,47 +47,6 @@
   function hint(msg) {
     $('hint').textContent = msg;
   }
-  function json(path) {
-    return new Promise((ok, fail) => {
-      let r = new XMLHttpRequest();
-      r.open('GET', base + path);
-      r.timeout = 9500;
-      r.onerror = r.ontimeout = () => fail(Error(ui.text('thePopcornIsNotResponding')));
-      r.onload = () => {
-        try {
-          if (r.status !== 200) throw Error('HTTP ' + r.status);
-          ok(JSON.parse(r.responseText));
-        } catch (e) {
-          fail(e);
-        }
-      };
-      r.send();
-    });
-  }
-  let queue = [],
-    pending = 0;
-  function pump() {
-    while (pending < 3 && queue.length) {
-      let { c, id } = queue.shift();
-      if (!c.isConnected) continue;
-      pending++;
-      let im = make('img');
-      im.alt = '';
-      let done = false;
-      function end(ok) {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        pending--;
-        if (c.isConnected && ok) c.appendChild(im);
-        pump();
-      }
-      let timer = setTimeout(() => end(false), 11000);
-      im.onload = () => end(true);
-      im.onerror = () => end(false);
-      im.src = base + '/poster/' + id + '?large=2';
-    }
-  }
   /* FILMORA_SHARED */
   const openMusic = musicRoom(base, true);
   function scene(id) {
@@ -101,8 +60,9 @@
       im.src = base + '/poster/' + Number(x.id) + '?large=2';
       im.onload = () => c.appendChild(im);
     } else if (x.poster) {
-      queue.push({ c, id: Number(x.id) });
-      setTimeout(pump, 0);
+      const im = make('img');
+      im.alt = '';
+      pictures.add(im, base + '/poster/' + Number(x.id) + '?large=2', c, (ok) => ok && c.appendChild(im));
     } else if (catalog.artwork(x.id) != null) {
       c.classList.add('custom');
       c.dataset.title = clean(x.title);
@@ -191,6 +151,7 @@
   }
   // Another device has watched something.
   function remoteChange() {
+    if ($('music-room')) return; // It owns the focus. The next change or reload repaints the grid.
     if (mode === 'grid' || mode === 'tabs') {
       const at = Array.from($('filters').children).indexOf(document.activeElement);
       arrange();
@@ -265,7 +226,7 @@
       const state = make('div', 'box-state');
       state.hidden = true;
       pad.appendChild(state);
-      showBoxState(state, json('/api/status'));
+      showBoxState(state, getJson(base + '/api/status'));
     } else if (id === 'find') {
       for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890') add(ch, () => edit(draft + ch));
       add(ui.text('space'), () => edit(draft + ' '));
@@ -351,7 +312,6 @@
     target.scrollIntoView({ block: 'nearest' });
   }
   function grid() {
-    queue = [];
     showPage(null);
     mode = 'grid';
     $('library').hidden = false;
@@ -411,7 +371,7 @@
     mode = 'loading';
     let token = ++req;
     note(ui.text('loadingMovies'), 0);
-    json('/api/catalog')
+    getJson(base + '/api/catalog')
       .then((data) => {
         if (token !== req) return;
         titles = catalog.load(data);
@@ -433,7 +393,7 @@
     mode = 'loading';
     note(ui.text('loadingDetails'), 0);
     catalog.exchange();
-    json('/api/title/' + Number(list[idx].id))
+    getJson(base + '/api/title/' + Number(list[idx].id))
       .then((x) => {
         if (token !== req) return;
         videos = catalog.videos(x);
@@ -446,7 +406,6 @@
         note('');
         mode = 'detail';
         $('shelf').hidden = true;
-        queue = [];
         let d = $('details');
         d.hidden = false;
         d.textContent = '';
@@ -878,7 +837,7 @@
   }
   function externalTracks(token) {
     const id = playing.id;
-    json('/api/subtitles/' + id)
+    getJson(base + '/api/subtitles/' + id)
       .then((x) => {
         if (token !== req || !ready) return;
         for (let f of x.subtitles || []) {
@@ -965,20 +924,10 @@
       renderPicker();
     }
   }
-  function time(ms) {
-    let n = Math.floor((ms || 0) / 1000);
-    return (
-      Math.floor(n / 3600) +
-      ':' +
-      String(Math.floor(n / 60) % 60).padStart(2, '0') +
-      ':' +
-      String(n % 60).padStart(2, '0')
-    );
-  }
   function progress() {
     $('bar').style.width = (duration ? Math.min(100, (position * 100) / duration) : 0) + '%';
     $('now').textContent = playing.title || list[idx].title;
-    $('clock').textContent = time(position) + '  /  ' + time(duration);
+    $('clock').textContent = catalog.clock(position) + '  /  ' + catalog.clock(duration);
   }
   function hud() {
     if (!ready || picker) return;
@@ -1037,6 +986,7 @@
       api.seekTo(target, () => {
         if (token !== req || !playing) return;
         seekBusy = false;
+        missed = 0;
         position = target;
         if (restart) {
           lastSaved = 0;
@@ -1076,9 +1026,9 @@
     }
     hud();
   }
-  let lastSaved = 0;
+  let lastSaved = 0, missed = 0; // missed: the resume point that could not be reached
   function checkpoint() {
-    if (!playing || !ready || seekBusy) return;
+    if (!playing || !ready || seekBusy || position < missed) return;
     catalog.saveProgress(saveState, titleId, playing, position, duration);
     lastSaved = position;
   }
@@ -1121,7 +1071,7 @@
     control = 2;
     speed = 1;
     maxSpeed = 4;
-    lastSaved = position = duration = 0;
+    lastSaved = missed = position = duration = 0;
     paused = ready = seekBusy = false;
     ai = si = -1;
     audio = [];
@@ -1186,6 +1136,7 @@
             const failed = () => {
               if (token !== req) return;
               seekBusy = false;
+              missed = start;
               note(ui.text('resumeFailed'));
             };
             try {

@@ -75,7 +75,7 @@
       }
       const p = new shaka.Player();
       mkv = { player: p, ready: false, note: '' };
-      const sidecars = json('/api/subtitles/' + video.id).catch(() => ({}));
+      const sidecars = getJson('/api/subtitles/' + video.id).catch(() => ({}));
       p.configure({
         preferredAudioLanguage: pref.audio === 'auto' ? '' : pref.audio,
         abr: { enabled: false },

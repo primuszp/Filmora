@@ -2,7 +2,7 @@
 
 **English** · [Magyar](README.hu.md) · [Project](../../README.md) · [User guide (HU)](../../docs/web/README.md) · [Tests](../../tests/web)
 
-The Popcorn serves the interface to desktop and mobile browsers. Favorites, viewing history and playlists stay in browser storage, scoped to the site origin and library.
+The Popcorn serves the interface to desktop and mobile browsers. Favorites, viewing history and playlists stay in browser storage, scoped to the site origin and library. With shared state enabled on the Popcorn, everything except playlists is the same on every device.
 
 ## Source map
 

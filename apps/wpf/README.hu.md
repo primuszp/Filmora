@@ -11,7 +11,8 @@ A natív Windows-kliens a közös HTTP API-ról tölti be a filmeket és a zené
 | [Filmora.csproj](Filmora.csproj) | A .NET 10-es alkalmazás és a LibVLCSharp függőségei |
 | [App.xaml](App.xaml) | Sablonok, gombok és fókusz |
 | [Theme.cs](Theme.cs) | A három paletta, a [theme.css](../shared/theme.css) színeivel |
-| [Catalog.cs](Catalog.cs) | HTTP-kliens, katalógus és helyi előzmények |
+| [App.xaml.cs](App.xaml.cs) | Egyetlen futó példány |
+| [Catalog.cs](Catalog.cs) | HTTP-kliens egy ismétléssel, katalógus, helyi előzmények és közös állapot |
 | [MainWindow.xaml](MainWindow.xaml) | A filmtár, az adatlap és a beállítások |
 | [PlayerWindow.xaml.cs](PlayerWindow.xaml.cs) | LibVLC, hangsávok, feliratok és folytatás |
 | [MusicView.xaml.cs](MusicView.xaml.cs) | Albumok, hangoskönyvek, listák és lejátszósáv |

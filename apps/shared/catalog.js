@@ -69,13 +69,16 @@ const catalog = (() => {
   function receive(reply, sent) {
     for (const key in sent) if (sync.dirty[key] === sent[key]) delete sync.dirty[key];
     sync.offset = reply.now - Date.now();
-    // A replaced Popcorn disk starts empty. Give everything back with its own time.
-    if (reply.rev < sync.rev)
-      for (const key in sync.at) if (!(key in sync.dirty)) sync.dirty[key] = sync.at[key] - sync.offset;
-    sync.rev = reply.rev;
+    // A replaced Popcorn disk starts empty. Give everything back with its own time, then read everything again.
+    const lost = reply.rev < sync.rev;
+    if (lost) for (const key in sync.at) if (!(key in sync.dirty)) sync.dirty[key] = sync.at[key] - sync.offset;
+    sync.rev = lost ? 0 : reply.rev;
     let news = false;
     for (const [key, value, at] of reply.entries) {
-      if (!isShared(key) || key in sync.dirty) continue;
+      if (!isShared(key)) continue;
+      // The later change wins, as on the Popcorn. A key that has just been sent comes back as an echo.
+      if (key in sync.dirty && (key in sent || at <= sync.dirty[key] + sync.offset)) continue;
+      delete sync.dirty[key];
       if (catalog.read(key) !== value) {
         news = true;
         write(key, value);
@@ -144,6 +147,7 @@ const catalog = (() => {
       this.sharing = true;
       setInterval(() => document.hidden || exchange(), 60000);
       document.addEventListener('visibilitychange', () => document.hidden || exchange());
+      window.addEventListener('online', exchange);
       window.addEventListener('pagehide', () => {
         const keys = Object.keys(sync.dirty).slice(0, 500);
         if (box === null || !keys.length || !window.fetch) return;
@@ -199,7 +203,8 @@ const catalog = (() => {
         if (key && time >= at) [last, at] = [i, time];
       });
       if (last < 0 || this.resume(title, videos[last])) return videos[last];
-      return videos.slice(last + 1).find((v) => this.read(this.watchKey(title, v)) !== 'yes');
+      // After the last episode go back to the ones skipped earlier.
+      return [...videos.slice(last + 1), ...videos].find((v) => this.read(this.watchKey(title, v)) !== 'yes');
     },
     artwork(id) {
       return prefix === 'filmora.v1.' ? localArt[id] : undefined;

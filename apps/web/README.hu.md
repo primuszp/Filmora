@@ -2,7 +2,7 @@
 
 [English](README.md) · **Magyar** · [Projekt](../../README.hu.md) · [Használat](../../docs/web/README.md) · [Tesztek](../../tests/web)
 
-A telefonon és számítógépen használható felületet a Popcorn szolgálja ki. A Filmora a böngészőben tárolja a kedvenceket, a megnézettséget és a lejátszási listákat. A szerver címe és portja határozza meg, melyik helyi állapot töltődik be.
+A telefonon és számítógépen használható felületet a Popcorn szolgálja ki. A Filmora a böngészőben tárolja a kedvenceket, a megnézettséget és a lejátszási listákat. A szerver címe és portja határozza meg, melyik helyi állapot töltődik be. Ha a Popcornon be van kapcsolva a közös állapot, a listák kivételével minden eszközön ugyanaz látszik.
 
 ## Forrásfájlok
 

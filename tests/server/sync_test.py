@@ -1,5 +1,6 @@
 """Library maintenance on a temporary NMJ. No network and no real device."""
 from pathlib import Path
+import http.client
 import json
 import os
 import sqlite3
@@ -161,6 +162,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (seen['id'], seen['state'], len(seen['done'])) == ('a' * 32, 'done', 6) and live.read_bytes() == original, seen
     assert ask('add ' + 'b' * 32, 300)['state'] == 'working' and ask('format c:') ['state'] == 'working' and ask('x') is None
     assert live.read_bytes() == original
+    class Cut(Fake):
+        def get(self, path, **q):
+            raise http.client.IncompleteRead(b'')
+    (box / 'request').write_text('scan ' + 'd' * 32)
+    sync.watch(share, 'Video', Cut(), beat=0, rounds=1)
+    assert json.loads((box / 'result.json').read_text(encoding='utf-8'))['state'] == 'error' and live.read_bytes() == original
     time.sleep(1.1)
     assert len(ask('add ' + 'c' * 32)['done']) == 6 and live.read_bytes() != original and not (box / 'request').exists()
 print('Library maintenance: parsing, matching, moves, backup, repeat run and concurrent change OK')

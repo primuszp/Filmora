@@ -44,9 +44,10 @@ static void state_request(int fd,const char *query,char *body,int head){
  if(!run_sql(db,"CREATE TABLE IF NOT EXISTS state(library TEXT,key TEXT,value TEXT NOT NULL,at INTEGER NOT NULL,rev INTEGER NOT NULL,PRIMARY KEY(library,key)) WITHOUT ROWID")||
     !run_sql(db,body?"BEGIN IMMEDIATE":"BEGIN"))goto done;
  struct timeval t;gettimeofday(&t,NULL);
- /* The A-210 starts in 2010 until the time arrives. Never let a new change look older than a stored one. */
+ /* The A-210 starts in 2010 until the time arrives. Never let a new change look older than a stored one.
+  * The clients hold a position back for up to 30 seconds, so a minute covers the age of every fresh change. */
  sqlite3_int64 now=(sqlite3_int64)t.tv_sec*1000+t.tv_usec/1000,last=state_number(db,"SELECT coalesce(max(at),0) FROM state");
- if(last>=now)now=last+1;
+ if(last>=now)now=last+60000;
  if(body&&!state_write(db,body,now)){sqlite3_close(db);fail(fd,400,"Invalid state",head);return;}
  if(sqlite3_prepare_v2(db,"SELECT key,value,at FROM state WHERE library=?1 AND rev>?2 ORDER BY rev",-1,&s,NULL)!=SQLITE_OK)goto done;
  sqlite3_bind_text(s,1,library,-1,SQLITE_STATIC);sqlite3_bind_int64(s,2,(sqlite3_int64)since);

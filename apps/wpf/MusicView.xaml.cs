@@ -43,6 +43,7 @@ public partial class MusicView : UserControl, IDisposable
     static readonly double[] Rates = [1, 1.25, 1.5, 1.75, 2, .75];
     static readonly int[] Naps = [0, 15, 30, 45, 60, -1]; // -1: the end of the chapter
     int nap, startAt, savedAt;
+    long at, length;
     DateTime sleepAt;
     double offset;
     LibVLC? engine;
@@ -410,7 +411,7 @@ public partial class MusicView : UserControl, IDisposable
                 engine=new LibVLC(options.ToArray());
             }
             ReleasePlayer();
-            queue=songs; index=i; startAt=savedAt=from; reached=false;
+            queue=songs; index=i; startAt=savedAt=from; reached=false; at=length=0;
             if (nap<0 && !songs[i].Book) nap=0;
             PaintExtra();
             var t=songs[i];
@@ -419,6 +420,11 @@ public partial class MusicView : UserControl, IDisposable
             active.EndReached+=(_,_)=>Dispatcher.InvokeAsync(()=>
             {
                 if (player!=active) return;
+                if (!Viewing.Ended(at,length) && !Viewing.Ended(at,queue[index].Seconds*1000L))
+                {
+                    if (reached) KeepPlace(queue[index],(int)(at/1000));
+                    Broken();return;
+                }
                 if (index+1<queue.Count && nap>=0) Play(queue,index+1);
                 else
                 {
@@ -427,13 +433,19 @@ public partial class MusicView : UserControl, IDisposable
                         index++;SongTitle.Text=queue[index].Title;Highlight();
                         KeepPlace(queue[index],0);FallAsleep();share();
                     }
-                    else if (bookOf.TryGetValue(queue[index].Key,out var key)) {state.Put(key,"0");save();share();}
+                    else if (bookOf.TryGetValue(queue[index].Key,out var key))
+                    {
+                        // The queue may be a search result, so the book itself tells whether it has ended.
+                        var following=tracks.Values.Where(t=>t.Book&&t.Album==queue[index].Album).SkipWhile(t=>t.Key!=queue[index].Key).Skip(1).FirstOrDefault();
+                        if (following!=null) KeepPlace(following,0); else {state.Put(key,"0");save();}
+                        share();
+                    }
                     timer.Stop();PlayButton.Content="\uE768";ReleasePlayer();}
             });
             active.EncounteredError+=(_,_)=>Dispatcher.InvokeAsync(()=>
             {
                 if (player!=active) return;
-                timer.Stop();ReleasePlayer();PlayButton.Content="\uE768";tell(Ui.Text("audioFileUnavailable"));
+                Broken();
             });
             SongTitle.Text=t.Title;SongArtist.Text=Join(t.Artist,t.Album);
             SetCover(Art,t,120);
@@ -446,6 +458,10 @@ public partial class MusicView : UserControl, IDisposable
         }
         catch (Exception ex) { timer.Stop();ReleasePlayer();tell("VLC · "+ex.Message); }
     }
+    void Broken()
+    {
+        timer.Stop();ReleasePlayer();PlayButton.Content="\uE768";tell(Ui.Text("audioFileUnavailable"));
+    }
     void Tick(object? sender,EventArgs e)
     {
         if (player==null) return;
@@ -455,6 +471,7 @@ public partial class MusicView : UserControl, IDisposable
         PlayButton.Content=player.IsPlaying?"\uE769":"\uE768";
         ticking=false;
         if (!player.IsPlaying) return;
+        (at,length)=(player.Time,player.Length);
         float rate=queue[index].Book?(float)state.BookRate:1;
         if (Math.Abs(player.Rate-rate)>.01) player.SetRate(rate);
         int second=(int)(player.Time/1000);
@@ -471,11 +488,13 @@ public partial class MusicView : UserControl, IDisposable
     }
     void SeekTo(object sender,RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!ticking && player?.IsSeekable==true) player.Position=(float)(e.NewValue/1000);
+        if (!ticking && player?.IsSeekable==true) { player.Position=(float)(e.NewValue/1000); at=(long)(e.NewValue/1000*length); }
     }
     void Pause(object sender,RoutedEventArgs e)
     {
-        if (player==null) Play(queue,index);else {player.Pause();KeepCurrent();}
+        if (nap>0 && DateTime.UtcNow>=sleepAt) {nap=0;PaintExtra();}
+        // After an error go on from the bookmark of this chapter.
+        if (player==null) Play(queue,index,Place(queue) is { } p && p.Index==index ? p.Second : 0);else {player.Pause();KeepCurrent();}
     }
     void Previous(object sender,RoutedEventArgs e)
     {

@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     Viewing state = new();
     Movie? detail, hero;
     BoxStatus? status;
-    int feature, season, request;
+    int feature, season, request, opening;
     string tab = "all";
     bool updating, connecting, sharing, exchanging, again, touched;
     readonly DispatcherTimer pull = new() { Interval = TimeSpan.FromSeconds(60) };
@@ -301,6 +301,7 @@ public partial class MainWindow : Window
         }
         catch (Exception) { } // The changes are kept and sent later.
         finally { exchanging = false; }
+        if (again && viewing != state) _ = Share(); // Another Popcorn was chosen meanwhile.
     }
     // Another device has watched something.
     void ShowNews()
@@ -311,6 +312,7 @@ public partial class MainWindow : Window
             FavoriteIcon(); ListParts();
             return;
         }
+        if (opening == request) return; // A title is just opening. Repainting the list would cancel it.
         var focused = (Keyboard.FocusedElement as Button)?.Tag as Movie;
         savedScroll = Scroll.VerticalOffset;
         Render(true);
@@ -567,7 +569,7 @@ public partial class MainWindow : Window
     async void MoreInfo(object s, RoutedEventArgs e) { if (hero != null) await Open(hero); }
     async Task Open(Movie movie)
     {
-        var ticket = ++request;
+        var ticket = opening = ++request;
         savedScroll = Scroll.VerticalOffset;
         try
         {
@@ -589,6 +591,7 @@ public partial class MainWindow : Window
             _ = Share();
         }
         catch (Exception ex) { if (ticket == request) Tell(Ui.Text("couldNotLoadDetails") + " " + ex.Message); }
+        finally { if (opening == ticket) opening = -1; }
     }
     void Back(object s, RoutedEventArgs e) { if (detail != null) Render(true); }
     void Paint(Movie movie, bool full)
@@ -759,7 +762,7 @@ public partial class MainWindow : Window
                 state.Put("ms." + Viewing.Key(m.Id, v), window.Position >= 5000 ? window.Position.ToString() : "0");
                 Save(); _ = Share();
             }
-            var following = window.Finished && m.Series ? m.Parts.SkipWhile(p => p.Id != v.Id).Skip(1).FirstOrDefault() : null;
+            var following = window.Finished ? m.Parts.SkipWhile(p => p.Id != v.Id).Skip(1).FirstOrDefault() : null;
             if (detail == null) Render();
             else
             {
@@ -769,7 +772,7 @@ public partial class MainWindow : Window
                 int at = Math.Max(0, Current(m).ToList().FindIndex(p => p.Id == (following ?? v).Id));
                 ((DockPanel)Episodes.Children[at]).Children[1].Focus();
             }
-            return following != null && Countdown(following) ? following : null;
+            return following != null && m.Series && Countdown(following) ? following : null;
         }
         catch (Exception ex) { Tell(Ui.Text("couldNotStartThePlayer") + " " + ex.Message); return null; }
     }
@@ -815,7 +818,7 @@ public partial class MainWindow : Window
             new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0,0,0,18), Content = rows });
         ok.Content = Ui.Text("syncAdd");
         ok.Visibility = Visibility.Collapsed;
-        bool added = false, busy = false;
+        bool added = false;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
         async Task Run(string action)
         {
@@ -825,7 +828,8 @@ public partial class MainWindow : Window
                 var sent = await client.Command(action, stop.Token);
                 SyncResult? r = null;
                 // The computer answers within seconds. Looking up many titles can take minutes.
-                for (int i = 0; sent != null && r?.State is null or "working" && i < (r == null ? 15 : 450); i++)
+                var begun = DateTime.UtcNow;
+                while (sent != null && r?.State is null or "working" && (DateTime.UtcNow - begun).TotalSeconds < (r == null ? 30 : 900))
                 {
                     await Task.Delay(2000, stop.Token);
                     try { if (await client.Fetch<SyncResult>("api/sync", stop.Token) is var x && x.Id == sent.Id) r = x; }
@@ -844,14 +848,13 @@ public partial class MainWindow : Window
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
             catch (Exception) { text = Ui.Text("syncUnavailable"); }
             info.Text = text;
-            busy = false; cancel.IsEnabled = true;
             if (ok.Visibility != Visibility.Visible) { cancel.Content = Ui.Text("close"); cancel.Focus(); }
         }
-        box.Closing += (_, args) => args.Cancel = busy;
         box.Loaded += (_, _) => { cancel.Focus(); _ = Run("scan"); };
         ok.Click += (_, _) =>
         {
-            busy = true; cancel.IsEnabled = false; ok.Visibility = Visibility.Collapsed;
+            // The computer goes on even when nobody waits for it, so the window can be closed.
+            ok.Visibility = Visibility.Collapsed; cancel.Focus();
             info.Text = Ui.Text("syncAdding");
             _ = Run("add");
         };

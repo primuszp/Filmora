@@ -21,6 +21,7 @@ public partial class PlayerWindow : Window
     DateTime wake = DateTime.UtcNow;
     Point mouse;
     public long Position { get; private set; }
+    long length;
     static readonly float[] Rates = [0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f];
     public bool Restarted { get; private set; }
     public float PlaybackRate => player?.Rate ?? 1f;
@@ -49,7 +50,12 @@ public partial class PlayerWindow : Window
             player.EnableKeyInput = false;
             player.EnableMouseInput = false;
             Surface.MediaPlayer = player;
-            player.EndReached += (_, _) => Dispatcher.InvokeAsync(() => { if (!closed) { Finished = true; Close(); } });
+            player.EndReached += (_, _) => Dispatcher.InvokeAsync(() =>
+            {
+                if (closed) return;
+                if (!Viewing.Ended(Position, length)) { Error(Ui.Text("desktopVideoError")); return; }
+                Finished = true; Close();
+            });
             player.EncounteredError += (_, _) => Dispatcher.InvokeAsync(() => Error(Ui.Text("desktopVideoError")));
             using var media = new Media(engine, TestFile != null ? new Uri(TestFile) : lib.Url("video/" + item.Id));
             media.AddOption(":audio-language=hun,hu,mag");
@@ -127,7 +133,7 @@ public partial class PlayerWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(Pause, (string)Pause.ToolTip);
         MuteIcon(player.Mute); // Windows keeps the mute of the previous video.
         Tracks();
-        var length = player.Length;
+        length = player.Length;
         if (!resumed && length > 0 && player.IsSeekable)
         {
             resumed = true;
@@ -162,7 +168,7 @@ public partial class PlayerWindow : Window
     void Leave(object s, RoutedEventArgs e) => Close();
     void Jump(long delta)
     {
-        if (player is { IsSeekable: true, Length: > 0 }) player.Time = Math.Clamp(player.Time + delta, 0, player.Length - 1);
+        if (player is { IsSeekable: true, Length: > 0 }) Position = player.Time = Math.Clamp(player.Time + delta, 0, player.Length - 1);
         ShowBar();
     }
     void RestartPlay(object s, RoutedEventArgs e)
@@ -190,7 +196,7 @@ public partial class PlayerWindow : Window
     void Rewind(object s, RoutedEventArgs e) => Jump(-10000);
     void Forward(object s, RoutedEventArgs e) => Jump(10000);
     void SeekStart(object s, MouseButtonEventArgs e) => seeking = true;
-    void SeekEnd(object s, MouseButtonEventArgs e) { seeking = false; if (player?.IsSeekable == true) player.Time = (long)Seek.Value; }
+    void SeekEnd(object s, MouseButtonEventArgs e) { seeking = false; if (player?.IsSeekable == true) Position = player.Time = (long)Seek.Value; }
     void VolumeChanged(object s, RoutedPropertyChangedEventArgs<double> e) { if (player != null) player.Volume = (int)e.NewValue; }
     void MuteIcon(bool muted) => Mute.Content = muted ? "\uE74F" : "\uE767";
     void ToggleMute(object s, RoutedEventArgs e)
@@ -234,7 +240,7 @@ public partial class PlayerWindow : Window
     {
         closed = true; timer.Stop();
         if (player == null) { engine?.Dispose(); return; }
-        if (!Finished && player.Time > 0) Position = player.Time;
+        if (!Finished && !failed && player.Time > 0) Position = player.Time;
         // Closing within the last three seconds leaves no resume point, as in the other clients.
         if (!Finished && player.Length > 0 && Position > player.Length - 3000) { Position = 0; Restarted = true; }
         Surface.MediaPlayer = null;

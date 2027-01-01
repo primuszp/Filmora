@@ -4,7 +4,7 @@
 
 ## Felelősségek
 
-A Popcorn Hour tárolja az adatbázist, a képeket és a videókat. A Filmora-kiszolgáló feloldja az azonosítókat, ellenőrzi a fájlokat, majd kiszolgálja a kért adatot. Mindhárom kliens közvetlenül hozzá kapcsolódik. A megtekintési állapotot az adott kliens kezeli.
+A Popcorn Hour tárolja az adatbázist, a képeket és a videókat. A Filmora-kiszolgáló feloldja az azonosítókat, ellenőrzi a fájlokat, majd kiszolgálja a kért adatot. Mindhárom kliens közvetlenül hozzá kapcsolódik. A megtekintési állapotot a kliens kezeli, és bekapcsolt [közös állapotnál](#közös-viselkedés-és-helyi-állapot) a Popcornon keresztül egyezteti.
 
 ```mermaid
 flowchart TB
@@ -61,13 +61,23 @@ A katalógus és a média `GET` és `HEAD` kéréseket fogad. A JSON-válaszokba
 | `/api/catalog` | `library` és `titles`. A típus `1` film, `2` sorozat. Az `added` a legújabb videó NMJ-dátuma. Régebbi szerveren a gyűjteményazonosító hiányozhat. |
 | `/api/title/{titleId}` | Adatlap és a `videos` lista, évad, epizód, játékidő, felbontás és elérhetőség |
 | `/api/status` | Verzió, szabad és teljes hely bájtban, működési idő másodpercben. A lemez állapota és hőmérséklete csak friss jelentésnél szerepel. Régebbi szerveren `404`, ekkor a kliens elrejti a blokkot. |
+| `/api/state?since={sorszám}` | Közös megtekintési állapot. `GET` olvas, `POST` változást küld. Kikapcsolva `404`. |
+| `/api/sync` | Az utolsó **Új videók keresése** kérés eredménye |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
 | `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` |
 | `/api/popcorn/{videoId}` | A helyi fájl ellenőrzött útvonala a `path` mezőben. Az `X-Filmora-Player: hdmi` fejléc nélkül `403`. A fejléc nem hitelesít. |
 | `/api/subtitles/{videoId}` | Külső feliratok listája |
 | `/subtitle/{videoId}/{index}` | A kiválasztott felirat WebVTT formátumban |
 
-Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartománynál `416`, adatbázis- vagy terhelési problémánál `503` érkezhet. A kiszolgáló egyszerre legfeljebb tíz kiszolgálófolyamatot enged. A helyi HTTP-végpontokhoz nem tartozik felhasználói hitelesítés. A `/24` hálózati szűrés csak megbízható otthoni hálózaton megfelelő.
+Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartománynál `416`, adatbázishibánál `503` érkezhet. A helyi HTTP-végpontokhoz nem tartozik felhasználói hitelesítés. A `/24` hálózati szűrés csak megbízható otthoni hálózaton megfelelő.
+
+### Terhelés és hálózati hibák
+
+- A kiszolgáló egyszerre legfeljebb tíz kiszolgálófolyamatot enged. Ha mind foglalt, az új kapcsolat a rendszer várakozási sorában marad, amíg egy felszabadul.
+- A böngészők tartalék kapcsolatokat is nyitnak. Az ilyen, még néma kapcsolat a `TCP_DEFER_ACCEPT` beállítás miatt néhány másodpercig nem foglal folyamatot.
+- A weboldal és a képek `ETag` értéke a fájl módosítási idejéből és méretéből áll. Egyező `If-None-Match` esetén `304` a válasz. Az oldalt a böngésző minden megnyitáskor ellenőrizteti, a képeket egy óráig kérdés nélkül használja.
+- A JavaScript-kliensek lekérése a [net.js](../apps/shared/net.js) `getJson` függvénye, a WPF-kliensben a [Catalog.cs](../apps/wpf/Catalog.cs) `Retry` osztálya. Megszakadt kapcsolatnál vagy `503` válasznál 0,7 másodperc múlva egyszer újra kérdeznek. Időtúllépésnél nem. `POST` kérést soha nem ismételnek, mert a parancs már végrehajtódhatott.
+- A borítókból egyszerre három töltődik, így marad hely a lejátszásnak. A képernyőről lekerült borító nem tartja fel a láthatókat.
 
 ### Samsung DLNA-vezérlés
 
@@ -80,7 +90,7 @@ A Popcorn ellenőrzi a Samsung leíróját, az AVTransport állapotát és aktí
 A szerver indításkor ellenőrzi a `delete.allow` címlistát. A MAC-címes sorokat minden kérésnél az ARP-táblához méri. Enélkül kizárólag olvasásra nyitja meg a médiatárat. A 99-es felhasználóként működő HTTP-folyamat engedélyezett géphez és filmhez adja vissza a `canDelete` jelzőt. A 1001-es azonosítójú, külön folyamat a socketen átadott kliens címét újra ellenőrzi. A három kliens azonos protokollt használ.
 
 1. A `POST /api/remove/{titleId}` kérés az `X-Filmora-Remove: preview` fejléccel listát és kétperces, egyszer használható azonosítót kér. A kiszolgáló csak a saját katalógusából olvas útvonalakat.
-2. Jóváhagyáskor ugyanebben a fejlécben az azonosító érkezik. A kiszolgáló írási tranzakcióban újra ellenőrzi az adatbázist, a fájlokat és a mappákat. Szimbolikus link, közös videó vagy eltérés esetén leáll.
+2. Jóváhagyáskor ugyanebben a fejlécben az azonosító érkezik. A kiszolgáló írási tranzakcióban újra ellenőrzi az adatbázist, a fájlokat és a mappákat. Szimbolikus link, közös videó vagy eltérés esetén leáll. Közös mappában a kiegészítő fájl ahhoz a videóhoz tartozik, amelynek a neve a leghosszabban egyezik, így a `Rocky` törlése nem viszi el a `Rocky.II.srt` feliratot.
 3. A fájlok a meghajtó gyökerének új `.filmora-pending-*` könyvtárába kerülnek. A manifest fájl rögzíti az eredeti elérési utakat. Az NMJ-módosítás sikertelenségekor a program visszaállítja a fájlokat. Sikeres véglegesítés után eltávolítja az átmeneti fájlokat és az üres saját könyvtárakat.
 4. Áramkimaradáskor a fájlrendszer és az SQLite állapota eltérhet. Helyreállítás előtt állítsd le az írásokat. A manifest első sorában lévő címazonosító és a további sorokban lévő fájlszámok alapján ellenőrizd az NMJ-t és az eredeti útvonalakat. Ne töröld automatikusan a megmaradt könyvtárat.
 
@@ -114,11 +124,11 @@ A [közös JavaScript-modult](../apps/shared/catalog.js) a [common.py](../tools/
 
 A web és a Tizen a `localStorage` tárat használja. A `filmora.v2.<library>.` előtag különíti el az új gyűjteményeket. A `legacy` katalógus megtartja a korábbi `filmora.v1.` kulcsokat. Ha a tár nem írható, az állapot a memóriában marad. A WPF-kliens a `%LOCALAPPDATA%\Filmora\history.json` fájlban a kiszolgáló címe és a gyűjtemény szerint választ profilt.
 
-A közös állapot a Popcornon a `state/state.db` fájlban van, gyűjteményenként kulcs, érték, időpont és sorszám formában. A kliens a `/api/state?since=<sorszám>` címről csak az újabb sorokat kéri. Változáskor ugyanide küldi POST-kéréssel a változás korát, kulcsát és értékét. Azért a korát, mert az eszközök órája eltérhet. A később keletkezett érték marad meg. A `seen.`, `ms.seen.`, `fav.` és `book.` kezdetű kulcsok közösek. A megosztás előtti helyi előzmény időpont nélküli, ezért csak a hiányzó sorokat tölti ki.
+A közös állapot a Popcornon a `state/state.db` fájlban van, gyűjteményenként kulcs, érték, időpont és sorszám formában. A kliens a `/api/state?since=<sorszám>` címről csak az újabb sorokat kéri. Változáskor ugyanide küldi POST-kéréssel a változás korát, kulcsát és értékét. Azért a korát, mert az eszközök órája eltérhet. A később keletkezett érték marad meg, a kliens is így dönt egy még el nem küldött változásnál. Ha a kiszolgáló sorszáma kisebb a vártnál, a Popcorn lemeze kicserélődött. A kliens ekkor mindent visszaküld a saját idejével, és az elejéről olvas újra. Ha a Popcorn órája még nem állt be, a friss változás az utolsó mentett után kap időpontot. A `seen.`, `ms.seen.`, `fav.` és `book.` kezdetű kulcsok közösek. A megosztás előtti helyi előzmény időpont nélküli, ezért csak a hiányzó sorokat tölti ki.
 
 Az **Új videók keresése** kérését a szerver a megosztás `.filmora-sync/request` fájljába írja. A számítógépen futó `sync_library.py --watch` elvégzi, az eredményt a `result.json` fájlban adja vissza, a kliens pedig a `/api/sync` címen olvassa. A kéréshez a törléssel azonos jogosultság kell. A Popcorn maga nem ír az NMJ-be.
 
-A JavaScript-kliensek ezredmásodperceket mentenek, nagyjából tíz másodpercnyi elmozduláskor és a lejátszó bezárásakor. Az AVPlay ezredmásodperccel, a HTML videó másodperccel dolgozik. Az asztali kliens kilépéskor a LibVLC idejét olvassa. A külső VLC nem ad vissza lejátszási eseményeket a webalkalmazásnak.
+A JavaScript-kliensek ezredmásodperceket mentenek, nagyjából tíz másodpercnyi elmozduláskor és a lejátszó bezárásakor. Az AVPlay ezredmásodperccel, a HTML videó másodperccel dolgozik. Az asztali kliens kilépéskor a LibVLC idejét olvassa. A LibVLC a megszakadt kapcsolatot is a fájl végének jelezheti. A videó ezért csak akkor számít megnézettnek, ha legfeljebb egy perc vagy a hossz öt százaléka volt hátra. A külső VLC nem ad vissza lejátszási eseményeket a webalkalmazásnak.
 
 ## Kiadások határa
 

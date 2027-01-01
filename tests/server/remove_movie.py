@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory() as tmp:
     pair = folder.parent/'Pair'
     (folder/'Extras').mkdir(parents=True)
     pair.mkdir()
-    for path in [folder/'Film.mkv',folder/'Extras/Film.srt',pair/'Left.mp4',pair/'Right.mp4',pair/'Left.hu.srt']:
+    for path in [folder/'Film.mkv',folder/'Extras/Film.srt',pair/'Left.mp4',pair/'Right.mp4',pair/'Left.hu.srt',pair/'Left.II.mkv',pair/'Left.II.srt']:
         path.write_bytes(b'fixture')
     target='/api/remove/1'
     for attempt in range(2):

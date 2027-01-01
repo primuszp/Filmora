@@ -104,45 +104,19 @@
     if (text !== undefined) e.textContent = text;
     return e;
   };
-  function json(url) {
-    return fetch(url, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw Error('HTTP ' + r.status);
-      return r.json();
-    });
-  }
   var scenes = window.filmoraScenes;
   $('music-open').onclick = musicRoom(location.origin, false);
-  var artQueue = [],
-    artBusy = 0;
-  function pumpArt() {
-    while (artQueue.length && artBusy < 3) {
-      let image = artQueue.shift();
-      if (!image.isConnected) continue;
-      artBusy++;
-      const done = () => {
-        image.onload = image.onerror = null;
-        artBusy--;
-        pumpArt();
-      };
-      image.onload = done;
-      image.onerror = () => {
-        image.remove();
-        done();
-      };
-      image.src = image.dataset.src;
-      delete image.dataset.src;
-    }
-  }
   var observer = window.IntersectionObserver
     ? new IntersectionObserver(
         function (entries) {
           entries.forEach((entry) => {
             if (entry.isIntersecting && entry.target.dataset.src) {
               observer.unobserve(entry.target);
-              artQueue.push(entry.target);
+              const img = entry.target;
+              pictures.add(img, img.dataset.src, img, (ok) => ok || img.remove());
+              delete img.dataset.src;
             }
           });
-          pumpArt();
         },
         { rootMargin: '160px' },
       )
@@ -229,7 +203,6 @@
   const startState = () => JSON.stringify(started(all).map((p) => [p.title.id, catalog.continueLabel(p)]));
   function render() {
     if (observer) observer.disconnect();
-    artQueue = [];
     let f = catalog.sorted(catalog.filter(all, filter, $('genres').value, $('search').value));
     const going = new Map(started(f).map((p) => [p.title.id, p])), progress = catalog.progress();
     shownStart = startState();
@@ -273,6 +246,7 @@
   // Another device has watched something.
   function remoteChange() {
     if (!$('detail').hidden) {
+      shownStart = ''; // The catalogue behind is repainted on the way back.
       if (!currentTitle || activeVideo || $('remove-layer')) return;
       if (untouched) renderEpisodes(currentTitle);
       else updateWatchUI();
@@ -737,7 +711,7 @@
     catalog.exchange();
     $('back').focus();
     window.scrollTo(0, 0);
-    json('/api/title/' + id)
+    getJson('/api/title/' + id)
       .then(function (x) {
         if (token !== requestId) return;
         x.title = clean(x.title);
@@ -1000,7 +974,7 @@
           revealChrome();
         }
       });
-    json('/api/subtitles/' + v.id)
+    getJson('/api/subtitles/' + v.id)
       .then(function (d) {
         if (token !== playToken) return;
         (d.subtitles || []).forEach(function (s) {
@@ -1138,12 +1112,13 @@
       return;
     saveLocal(catalog.resumeKey(activeTitleId, activeVideo), '0');
     saveLocal(watchKey(currentTitle, activeVideo), 'yes');
-    const x = currentTitle, following = x.type === '2' && x.videos[x.videos.indexOf(activeVideo) + 1];
+    const x = currentTitle, following = x.videos[x.videos.indexOf(activeVideo) + 1];
     activeVideo = null;
     updateWatchUI();
     if (!following) return closePlayer();
     if (seasonOf(following) !== season) drawSeason(x, seasonOf(following), false);
     previousPlay = $('mark-' + following.id).closest('.episode-row').querySelector('.episode');
+    if (x.type !== '2') return closePlayer();
     if (playerVideo.webkitDisplayingFullscreen) leaveNative();
     countdown(catalog.code(following) + '   ·   ' + clean(following.title), $('player'),
       () => play(following, true), closePlayer);
@@ -1152,7 +1127,7 @@
     if ($('detail').hidden || !currentTitle || activeVideo) return;
     updateWatchUI();
     // The page behind a fullscreen player cannot take focus until the exit has finished.
-    if (previousPlay && document.body.contains(previousPlay)) previousPlay.focus();
+    if (!$('remove-layer') && previousPlay && document.body.contains(previousPlay)) previousPlay.focus();
   });
   $('send-tv').onclick = () => showTV(currentTitle, activeVideo);
   $('player-options').onclick = function () {
@@ -1248,7 +1223,7 @@
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
       language.focus();
-      showBoxState($('box-state'), json('/api/status'));
+      showBoxState($('box-state'), getJson('/api/status'));
     }
   };
   $('pref-audio').value = pref.audio;
@@ -1471,7 +1446,7 @@
     e.preventDefault();
     move(dir);
   });
-  json('/api/catalog')
+  getJson('/api/catalog')
     .then(function (d) {
       all = catalog.load(d);
       $('device-settings').hidden = !d.canPair;

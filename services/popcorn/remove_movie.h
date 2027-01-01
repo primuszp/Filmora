@@ -83,6 +83,18 @@ static int auxiliary(const char *name){
  for(int i=0;types[i];i++)if(!strcasecmp(extension(name),types[i]))return 1;
  return 0;
 }
+/* In a shared folder "Rocky.II.srt" belongs to "Rocky.II.mkv", not to "Rocky.mkv". */
+static int longer_match(int dir,const char *movie,const char *name){
+ int copy=openat(dir,".",O_RDONLY|O_DIRECTORY);DIR *d=copy<0?NULL:fdopendir(copy);
+ if(!d){if(copy>=0)close(copy);return 1;}
+ size_t stem=strrchr(movie,'.')-movie;int found=0;struct dirent *e;
+ while(!found&&(e=readdir(d))){
+  if(!mime(e->d_name,0))continue;
+  size_t n=strrchr(e->d_name,'.')-e->d_name;
+  found=n>stem&&!strncmp(e->d_name,name,n)&&name[n]=='.';
+ }
+ closedir(d);return found;
+}
 /* Scan post-order. Any unrelated video, shared path or unknown item makes
  * the directory shared. Never recursively unlink a directory. */
 static int collect(sqlite3 *db,Plan *p,int dir,const char *path,const char *movie,int depth,int shared){
@@ -96,7 +108,7 @@ static int collect(sqlite3 *db,Plan *p,int dir,const char *path,const char *movi
   if(!e){if(errno)ok=0;break;}
   char *name=e->d_name;
   if(!strcmp(name,".")||!strcmp(name,".."))continue;
-  if(shared&&(strncmp(movie,name,stem)||name[stem]!='.'||!auxiliary(name)))continue;
+  if(shared&&(strncmp(movie,name,stem)||name[stem]!='.'||!auxiliary(name)||longer_match(dirfd(d),movie,name)))continue;
   char full[PATH_MAX];struct stat st;
   if(!component_ok(name)||snprintf(full,sizeof(full),"%s/%s",path,name)>=(int)sizeof(full)||
      fstatat(dir,name,&st,AT_SYMLINK_NOFOLLOW)||st.st_dev!=p->db.st_dev||

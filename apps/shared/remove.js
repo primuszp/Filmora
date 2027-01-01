@@ -53,8 +53,8 @@ function confirmBox(heading, trigger, done, ...body) {
 function confirmRequest(url, header, value) {
   return new Promise((resolve,reject) => {
     const r = new XMLHttpRequest();
-    r.open(header ? 'POST' : 'GET', url);
-    if (header) r.setRequestHeader(header, value);
+    r.open('POST', url);
+    r.setRequestHeader(header, value);
     r.timeout = 30000;
     r.onerror = r.ontimeout = () => reject(Error('network'));
     r.onload = () => {
@@ -105,11 +105,12 @@ function findVideos(address, trigger, pair, done) {
     const sent = await confirmRequest(address + '/api/remove/browser', 'X-Filmora-Pair', action);
     if (sent.state !== 'accepted') throw Error(sent.state);
     // The computer answers within seconds. Looking up many titles can take minutes.
-    for (let i = 0, working = false; open() && i < (working ? 450 : 15); i++) {
+    for (let until = Date.now() + 30000, working = false; open() && Date.now() < until;) {
       await new Promise((ok) => setTimeout(ok, 2000));
-      const r = await confirmRequest(address + '/api/sync').catch(() => null);
+      const r = await getJson(address + '/api/sync').catch(() => null);
       if (!r || r.id !== sent.id) continue;
       if (r.state !== 'working') return r;
+      if (!working) until = Date.now() + 900000;
       working = true;
     }
     throw Error('unavailable');
@@ -126,7 +127,6 @@ function findVideos(address, trigger, pair, done) {
       if (r.state !== 'done') return say(r.text);
       list(r);
       if (action === 'add') {
-        dialog.busy = false;
         dialog.finished = r.done.length > 0;
         return say(ui.text('syncAdded', r.done.length));
       }
@@ -137,7 +137,6 @@ function findVideos(address, trigger, pair, done) {
       dialog.yes.focus();
     } catch (e) {
       if (!open()) return;
-      dialog.busy = false;
       if (e.message === 'HTTP 403' && pair) {
         dialog.close();
         pair(() => findVideos(address, trigger, null, done));
@@ -145,8 +144,9 @@ function findVideos(address, trigger, pair, done) {
     }
   }
   dialog.yes.onclick = () => {
-    if (dialog.busy) return;
-    dialog.busy = dialog.cancel.disabled = dialog.yes.disabled = true;
+    // The computer goes on even when nobody waits for it, so the dialog can be closed.
+    dialog.yes.hidden = true;
+    dialog.cancel.focus();
     info.textContent = ui.text('syncAdding');
     run('add');
   };

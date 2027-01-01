@@ -208,7 +208,7 @@ flowchart TB
 
 ### A borítófaltól az első képkockáig
 
-1. A [start.sh](services/popcorn/start.sh) kiválasztja a beállított vagy az egyértelműen azonosítható meghajtót. A [C nyelvű kiszolgáló](services/popcorn/jukebox.c) rendszergazdai indítás után a 99-es felhasználó és csoport jogosultságaival fut tovább. Egyszerre legfeljebb tíz kiszolgálófolyamatot enged. A 99-es felhasználónak olvasnia kell a filmtárat.
+1. A [start.sh](services/popcorn/start.sh) kiválasztja a beállított vagy az egyértelműen azonosítható meghajtót. A [C nyelvű kiszolgáló](services/popcorn/jukebox.c) rendszergazdai indítás után a 99-es felhasználó és csoport jogosultságaival fut tovább. Egyszerre legfeljebb tíz kiszolgálófolyamatot enged. A további kérések sorban várnak, nem kapnak elutasítást. A 99-es felhasználónak olvasnia kell a filmtárat.
 2. Az SQLite a `nmj_database/media.db` fájlt `SQLITE_OPEN_READONLY` módban nyitja meg. A [catalog.sql](services/popcorn/catalog.sql) ideiglenes, memóriában tárolt táblákkal és nézetekkel kapcsolja össze a címeket, videókat, epizódokat és metaadatokat. A nézetek elkészítése után a kiszolgáló bekapcsolja a `query_only` módot. Ha egy bejegyzéshez nincs olvasható, nem üres videó, az kimarad a kínálatból. Az NMJ eredeti rekordja megmarad.
 3. A kliens letölti a címlistát, és helyben szűri. Az adatlapot és az elérhető videókat a cím kiválasztásakor kéri le. A **címazonosító** egy filmet vagy teljes sorozatot jelöl. A **videóazonosító** egy lejátszható fájlt, például egy epizódot azonosít. Ez utóbbihoz tartozik a lejátszás, a felirat és a folytatási pont.
 4. A kliens azonosítót küld. A kiszolgáló az `openat` és az `O_NOFOLLOW` segítségével a megengedett könyvtárfán belül keresi meg a fájlt. A lejátszó tekeréskor bájttartományokat kérhet. A Popcorn nem végez átkódolást, ezért egy olvasható videóhoz is szükség lehet másik lejátszóra.
@@ -218,7 +218,7 @@ flowchart TB
 A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a megnézettség és a pozíció a videóhoz tartozik. Ha a Popcornon be van kapcsolva a közös állapot, a megnézettség, a folytatási pontok, a kedvencek és a hangoskönyv-könyvjelzők minden eszközön azonosak. Ütközéskor a legutóbbi változás érvényes. Ha a Popcorn nem érhető el, az eszköz helyben jegyez, és később küldi el. A lejátszási listák, a kiválasztott évad, a rendezés és a téma eszközönként külön él. Az NMJ-be a Filmora nem ír megtekintéseket. A bekapcsolást a [készülék leírása](docs/A210.md#közös-állapot-bekapcsolása) mutatja.
 
 - A web és a Tizen saját `localStorage` tárat használ. A kulcsok előtagja `filmora.v2.<library>.`, régi katalógusnál `filmora.v1.`. A böngésző a protokoll, a gépnév és a port alapján különíti el az adatokat. Használd ugyanazt a könyvjelzőt. Ha a tár nem írható, az állapot csak a munkamenet végéig marad meg.
-- Windowson a `%LOCALAPPDATA%\Filmora\history.json` fájl kiszolgálónként és gyűjteményenként külön profilt tárol.
+- Windowson a `%LOCALAPPDATA%\Filmora\history.json` fájl kiszolgálónként és gyűjteményenként külön profilt tárol. Egyszerre egy példány futhat, így a fájlt mindig csak egy program írja.
 - A folytatáshoz ismert időtartamú, tekerhető videó kell. Körülbelül öt másodperc lejátszása után, az utolsó három másodperc előtt érdemes kilépni. A végigjátszás vagy a megnézettség kézi módosítása törli a mentett pozíciót.
 
 ### A forráskód felépítése
@@ -227,6 +227,7 @@ A rendezés a gyűjteményhez, a kedvenc és a kiválasztott évad a címhez, a 
 | --- | --- |
 | [services/popcorn](services/popcorn) | Linuxos indítás, HTTP-kiszolgálás, SQLite-lekérdezések és fájlkezelés |
 | [apps/shared/catalog.js](apps/shared/catalog.js) | A JavaScript-kliensek közös adatfeldolgozása, szűrése, rendezése és tárolókulcsai |
+| [apps/shared/net.js](apps/shared/net.js) | A JavaScript-kliensek közös lekérése egy ismétléssel, és a borítók sora |
 | [apps/shared/theme.css](apps/shared/theme.css) · [theme.js](apps/shared/theme.js) | A témák színei és váltása, a Popcorn állapotjelzője. A WPF ugyanezeket a színeket a [Theme.cs](apps/wpf/Theme.cs) fájlban tartja. |
 | [apps/web](apps/web) · [apps/tizen](apps/tizen) | Böngészős vezérlés és átadás a VLC-nek, tévés fókuszkezelés és AVPlay |
 | [apps/wpf](apps/wpf) · [Filmora.slnx](Filmora.slnx) | WPF-nézetek, C#-os katalógusmodell, profilok és LibVLC-lejátszás |
@@ -259,13 +260,15 @@ if ($first) {
 | `/api/catalog` | `library` és `titles`. Az 1-es típus film, a 2-es sorozat. Az `added` a legújabb videó NMJ-dátuma. |
 | `/api/title/{titleId}` | Tartalomismertető, közreműködők és a `videos` lista az azonosítóval, évaddal, epizóddal, formátummal, kodekkel, játékidővel (`seconds`), felbontással (`resolution`) és elérhetőséggel |
 | `/api/status` | A kiszolgáló `version` értéke, a `free` és `total` bájtban, az `uptime` másodpercben. A `healthy` és a `celsius` csak hét napnál frissebb lemezjelentésnél szerepel. |
+| `/api/state?since={sorszám}` | A `since` utáni közös megtekintési állapot. Az `X-Filmora-State: 1` fejléccel küldött `POST` változást ment. Kikapcsolt közös állapotnál `404`. |
+| `/api/sync` | Az utolsó **Új videók keresése** kérés eredménye |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Borító és háttérkép |
 | `/video/{videoId}` | Eredeti videó. Érvényes bájttartománynál `206 Partial Content` érkezik. |
 | `/api/popcorn/{videoId}` | A helyi fájl ellenőrzött útvonala a `path` mezőben. Az `X-Filmora-Player: hdmi` fejléc nélkül `403`. A fejléc nem hitelesít. |
 | `/api/subtitles/{videoId}` | Külső feliratok azonosítóval, megnevezéssel, nyelvvel és a kényszerített felirat jelzésével |
 | `/subtitle/{videoId}/{index}` | A kiválasztott külső SRT vagy VTT felirat WebVTT formátumban. Az előző válaszban kapott feliratazonosítót használd. |
 
-Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartománynál `416`, adatbázis- vagy terhelési problémánál `503` érkezhet.
+Hiányzó erőforrásnál `404`, tiltott metódusnál `405`, hibás bájttartománynál `416`, adatbázishibánál `503` érkezhet. A weboldal és a képek `ETag` jelölést kapnak, így a változatlan példányra csak egy rövid `304` válasz jön. A kliensek az elveszett `GET` kérést egyszer megismétlik, parancsot soha.
 
 <a id="build"></a>
 ## Fordítás és tesztelés forrásból

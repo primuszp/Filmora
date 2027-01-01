@@ -208,7 +208,7 @@ flowchart TB
 
 ### From the poster wall to the first frame
 
-1. [start.sh](services/popcorn/start.sh) selects the configured drive or resolves a unique match. The [C service](services/popcorn/jukebox.c) drops root privileges to UID/GID 99 and limits concurrency to ten workers. This account needs read access to the library.
+1. [start.sh](services/popcorn/start.sh) selects the configured drive or resolves a unique match. The [C service](services/popcorn/jukebox.c) drops root privileges to UID/GID 99 and limits concurrency to ten workers. Further requests wait for a free worker instead of being refused. This account needs read access to the library.
 2. SQLite opens `nmj_database/media.db` with `SQLITE_OPEN_READONLY`. [catalog.sql](services/popcorn/catalog.sql) joins shows, videos, episodes and metadata using temporary in-memory structures. The service enables `query_only` after preparing the views. Stale entries without a readable, non-empty video are filtered out without deleting NMJ records.
 3. Each client downloads a title list and filters it locally. Opening a title fetches details and available videos. A **title ID** identifies a movie or series. A **video ID** identifies the playable file, often one episode. Use the latter for playback, subtitles and resume state.
 4. The service resolves IDs to paths under the allowed media tree using `openat` and `O_NOFOLLOW`. Clients send IDs to request specific files. Players can request byte ranges for seeking. No server-side transcoding takes place, so a readable file may still require a different player.
@@ -218,7 +218,7 @@ flowchart TB
 Sort order belongs to a library, favourites and season selection to a title, watched state and position to a video. With [shared state](docs/A210.md#közös-állapot-bekapcsolása) enabled on the Popcorn, watched marks, resume points, favourites and audiobook bookmarks are the same on every device. The latest change wins. When the Popcorn is unreachable, a client records changes locally and sends them later. Playlists, selected season, sort order and theme stay on each device. Filmora never writes viewing history to NMJ.
 
 - Web and Tizen use separate `localStorage` stores. Keys start with `filmora.v2.<library>.` or `filmora.v1.` for legacy catalogues. A browser also separates origins by protocol, host and port. Use the same bookmark. If storage is unavailable, state lasts only for the session.
-- Windows keeps profiles by server and library in `%LOCALAPPDATA%\Filmora\history.json`.
+- Windows keeps profiles by server and library in `%LOCALAPPDATA%\Filmora\history.json`. Only one copy of the app runs at a time, so this file has a single writer.
 - Resume needs a seekable video with a known duration. Watch at least about five seconds and stop before the last three seconds. Finishing or manually changing watched status clears the saved position.
 
 ### Source map
@@ -227,6 +227,7 @@ Sort order belongs to a library, favourites and season selection to a title, wat
 | --- | --- |
 | [services/popcorn](services/popcorn) | Linux startup, HTTP worker processes, SQLite queries and file access |
 | [apps/shared/catalog.js](apps/shared/catalog.js) | Normalisation, filtering, sorting and storage keys shared by JS clients |
+| [apps/shared/net.js](apps/shared/net.js) | Requests of the JS clients with one retry, and the cover queue |
 | [apps/shared/theme.css](apps/shared/theme.css) · [theme.js](apps/shared/theme.js) | Theme colours and switching, Popcorn status block. WPF keeps the same palette in [Theme.cs](apps/wpf/Theme.cs). |
 | [apps/web](apps/web) · [apps/tizen](apps/tizen) | Browser controls and VLC handoff, TV focus navigation and AVPlay |
 | [apps/wpf](apps/wpf) · [Filmora.slnx](Filmora.slnx) | WPF views, C# catalogue model, profiles and LibVLC playback |
@@ -259,13 +260,15 @@ if ($first) {
 | `/api/catalog` | `library` and `titles`. Type 1 is a movie, type 2 a series. `added` is the newest video's NMJ date. |
 | `/api/title/{titleId}` | Synopsis, people and `videos` with IDs, season, episode, format, codec, `seconds`, `resolution` and availability |
 | `/api/status` | Server `version`, `free` and `total` bytes, `uptime` in seconds. `healthy` and `celsius` appear with a disk report from the last seven days. |
+| `/api/state?since={revision}` | Shared viewing state newer than `since`. `POST` with `X-Filmora-State: 1` stores changes. Returns `404` while shared state is off. |
+| `/api/sync` | Result of the last **Find new videos** request |
 | `/poster/{titleId}` · `/wallpaper/{titleId}` | Poster and background artwork |
 | `/video/{videoId}` | Original file. Valid byte ranges receive `206 Partial Content`. |
 | `/api/popcorn/{videoId}` | Validated local `path`. Requires `X-Filmora-Player: hdmi` or returns `403`. The header does not authenticate callers. |
 | `/api/subtitles/{videoId}` | External subtitle options with ID, label, language and forced flag |
 | `/subtitle/{videoId}/{index}` | Selected SRT or VTT sidecar delivered as WebVTT. Use the returned subtitle ID. |
 
-Missing resources return `404`, unsupported methods `405`, invalid byte ranges `416` and database or capacity issues can cause `503`.
+Missing resources return `404`, unsupported methods `405`, invalid byte ranges `416` and database issues `503`. The page and artwork carry an `ETag`, so an unchanged copy costs only a `304`. Clients repeat a lost `GET` once and never repeat a command.
 
 <a id="build"></a>
 ## Build and test from source

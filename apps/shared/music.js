@@ -67,34 +67,12 @@ function musicRoom(baseUrl, tv) {
     clearTimeout(timer);
     timer = setTimeout(() => { toast.textContent = ''; }, 3800);
   }
-  // Small Popcorn servers have few HTTP workers. Leave room for audio and navigation.
-  const pending = [];
-  const loading = new Set();
-  function releaseDetachedArt() {
-    for(const img of loading) if(!img.isConnected) img.onerror();
-  }
-  function loadArt() {
-    while (loading.size < 3 && pending.length) {
-      const img = pending.shift();
-      if (!img.isConnected) continue;
-      loading.add(img);
-      let done=false;
-      const timeout=setTimeout(()=>finish(false),10000);
-      img.onload=()=>finish(true);
-      img.onerror=()=>finish(false);
-      function finish(ok) {
-        if(done)return;
-        done=true;
-        clearTimeout(timeout);
-        img.onload=img.onerror=null;
-        // An unfinished image would cover the placeholder with an empty frame.
-        if(ok)img.className='mu-ready';
-        else{img.removeAttribute('src');img.remove();}
-        loading.delete(img);
-        loadArt();
-      }
-      img.src = img.dataset.url;
-    }
+  function loadArt(img, first) {
+    pictures.add(img, img.dataset.url, img, ok => {
+      // An unfinished image would cover the placeholder with an empty frame.
+      if(ok)img.className='mu-ready';
+      else img.remove();
+    }, first);
   }
   function cover(parent, t, cls) {
     const box = node(parent, 'span', cls || 'cover');
@@ -104,7 +82,7 @@ function musicRoom(baseUrl, tv) {
     img.alt = '';
     img.dataset.url = baseUrl + '/album-art/' + t.id + '?large=3&k=' + t.key;
     if (observer && !cls) observer.observe(img);
-    else { if(cls)pending.unshift(img);else pending.push(img); loadArt(); }
+    else loadArt(img, !!cls);
   }
   // ReadyMedia strings can contain XML escaping from more than one importer.
   const unescapeTag = s => String(s || '').replace(/&(?:amp;)+/g,'&')
@@ -201,6 +179,9 @@ function musicRoom(baseUrl, tv) {
   function toggle() {
     if (!current) return;
     if (!audio.paused) {audio.pause();return;}
+    // A chapter that ended before sleep is over, and an expired timer must not stop the music again.
+    if (audio.ended && order[position+1]) {play(order,position+1);return;}
+    if (sleep && sleep !== 'chapter' && Date.now() >= sleepAt) {sleep = 0;paintExtra();}
     const task = audio.play();
     if (task) task.catch(err=>{if(root && err.name!=='AbortError')message(ui.text('playbackDidNotStartTryAgain'));});
   }
@@ -258,7 +239,12 @@ function musicRoom(baseUrl, tv) {
     };
     audio.onended=()=>{
       const next=order[position+1];
-      if(!next){if(current.bookmark)catalog.save(current.bookmark,'0');highlight();}
+      if(!next){
+        // The queue may be a search result, so the book itself tells whether it has ended.
+        if(current.following)keepPlace(current.following,0);
+        else if(current.bookmark)catalog.save(current.bookmark,'0');
+        highlight();
+      }
       else if(sleep==='chapter'){keepPlace(next,0);catalog.exchange();fallAsleep();highlight();}
       else play(order,position+1);
     };
@@ -321,7 +307,6 @@ function musicRoom(baseUrl, tv) {
     // Whatever slides under a resting pointer must not look selected.
     root.classList.remove('mu-hover');
     body.textContent='';body.scrollTop=0;
-    if(tv)releaseDetachedArt();
     const head=node(body,'div','heading');
     const back=button(head,detail?ui.text('back'):ui.text('library'),leave,'back');
     if(!detail){
@@ -410,23 +395,21 @@ function musicRoom(baseUrl, tv) {
     if(detail){const old=detail;detail=null;render(true,old);return;}
     if(query){query='';render();return;}
     if(observer)observer.disconnect();
-    clearTimeout(timer);pending.length=0;
-    if(request)request.abort();
-    pageNav=lastBodyFocus=request=null;
+    clearTimeout(timer);
+    pageNav=lastBodyFocus=null;
     if(current && !audio.paused && !startAt)keepPlace(current,audio.currentTime);
     catalog.exchange();
     sleep=0;
     audio.onplay=audio.onpause=audio.ontimeupdate=audio.onended=audio.onerror=audio.onloadedmetadata=null;
     audio.pause();audio.removeAttribute('src');audio.load();
     root.remove();root=null;origin.hidden=false;
-    releaseDetachedArt();
     document.removeEventListener('keydown',keys,true);
     document.body.classList.remove('music-open');
     if(opener)opener.focus();
   }
   // Only the visible page belongs in the TV DOM. Arrow keys move by index,
   // independent of image timing, scrollIntoView or a running player.
-  let pageNav, request, lastBodyFocus;
+  let pageNav, lastBodyFocus;
   function tvPages(host, count, columns, label, draw, initial=0) {
     if (!count) return;
     const size = columns===6 ? 12 : 8;
@@ -437,7 +420,6 @@ function musicRoom(baseUrl, tv) {
       if (first!==start) {
         start=first;
         host.textContent='';
-        releaseDetachedArt();
         for(let i=first;i<Math.min(first+size,count);i++) {
           const item=draw(i);
           item.dataset.index=i;
@@ -573,15 +555,12 @@ function musicRoom(baseUrl, tv) {
     toast=node(root,'div','toast');toast.setAttribute('role','status');
     player();
     if(!tv && 'IntersectionObserver' in window)observer=new IntersectionObserver(entries=>{
-      entries.forEach(e=>{if(e.isIntersecting && e.target.isConnected){pending.push(e.target);observer.unobserve(e.target);}});
-      loadArt();
+      entries.forEach(e=>{if(e.isIntersecting && e.target.isConnected){loadArt(e.target);observer.unobserve(e.target);}});
     },{rootMargin:'250px'});
     focus(button(body,ui.text('library'),leave,'back'));
     node(body,'p',null,ui.text('loadingMusic'));
     document.addEventListener('keydown',keys,true);
-    const page=root, req=new XMLHttpRequest();
-    request=req;
-    req.open('GET',baseUrl+'/api/music');req.timeout=12000;
+    const page=root;
     const error=()=>{
       if(root!==page)return;
       body.textContent='';
@@ -589,30 +568,25 @@ function musicRoom(baseUrl, tv) {
       focus(button(body,ui.text('library'),leave,'back'));
       node(body,'p',null,ui.text('musicServerError'));
     };
-    req.onerror=req.ontimeout=error;
-    req.onload=()=>{
+    getJson(baseUrl+'/api/music').then(data=>{
       if(page!==root)return;
-      try{
-        if(req.status!==200)throw Error();
-        const data=JSON.parse(req.responseText);
-        tracks=new Map();const groups=new Map();
-        storeKey='filmora.music.v1.'+baseUrl+'.'+data.library;
-        lists=[];
-        try{lists=JSON.parse(localStorage.getItem(storeKey)||'[]').filter(l=>l&&typeof l.name==='string'&&Array.isArray(l.keys));}catch(_){}
-        data.tracks.forEach(t=>{
-          for(const field of ['title','artist','creator','album','genre'])t[field]=unescapeTag(t[field]);
-          tracks.set(t.key,t);
-          const name=t.album||ui.text('unknownAlbum'),artist=t.creator||t.artist||ui.text('unknownArtist'),year=t.date.slice(0,4);
-          const key=JSON.stringify([t.book,name]);
-          if(!groups.has(key))groups.set(key,{name,artist,year,book:t.book,songs:[]});
-          groups.get(key).songs.push(t);
-          if(t.book)t.bookmark='book.'+groups.get(key).songs[0].key;
-        });
-        const compare=window.Intl && Intl.Collator ? new Intl.Collator(ui.code).compare : (a,b)=>a.localeCompare(b);
-        albums=Array.from(groups.values()).sort((a,b)=>compare(a.artist,b.artist)||compare(a.name,b.name));
-        render();
-      }catch(_){error();}
-    };
-    req.send();
+      tracks=new Map();const groups=new Map();
+      storeKey='filmora.music.v1.'+baseUrl+'.'+data.library;
+      lists=[];
+      try{lists=JSON.parse(localStorage.getItem(storeKey)||'[]').filter(l=>l&&typeof l.name==='string'&&Array.isArray(l.keys));}catch(_){}
+      data.tracks.forEach(t=>{
+        for(const field of ['title','artist','creator','album','genre'])t[field]=unescapeTag(t[field]);
+        tracks.set(t.key,t);
+        const name=t.album||ui.text('unknownAlbum'),artist=t.creator||t.artist||ui.text('unknownArtist'),year=t.date.slice(0,4);
+        const key=JSON.stringify([t.book,name]);
+        if(!groups.has(key))groups.set(key,{name,artist,year,book:t.book,songs:[]});
+        groups.get(key).songs.push(t);
+        if(t.book)t.bookmark='book.'+groups.get(key).songs[0].key;
+      });
+      groups.forEach(g=>g.songs.forEach((t,i)=>{if(t.book)t.following=g.songs[i+1];}));
+      const compare=window.Intl && Intl.Collator ? new Intl.Collator(ui.code).compare : (a,b)=>a.localeCompare(b);
+      albums=Array.from(groups.values()).sort((a,b)=>compare(a.artist,b.artist)||compare(a.name,b.name));
+      render();
+    }).catch(error);
   };
 }

@@ -1,6 +1,6 @@
 # Filmora · Windows WPF
 
-A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi, és a Popcornon bekapcsolt közös állapottal percenként, valamint minden változáskor egyezteti. Az NMJ-t a Windows-kliens közvetlenül nem írja.
+A Filmora a helyi Popcorn Hour filmtárat böngészi. A tévével és a webes változattal azonos katalógust kap. Egyszerre egy példány fut, a második indítás az elsőt hozza előre. A kedvenceket, az évadot, a megnézettséget és a folytatási pontokat a Windows-fiók saját `%LOCALAPPDATA%\Filmora\history.json` fájljában őrzi, és a Popcornon bekapcsolt közös állapottal percenként, valamint minden változáskor egyezteti. Az NMJ-t a Windows-kliens közvetlenül nem írja.
 
 A fogaskerék alatt a **Felület nyelve** mezőben válthatsz magyar és angol között. A beállítás kapcsolódás előtt is elérhető, és a Windows-fiókodban megmarad. Mellette a **Megjelenés** mezőben sötétkék, fekete vagy világos témát választhatsz. Alul a Popcorn szabad helye és állapota látszik.
 

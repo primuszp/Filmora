@@ -85,7 +85,7 @@ A kliensek **Új videók keresése** gombja akkor működik, ha a számítógép
 npm.cmd run sync:watch
 ```
 
-A gomb először listáz, és csak külön jóváhagyásra ír. A figyelő a megosztás `.filmora-sync` mappáján keresztül kapja a kéréseket, a percnél régebbieket eldobja.
+A gomb először listáz, és csak külön jóváhagyásra ír. A figyelő a megosztás `.filmora-sync` mappáján keresztül kapja a kéréseket, a percnél régebbieket eldobja. Hálózati hiba vagy hibás TMDB-válasz után tovább fut, és a következő kérésre vár. A `tools/sync_library.py` módosítása után indítsd újra.
 
 A zenéket a ReadyMedia saját ütemezett frissítése veszi fel, ehhez a program nem kell.
 

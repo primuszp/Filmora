@@ -1,5 +1,21 @@
 # Változásnapló
 
+## Kiadatlan
+
+- A kiszolgáló terheléskor nem utasít el kérést, hanem sorba állítja. A böngészők üres tartalék kapcsolatai nem foglalnak el feldolgozót.
+- A weboldal és a borítók változatlan példányát a kiszolgáló nem küldi el újra (`ETag`, `304`).
+- Mindhárom kliens egyszer megismétli az elveszett olvasási kérést. Parancsot, például törlést, soha nem ismétel.
+- Adatbázishiba esetén az adatlap hibát jelez, nem üres részlistát mutat.
+- A Windows-kliensben a megszakadt kapcsolat nem számít a film végének, ezért nem vész el a folytatási pont. Hangoskönyvnél a lejátszás hiba után a könyvjelzőtől megy tovább.
+- Csere vagy hosszú leválasztás után minden eszköz ugyanarra a közös állapotra áll be. Hibás Popcorn-óra mellett sem vész el friss változás.
+- Ha a tévé nem tud a mentett helyre ugrani, a mentés megmarad.
+- A Folytatás sor az utolsó rész után a korábban kihagyott részt ajánlja.
+- Többrészes film első része után újra a következő rész lesz kijelölve.
+- A hangoskönyv könyvjelzője megmarad, ha keresésből egyetlen fejezetet hallgatsz végig. A fejezet végi elalvás után a következő fejezet indul.
+- Az új videók felvétele közben az ablak bezárható. A figyelő hibás TMDB-válasz után is fut, és minden kereséskor friss adatot kér.
+- Közös mappában a törlés nem viszi el a hasonló nevű másik film feliratát.
+- A Windows-kliensből egyszerre egy példány fut, így a lejátszási listák nem íródnak felül.
+
 ## 0.16.0 · 2027. január 1.
 
 - A megnézettség, a folytatási pontok és a kedvencek közösek a tévéken, a weben és a Windows-kliensben. Az adat a Popcornon, az NMJ-től külön fájlban van. A [bekapcsolásához](docs/A210.md#közös-állapot-bekapcsolása) egy mappa kell. Nélküle minden eszközönként marad.

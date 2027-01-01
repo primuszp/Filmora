@@ -4,6 +4,7 @@ import http.client
 import http.server
 import json
 import os
+import socket
 import sqlite3
 import subprocess
 import tempfile
@@ -92,6 +93,13 @@ with tempfile.TemporaryDirectory() as tmp:
             full.parent.mkdir(parents=True)
             full.write_bytes(b'NMJ')
             assert request('/album-art/1')==b'NMJ'
+            tag = '"%x-%x"' % (int(full.stat().st_mtime), 3)
+            assert request('/album-art/1',304,**{'If-None-Match':tag})==b''
+            assert request('/album-art/1',200,**{'If-None-Match':'"1-3"'})==b'NMJ'
+            # Silent connections, such as the spare ones of a browser, must not use up the workers.
+            idle = [socket.create_connection(('127.0.0.1',8095)) for _ in range(12)]
+            assert request('/health')
+            for connection in idle: connection.close()
             override=root/'album-art'/(song['key']+'.jpg')
             override.parent.mkdir()
             override.write_bytes(b'embedded')

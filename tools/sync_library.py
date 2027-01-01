@@ -425,14 +425,17 @@ def watch(share, folder, api, beat=3, rounds=None):
             if action not in ('scan', 'add') or not re.fullmatch('[0-9a-f]{32}', number) or result.stat().st_mtime - asked > 60:
                 continue
             print(f'{datetime.now():%H:%M:%S} {action}', flush=True)
+            if api and action == 'scan':
+                api.cache.clear()  # Next week's episode is not in last week's answer.
             try:
                 done, unsure, _, _ = run(share, folder, action == 'add', api)
                 answer(number, 'done', done=[text for _, text in done], unsure=[f"{p.rpartition('/')[2]}: {text}" for p, text in unsure])
             except SystemExit as e:
                 answer(number, 'error', text=str(e))
-            except (OSError, sqlite3.Error) as e:
+            except Exception as e:  # A cut or damaged answer must not stop the watcher.
                 print(type(e).__name__, flush=True)
                 answer(number, 'error', text='Hálózati hiba. Az adatbázis nem változott.')
+            time.sleep(beat * 2)  # The app reads the result every two seconds. The next request would overwrite it.
         except FileNotFoundError:
             time.sleep(beat)
         except (OSError, ValueError) as e:

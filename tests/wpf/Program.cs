@@ -32,7 +32,7 @@ try
     var history = new History(path);
     var a = history.For("alpha");
     a.Favorites.Add(2);
-    a.Mark(8, true);
+    a.Put("seen.1.1.1.8", "yes");
     a.SortIndex = 2;
     a.Positions[6] = 12000;
     history.Language = "en";
@@ -44,7 +44,7 @@ try
     Check(next.For("alpha").SortIndex == 2 && next.For("beta").SortIndex == 0, "library sort order");
     Check(next.Language == "en" && next.Theme == "light", "persist language and theme");
     Check(next.Volume == 35, "persist volume");
-    next.For("alpha").Mark(6, true);
+    next.For("alpha").Put("ms.seen.1.1.2.6", "0");
     Check(!next.For("alpha").Positions.ContainsKey(6), "mark clears resume point");
     Check(!next.For("beta").Seen.Contains(8), "separate libraries");
 }
@@ -68,7 +68,12 @@ finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
     Check(view.Next(show) == null && view.Continuing([show]).Count == 0, "finished series leaves the row");
     (sent, _) = view.Changes();
     view.Receive(new(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 1, []), sent);
-    Check(view.Dirty.Count == view.Shared.Count && view.Revision == 1, "a new Popcorn disk gets everything back");
+    Check(view.Dirty.Count == view.Shared.Count && view.Revision == 0, "a new Popcorn disk gets everything back and is read again");
+    long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    view.Receive(new(now, 2, [Entry("seen.7.1.1.71", "no", now - 1000), Entry("fav.7", "no", 5)]), []);
+    Check(!view.Seen.Contains(71) && !view.Dirty.ContainsKey("seen.7.1.1.71") && view.Favorites.Contains(7), "the later change wins over an unsent one");
+    Check(view.Next(show)!.Id == 71, "skipped episode after the last one");
+    Check(Viewing.Ended(7_150_000, 7_200_000) && !Viewing.Ended(2_400_000, 7_200_000) && Viewing.Ended(0, 0), "a lost connection is not the end");
 }
 if (args.Length != 0)
 {
