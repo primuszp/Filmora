@@ -117,6 +117,12 @@ const edge = [
       await page.waitForFunction(() => document.querySelector('img.panorama')?.naturalWidth >= 1000);
       await page.waitForSelector('.watch');
       assert(await fits());
+      assert(await page.evaluate(() => {
+        const back = document.getElementById('back'), style = getComputedStyle(back);
+        back.focus({ focusVisible: false });
+        const sum = (color) => color.match(/\d+/g).slice(0, 3).reduce((a, n) => a + +n, 0);
+        return Math.abs(sum(style.color) - sum(style.backgroundColor)) > 300;
+      }), 'readable back button');
       if (width < 720) assert((await page.$eval('.watch', (e) => e.href)).startsWith('vlc-x-callback:'));
       await page.screenshot({ path: path.join(shots, 'web-detail-' + width + '.jpg'), quality: 80 });
       await page.click('#back');

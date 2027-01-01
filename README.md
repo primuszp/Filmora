@@ -12,6 +12,18 @@ A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns
 
 The A-210 serves the catalogue and streams original files to the phone, TV or PC for local decoding. In **Popcorn HDMI** mode the A-210 itself decodes the video for a directly connected TV. The development PC can stay off in either case.
 
+## Screenshots
+
+| Samsung TV | Windows |
+| --- | --- |
+| [![Samsung TV](docs/images/en/tv.jpg)](docs/images/en/tv.jpg) | [![Windows](docs/images/en/windows.jpg)](docs/images/en/windows.jpg) |
+| **Browser** | **Music** |
+| [![Browser](docs/images/en/web.jpg)](docs/images/en/web.jpg) | [![Music](docs/images/en/music.jpg)](docs/images/en/music.jpg) |
+| **Series on the TV** | **Phone** |
+| [![Series on the TV](docs/images/en/tv-series.jpg)](docs/images/en/tv-series.jpg) | <img src="docs/images/en/phone.jpg" width="48%" alt="Library on a phone"> <img src="docs/images/en/phone-series.jpg" width="48%" alt="Episodes on a phone"> |
+
+*The titles and artwork are made up for these pictures.*
+
 [Start here](#start) · [Install the server](#install) · [Playback](#play) · [Architecture](#architecture) · [HTTP API](#api) · [Build and test](#build) · [Public source](#public) · [Troubleshooting](#help)
 
 <a id="start"></a>

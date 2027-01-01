@@ -1,6 +1,6 @@
 # Változásnapló
 
-## Kiadatlan
+## 0.16.1 · 2027. január 1.
 
 - A kiszolgáló terheléskor nem utasít el kérést, hanem sorba állítja. A böngészők üres tartalék kapcsolatai nem foglalnak el feldolgozót.
 - A weboldal és a borítók változatlan példányát a kiszolgáló nem küldi el újra (`ETag`, `304`).
@@ -15,6 +15,7 @@
 - Az új videók felvétele közben az ablak bezárható. A figyelő hibás TMDB-válasz után is fut, és minden kereséskor friss adatot kér.
 - Közös mappában a törlés nem viszi el a hasonló nevű másik film feliratát.
 - A Windows-kliensből egyszerre egy példány fut, így a lejátszási listák nem íródnak felül.
+- Érintéssel vagy egérrel megnyitott webes adatlapon újra olvasható a **Katalógus** gomb felirata.
 
 ## 0.16.0 · 2027. január 1.
 

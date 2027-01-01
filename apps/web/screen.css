@@ -905,6 +905,10 @@ a:focus-visible {
 .detail-tools .action {
   background: #101b2cda;
 }
+/* Opened by touch or mouse: focused, but it keeps the dark background. */
+.detail-tools .action:focus:not(:focus-visible, :hover) {
+  color: var(--text);
+}
 #detail-body {
   min-height: 100vh;
 }

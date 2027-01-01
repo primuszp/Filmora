@@ -12,6 +12,18 @@
 
 Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a telefonnak, tévének vagy számítógépnek. A **Popcorn HDMI** módban maga az A-210 dekódolja a videót a hozzá csatlakoztatott tévé számára. A fejlesztői számítógépet mindkét esetben kikapcsolhatod.
 
+## Képernyőképek
+
+| Samsung TV | Windows |
+| --- | --- |
+| [![Samsung TV](docs/images/hu/tv.jpg)](docs/images/hu/tv.jpg) | [![Windows](docs/images/hu/windows.jpg)](docs/images/hu/windows.jpg) |
+| **Böngésző** | **Zene** |
+| [![Böngésző](docs/images/hu/web.jpg)](docs/images/hu/web.jpg) | [![Zene](docs/images/hu/music.jpg)](docs/images/hu/music.jpg) |
+| **Sorozat a tévén** | **Telefon** |
+| [![Sorozat a tévén](docs/images/hu/tv-series.jpg)](docs/images/hu/tv-series.jpg) | <img src="docs/images/hu/phone.jpg" width="48%" alt="Filmtár telefonon"> <img src="docs/images/hu/phone-series.jpg" width="48%" alt="Epizódok telefonon"> |
+
+*A címek és a képek kitaláltak, csak a bemutatóhoz készültek.*
+
 [Első lépések](#start) · [Telepítés](#install) · [Használat](#play) · [Architektúra](#architecture) · [HTTP API](#api) · [Fordítás és tesztelés](#build) · [Nyilvános kiadás](#public) · [Hibaelhárítás](#help)
 
 <a id="start"></a>
