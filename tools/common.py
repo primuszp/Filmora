@@ -44,7 +44,7 @@ def translations():
 def client_js(name, mapping):
     language = (ROOT / 'apps/shared/i18n.js').read_text(encoding='utf-8')
     shared = language.replace('/* FILMORA_LOCALES */ {}', translations())
-    for part in ('net', 'theme', 'catalog', 'remove', 'music'):
+    for part in ('net', 'theme', 'catalog', 'remove', 'plex', 'music'):
         shared += '\n' + (ROOT / f'apps/shared/{part}.js').read_text(encoding='utf-8')
     js = (ROOT / 'apps' / name / 'app.js').read_text(encoding='utf-8')
     return js.replace('/* FILMORA_SHARED */',shared.replace('window.filmoraArtwork',json.dumps(mapping)))

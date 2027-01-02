@@ -15,7 +15,7 @@
     "test:web": "node tests/web/web.cjs && node tests/web/web-layout.cjs",
     "test:live": "node tests/web/web-layout.cjs --live",
     "test:locales": "python -X utf8 tests/shared/locales.py",
-    "test": "npm run test:locales && npm run build:web && npm run stage:tv && node tests/shared/portable.cjs && node tests/shared/sync.cjs && npm run test:tv && npm run test:web",
+    "test": "npm run test:locales && npm run build:web && npm run stage:tv && node tests/shared/portable.cjs && node tests/shared/sync.cjs && node tests/shared/plex.cjs && npm run test:tv && npm run test:web",
     "build:desktop": "powershell.exe -NoProfile -File tools/build_desktop.ps1",
     "test:playback": "npm run build:web && node tests/web/playback.cjs && node tests/web/playback.cjs --mkv && node tests/web/playback.cjs --avi",
     "test:desktop": "dotnet run --project tests/wpf/Checks.csproj",

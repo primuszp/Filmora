@@ -3,7 +3,8 @@
   const $ = (id) => document.getElementById(id);
   const base = '{{JUKEBOX_URL}}';
   const api = window.webapis && window.webapis.avplay;
-  let titles = [],
+  let popcorn = [],
+    titles = [],
     list = [],
     videos = [],
     mode = 'loading',
@@ -52,17 +53,20 @@
   function scene(id) {
     return 'scene-' + catalog.artwork(id) + '.jpg';
   }
+  function posterOf(x) {
+    return x.posterUrl || base + '/poster/' + Number(x.id) + '?large=2';
+  }
   function cover(x, detail = false) {
     let c = make('div', 'cover');
     if (detail && x.poster) {
       let im = make('img');
       im.alt = '';
-      im.src = base + '/poster/' + Number(x.id) + '?large=2';
+      im.src = posterOf(x);
       im.onload = () => c.appendChild(im);
     } else if (x.poster) {
       const im = make('img');
       im.alt = '';
-      pictures.add(im, base + '/poster/' + Number(x.id) + '?large=2', c, (ok) => ok && c.appendChild(im));
+      pictures.add(im, posterOf(x), c, (ok) => ok && c.appendChild(im));
     } else if (catalog.artwork(x.id) != null) {
       c.classList.add('custom');
       c.dataset.title = clean(x.title);
@@ -81,11 +85,11 @@
     hero.style.backgroundImage = '';
     if (!x) return;
     const path = x.wallpaper
-      ? base + '/wallpaper/' + Number(x.id)
+      ? x.wallpaperUrl || base + '/wallpaper/' + Number(x.id)
       : catalog.artwork(x.id) != null
         ? scene(x.id)
         : x.poster
-          ? base + '/poster/' + Number(x.id) + '?large=2'
+          ? posterOf(x)
           : '';
     if (path) hero.style.backgroundImage = 'url("' + path + '")';
   }
@@ -128,6 +132,20 @@
     });
     sort.id = 'sort';
     bar.appendChild(sort);
+    if (plex.ready) {
+      const source = btn(plex.source() === 'all' ? '' : 'chosen', plex.source() === 'all' ? ui.text('source') : plex.name(plex.source()), () => {
+        saveState('source', plex.sources[(plex.sources.indexOf(plex.source()) + 1) % plex.sources.length]);
+        titles = plex.choose(popcorn);
+        genre = '';
+        filter(tab);
+        focusTab();
+        $('source').focus();
+        hint(ui.text('okChangeSource'));
+      });
+      source.id = 'source';
+      source.setAttribute('aria-label', ui.text('source') + ' ' + plex.name(plex.source()));
+      bar.appendChild(source);
+    }
     tool('genres', ui.genre(genre) || ui.text('genres'), genre);
     tool('find', query ? '„' + query + '”' : ui.text('search'), query);
   }
@@ -214,6 +232,16 @@
         b.dataset.themeName = name;
         b.setAttribute('aria-pressed', String(theme.current === name));
       }
+      choice('Plex');
+      const link = add(plex.linked ? ui.text('plexDisconnect') : ui.text('plexConnect'), () => {
+        const reload = () => {
+          $('browse').hidden = true;
+          load();
+        };
+        if (!plex.linked) return plex.connect(link, reload);
+        plex.disconnect();
+        reload();
+      }, 'plex-link');
       if (canPower) {
         choice('Popcorn');
         const reboot = add(ui.text('powerReboot'), () => confirmPower('reboot', base, reboot), 'power-reboot');
@@ -333,7 +361,7 @@
         make(
           'div',
           going.has(x.id) ? 'meta going' : 'meta',
-          going.has(x.id) ? '▶ ' + going.get(x.id) : [x.type === '2' ? ui.text('seriesKind') : x.year, x.rating ? '★ ' + Number(x.rating).toFixed(1) : '']
+          going.has(x.id) ? '▶ ' + going.get(x.id) : [x.type === '2' ? ui.text('seriesKind') : x.year, x.rating ? '★ ' + Number(x.rating).toFixed(1) : '', x.plex ? 'Plex' : '']
             .filter(Boolean)
             .join('   ·   '),
         ),
@@ -374,12 +402,14 @@
     getJson(base + '/api/catalog')
       .then((data) => {
         if (token !== req) return;
-        titles = catalog.load(data);
+        popcorn = catalog.load(data);
+        titles = plex.choose(popcorn);
         canPower = !!data.canPower;
         if (!titles.length) throw Error(ui.text('emptyCatalog'));
         note('');
         filter(0);
         catalog.share(base, remoteChange);
+        if (plex.linked && !plex.ready) plex.load().then(showPlex, (e) => note(e.message));
       })
       .catch((e) => {
         if (token !== req) return;
@@ -388,12 +418,26 @@
         hint('Filmora   ·   ' + base + '      ' + ui.text('backExit'));
       });
   }
+  // Plex answers later than the Popcorn. The place of the focus is kept.
+  function showPlex() {
+    titles = plex.choose(popcorn);
+    if (mode !== 'grid' && mode !== 'tabs') return;
+    const id = (document.activeElement || {}).id, inTabs = mode === 'tabs';
+    arrange();
+    tabs();
+    if ($('music-room')) return;
+    grid();
+    if (!inTabs) return;
+    focusTab();
+    if (id && $(id)) $(id).focus();
+  }
   function openTitle() {
     let token = ++req;
     mode = 'loading';
     note(ui.text('loadingDetails'), 0);
     catalog.exchange();
-    getJson(base + '/api/title/' + Number(list[idx].id))
+    const id = Number(list[idx].id);
+    (plex.owns(id) ? plex.title(id) : getJson(base + '/api/title/' + id))
       .then((x) => {
         if (token !== req) return;
         videos = catalog.videos(x);
@@ -423,6 +467,7 @@
           ui.genres(x.genre),
           Number(x.rating) > 0 ? '★ ' + Number(x.rating).toFixed(1) : '',
           videos.length > 1 ? ui.count('part', videos.length) : catalog.runtime(videos[0]),
+          x.plex ? 'Plex' : '',
         ];
         col.appendChild(make('div', 'meta', meta.filter(Boolean).join('   ·   ')));
         if (x.summary) col.appendChild(make('p', 'summary', clean(x.summary)));
@@ -451,10 +496,10 @@
         }
         prepareList(x, col);
       })
-      .catch(() => {
+      .catch((e) => {
         if (token === req) {
           grid();
-          note(ui.text('couldNotLoadDetails'));
+          note(e.plex ? e.message : ui.text('couldNotLoadDetails'));
         }
       });
   }
@@ -837,13 +882,13 @@
   }
   function externalTracks(token) {
     const id = playing.id;
-    getJson(base + '/api/subtitles/' + id)
+    (playing.plex ? plex.subtitles(playing) : getJson(base + '/api/subtitles/' + id))
       .then((x) => {
         if (token !== req || !ready) return;
         for (let f of x.subtitles || []) {
           if (!Number.isInteger(f.id) || f.id < 0) continue;
           let t = info({ extra_info: { language: f.lang, forced: f.forced, label: f.label } });
-          t.url = base + '/subtitle/' + id + '/' + f.id;
+          t.url = f.url || base + '/subtitle/' + id + '/' + f.id;
           t.label += ' ' + ui.text('external');
           subs.push(t);
         }
@@ -1085,7 +1130,7 @@
     }
     loadTimer = setTimeout(() => fail(ui.text('tvPlaybackError')), 25000);
     try {
-      api.open(base + '/video/' + playing.id);
+      api.open(playing.url || base + '/video/' + playing.id);
       api.setDisplayRect(0, 0, 1920, 1080);
       try {
         api.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');

@@ -12,6 +12,7 @@
 .remove-box h2 { font-size: 1.35em; margin: 0 0 .6em; line-height: 1.25; }
 .remove-box strong { color: var(--accent-text); overflow-wrap: anywhere; }
 .remove-box p { color: var(--muted); margin: .9em 0; font-size: .96em; line-height: 1.45; }
+.remove-box .plex-code { display: block; text-align: center; font-size: 2.6em; letter-spacing: .22em; min-height: 1.3em; }
 .remove-files { max-height: 30vh; overflow-y: auto; font-size: .85em; line-height: 1.45; color: var(--muted); }
 .remove-files div { padding: .5em 0; border-top: 1px solid var(--rule); word-break: break-word; }
 .remove-actions { display: flex; margin-top: 1.2em; gap: .8em; }

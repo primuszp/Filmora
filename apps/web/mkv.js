@@ -75,7 +75,7 @@
       }
       const p = new shaka.Player();
       mkv = { player: p, ready: false, note: '' };
-      const sidecars = getJson('/api/subtitles/' + video.id).catch(() => ({}));
+      const external = sidecars(video).catch(() => []);
       p.configure({
         preferredAudioLanguage: pref.audio === 'auto' ? '' : pref.audio,
         abr: { enabled: false },
@@ -96,7 +96,7 @@
       if (window.WebAssembly && window.Worker && !p.getVariantTracks().some(t => t.audioCodec)) {
         closeMkv();
         await releasing;
-        if (alive()) beginStream(video, token, playerVideo, '/video/' + video.id, true);
+        if (alive()) beginStream(video, token, playerVideo, mediaUrl(video), true);
         return;
       }
       mkv.ready = true;
@@ -110,11 +110,10 @@
         $('playstatus').textContent = ui.text('tapToPlay');
         revealChrome();
       });
-      for (const s of (await sidecars).subtitles || []) {
+      for (const s of await external) {
         if (!alive()) return;
-        const url = location.origin + '/subtitle/' + video.id + '/' + s.id;
         try {
-          await p.addTextTrackAsync(url, s.lang || 'und', 'subtitles', 'text/vtt', '', s.label, !!s.forced);
+          await p.addTextTrackAsync(s.src, s.lang || 'und', 'subtitles', 'text/vtt', '', s.label, !!s.forced);
         } catch { if (alive()) mkv.note = ui.text('externalTrackError'); }
       }
       if (!alive()) return;

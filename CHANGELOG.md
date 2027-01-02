@@ -3,6 +3,7 @@
 ## Kiadatlan
 
 - A hangoskönyvek kategória és azon belül gyűjtemény szerint szűrhetők a tévén, a weben és a Windows-kliensben. Az adat a könyv műfaja, új adatbázismező nem kell hozzá.
+- A Plex második forrásként csatlakoztatható mindhárom kliensben, kódos belépéssel. A közös címek egyszer szerepelnek, a megnézettség és a folytatási pont átjön a Plexből.
 
 ## 0.16.1 · 2027. január 1.
 

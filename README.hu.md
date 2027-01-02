@@ -157,6 +157,20 @@ A 0.12.0-s verziótól a böngészőpárosítás külön bekapcsolható. A `dele
 
 A **Beállítások** menüben válaszd a **Popcorn újraindítása** vagy a **Popcorn kikapcsolása** gombot, majd erősítsd meg. A tévén a menü a fogaskerék ikonról nyílik. Minden eszközön leáll a lejátszás. A kikapcsolt Popcorn a Filmorából nem kapcsolható be újra.
 
+### Plex mint második forrás
+
+A Filmora a Popcorn mellett egy otthoni Plex Media Server filmjeit és sorozatait is megmutatja és lejátssza.
+
+1. A **Beállítások** menüben válaszd a **Plex csatlakoztatása** gombot.
+2. A megjelenő kódot írd be a telefonodon vagy a gépeden a `plex.tv/link` oldalon. A jelszavadat a Filmora nem kéri és nem látja.
+3. A lista fölött megjelenő **Forrás** választóval a Popcorn, a Plex vagy mindkettő címei láthatók.
+
+- Ami mindkét helyen megvan, egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
+- Az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
+- A Plexet futtató gép legyen bekapcsolva, és a filmeket tartalmazó meghajtó csatlakoztatva. A lejátszás az otthoni hálózaton működik, átkódolás nélkül.
+- Minden eszközt külön kell csatlakoztatni. A **Plex leválasztása** az adott eszköz kulcsát törli.
+- A Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk.
+
 ### Téma és a Popcorn állapota
 
 A **Beállítások** menüben *Sötétkék*, *Fekete* és *Világos* téma közül választhatsz. A váltás azonnal érvényes, és azon az eszközön marad meg. Ugyanitt látod a szabad helyet és a bekapcsolás óta eltelt időt. A lemez állapota és hőmérséklete akkor jelenik meg, ha a Popcornon van [friss lemezjelentés](docs/A210.md#a-popcorn-állapota).
@@ -347,6 +361,7 @@ A forrásarchívumból kimaradnak a Git-előzmények és a nem követett fájlok
 | A folyamat válaszol, de hiányoznak a címek | Az `/api/catalog` válasza, kiválasztott meghajtó, kis- és nagybetűk a mappanévben, relatív NMJ-útvonalak, a 99-es felhasználó olvasási jogai. Várd meg az NMJ-frissítés végét. |
 | Nincs kép vagy csak hang van | iOS-en próbáld meg a VLC-t. A kiválasztott lejátszónak támogatnia kell az eredeti fájlformátumot és a kodekeket. |
 | Eltűntek az előzmények | Ellenőrizd a böngészőben a címet és a portot, a helyi tárat, valamint a frissítéskor megtartott gyűjteményazonosítót. |
+| A Plexes cím nem indul | A Plexet futtató gép, a filmek meghajtója és az azonos otthoni hálózat. |
 | A tévé elutasítja a telepítést | Ellenőrizd a fejlesztői gép címét, a tévé kapcsolatát, a DUID-t, a szerzői tanúsítványt és a terjesztői profilt. |
 
 További útmutatók · [A-210](docs/A210.md) · [Windows](docs/wpf/README.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Az NMJ választása](docs/decisions/001-portable-nmj.md) · [Fejlesztés](CONTRIBUTING.md) · [Változásnapló](CHANGELOG.md)

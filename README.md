@@ -157,6 +157,20 @@ To enable this feature on 0.12.0 or later, put the management computer first in 
 
 Open **Settings**, choose **Restart Popcorn** or **Turn off Popcorn**, then confirm. On TV the gear icon opens the menu. Playback stops on every device. Filmora cannot turn the Popcorn on again.
 
+### Plex as a second source
+
+Filmora can also list and play the movies and series of a Plex Media Server at home.
+
+1. In **Settings**, choose **Connect Plex**.
+2. Enter the code on `plex.tv/link` on your phone or computer. Filmora never asks for or sees your password.
+3. Use the **Source** menu above the list to show the Popcorn, Plex or both.
+
+- A title found in both places is listed once and plays from the Popcorn. A series also appears from Plex when Plex has more episodes.
+- Opening a title imports its watched marks and resume point from Plex. Filmora does not write back to Plex.
+- The computer running Plex must be on and the drive holding the files connected. Playback works on the home network, without transcoding.
+- Connect each device separately. **Disconnect Plex** removes the key of that device.
+- Plex titles cannot be deleted from Filmora, and Popcorn HDMI, external VLC and sending to a TV are not offered for them.
+
 ### Theme and Popcorn status
 
 **Settings** offers *Dark blue*, *Black* and *Light* themes. The choice applies at once and stays on that device. The same menu shows free disk space and uptime. Disk health and temperature appear when the Popcorn has a [recent disk report](docs/A210.md#a-popcorn-állapota).

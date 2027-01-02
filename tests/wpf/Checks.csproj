@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
@@ -8,6 +9,7 @@
   <ItemGroup><Compile Remove="DesktopCheck.cs"/><Compile Include="../../apps/wpf/Catalog.cs" Link="Catalog.cs" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../../apps/wpf/Ui.cs" Link="Ui.cs" />
+    <Compile Include="../../apps/wpf/Plex.cs" Link="Plex.cs" />
     <EmbeddedResource Include="../../locales/*.json" LogicalName="Filmora.Locales.%(Filename).json" WithCulture="false" />
   </ItemGroup>
 </Project>

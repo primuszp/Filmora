@@ -36,7 +36,7 @@
   /* FILMORA_TV */
   /* FILMORA_DEVICES */
   function mediaUrl(v) {
-    return location.origin + '/video/' + v.id;
+    return v.url || location.origin + '/video/' + v.id;
   }
   function vlcUrl(v) {
     return 'vlc-x-callback://x-callback-url/stream?url=' + encodeURIComponent(mediaUrl(v));
@@ -123,7 +123,7 @@
     : null;
   function artwork(item) {
     var a = make('div', 'art', item.title),
-      url = item.poster ? '/poster/' + Number(item.id) + '?large=2' : scenes[catalog.artwork(item.id)];
+      url = item.posterUrl || (item.poster ? '/poster/' + Number(item.id) + '?large=2' : scenes[catalog.artwork(item.id)]);
     if (!url) return a;
     var img = make('img');
     img.alt = '';
@@ -146,7 +146,7 @@
   }
   function hero(x) {
     var main = make('div', 'detail-main');
-    var url = x.wallpaper ? '/wallpaper/' + Number(x.id) : scenes[catalog.artwork(x.id)];
+    var url = x.wallpaperUrl || (x.wallpaper ? '/wallpaper/' + Number(x.id) : scenes[catalog.artwork(x.id)]);
     if (url) {
       var bg = make('img', 'panorama');
       bg.alt = '';
@@ -166,6 +166,7 @@
       x.type === '2' ? ui.count('episode', x.videos.length) : '',
       x.videos.length === 1 ? catalog.runtime(x.videos[0]) : '',
       x.rating > 0 ? '★ ' + Number(x.rating).toFixed(1) : '',
+      x.plex ? 'Plex' : '',
     ];
     col.appendChild(make('p', 'detail-meta', m.filter(Boolean).join('  ·  ')));
     if (x.summary) {
@@ -227,6 +228,7 @@
       b.appendChild(name);
       var meta = x.type === '2' ? ui.count('episode', x.playable || x.count) : x.year || ui.text('movie');
       if (x.rating > 0) meta += ' · ★ ' + x.rating.toFixed(1);
+      if (x.plex) meta += ' · Plex';
       const go = going.get(x.id);
       b.appendChild(make('span', go ? 'card-meta going' : 'card-meta', go ? '▶ ' + catalog.continueLabel(go) : meta));
       b.onclick = function () {
@@ -240,6 +242,38 @@
     $('status').textContent = f.length ? '' : ui.text('noResults');
     $('status').hidden = !!f.length;
   }
+  // Everything below the chosen source: the titles, their genres and the source menu itself.
+  let popcorn = [];
+  function showSource() {
+    all = plex.choose(popcorn);
+    $('source').hidden = !plex.ready;
+    $('source').value = plex.source();
+    $('plex-link').textContent = plex.linked ? ui.text('plexDisconnect') : ui.text('plexConnect');
+    $('plex-note').hidden = !plex.linked || plex.ready;
+    const menu = $('genres'), chosen = menu.value;
+    while (menu.length > 1) menu.remove(1);
+    for (const genre of catalog.genres(all)) menu.add(new Option(ui.genre(genre), genre));
+    menu.value = chosen;
+    if (menu.selectedIndex < 0) menu.value = '';
+    render();
+  }
+  // Plex answers later than the Popcorn. An open title stays open, and the focus stays on its card.
+  function showPlex() {
+    const id = document.activeElement.dataset.id;
+    showSource();
+    const same = id && $('grid').querySelector('[data-id="' + id + '"]');
+    if (same) same.focus({ preventScroll: true });
+  }
+  for (const id of plex.sources) $('source').add(new Option(plex.name(id), id));
+  $('source').onchange = () => {
+    saveLocal('source', $('source').value);
+    showSource();
+  };
+  $('plex-link').onclick = () => {
+    if (!plex.linked) return plex.connect($('plex-link'), () => { showSource(); $('plex-link').focus(); });
+    plex.disconnect();
+    showSource();
+  };
   function watchBadge(p, total) {
     return !p || !p.seen ? '' : p.seen >= total ? '✓' : p.seen + ' / ' + total;
   }
@@ -504,12 +538,14 @@
     }
   }
   function episodeRow(x, v) {
-    const unit = make('div', 'episode-row' + (iosDevice ? ' ios-episode' : ''));
+    // The address of a Plex file contains the user's key, so it is not handed to other players.
+    const vlc = iosDevice && !x.plex;
+    const unit = make('div', 'episode-row' + (vlc ? ' ios-episode' : ''));
     const ext = String(v.format || '').toLowerCase();
     const mime = { avi: 'video/x-msvideo', mkv: 'video/x-matroska' }[ext];
-    const preferVlc = iosDevice && mime && !useMkv(v) && !canUseAvi(v) && !playerVideo.canPlayType(mime);
+    const preferVlc = vlc && mime && !useMkv(v) && !canUseAvi(v) && !playerVideo.canPlayType(mime);
     const b = make(
-      iosDevice ? 'a' : 'button',
+      vlc ? 'a' : 'button',
       'episode' + (x.type !== '2' && x.videos.length === 1 ? ' watch' : ''),
     );
     const name = clean(v.title);
@@ -527,20 +563,20 @@
     b.appendChild(text);
     const fmt = [x.videos.length > 1 ? catalog.runtime(v) : '', ...catalog.specs(v)].filter(Boolean).join('  ·  ');
     b.appendChild(make('span', 'ep-meta', fmt));
-    b.setAttribute('aria-label', label + (iosDevice ? ' ' + ui.text('playInVlc') : ' – ' + fmt));
-    if (iosDevice) {
+    b.setAttribute('aria-label', label + (vlc ? ' ' + ui.text('playInVlc') : ' – ' + fmt));
+    if (vlc) {
       b.href = vlcUrl(v);
       b.appendChild(make('span', 'vlc-label', preferVlc ? ui.text('vlcRecommended') : 'VLC'));
       b.onclick = () => prepareVlc(v);
     } else {
-      b.title = ui.text('playDirectlyFromThePopcorn');
+      b.title = x.plex ? ui.text('playFromPlex') : ui.text('playDirectlyFromThePopcorn');
       b.onclick = () => {
         previousPlay = b;
         play(v);
       };
     }
     unit.appendChild(b);
-    if (iosDevice) {
+    if (vlc) {
       const browser = make('button', 'action browser-play', ui.text('browserPlay'));
       browser.title = ui.text('playDirectlyInTheBrowser');
       browser.setAttribute('aria-label', label + ' ' + ui.text('popcornDirectlyInTheBrowser'));
@@ -566,17 +602,7 @@
       } : openBrowser;
       unit.appendChild(browser);
     }
-    const remote = make('button', 'hdmi-play', 'Popcorn HDMI');
-    remote.prepend(make('span', 'tv-icon'));
-    remote.title = ui.text('hdmiPlay');
-    remote.setAttribute('aria-label', label + ' – ' + remote.title);
-    remote.onclick = () => openPopcorn(x, v);
-    unit.appendChild(remote);
-    const cast = make('button', 'send-tv', ui.text('sendToTv'));
-    cast.prepend(make('span', 'tv-icon'));
-    cast.setAttribute('aria-label', label + ' ' + ui.text('sendToTvSuffix'));
-    cast.onclick = () => showTV(x, v);
-    unit.appendChild(cast);
+    if (!x.plex) unit.append(hdmiButton(x, v, label), castButton(x, v, label));
     const mark = make('button', 'mark');
     mark.id = 'mark-' + v.id;
     mark.onclick = () => {
@@ -586,6 +612,21 @@
     };
     unit.appendChild(mark);
     return unit;
+  }
+  function hdmiButton(x, v, label) {
+    const remote = make('button', 'hdmi-play', 'Popcorn HDMI');
+    remote.prepend(make('span', 'tv-icon'));
+    remote.title = ui.text('hdmiPlay');
+    remote.setAttribute('aria-label', label + ' – ' + remote.title);
+    remote.onclick = () => openPopcorn(x, v);
+    return remote;
+  }
+  function castButton(x, v, label) {
+    const cast = make('button', 'send-tv', ui.text('sendToTv'));
+    cast.prepend(make('span', 'tv-icon'));
+    cast.setAttribute('aria-label', label + ' ' + ui.text('sendToTvSuffix'));
+    cast.onclick = () => showTV(x, v);
+    return cast;
   }
   function drawSeason(x, n, focus) {
     season = n;
@@ -666,7 +707,7 @@
       };
     }
     container.appendChild(rows);
-    if (iosDevice) container.appendChild(makeIosHelp());
+    if (iosDevice && !x.plex) container.appendChild(makeIosHelp());
     const next = catalog.next(x.id, x.videos);
     const remembered = next ? seasonOf(next) : readLocal('season.' + x.id);
     const chosen =
@@ -711,7 +752,7 @@
     catalog.exchange();
     $('back').focus();
     window.scrollTo(0, 0);
-    getJson('/api/title/' + id)
+    (plex.owns(id) ? plex.title(id) : getJson('/api/title/' + id))
       .then(function (x) {
         if (token !== requestId) return;
         x.title = clean(x.title);
@@ -722,13 +763,13 @@
         untouched = true;
         showFavorite(id);
         const remove = $('remove-film');
-        remove.hidden = (!x.canDelete && $('device-settings').hidden) || x.type !== '1';
+        remove.hidden = x.plex || (!x.canDelete && $('device-settings').hidden) || x.type !== '1';
         const preview = () => {
           if (token !== requestId || currentTitle?.id !== x.id) return;
           confirmRemoval({ ...x, canDelete:true }, '', remove, () => {
-            all = all.filter(t => t.id !== x.id);
+            popcorn = popcorn.filter(t => t.id !== x.id);
             back();
-            render();
+            showSource();
           });
         };
         remove.onclick = () => x.canDelete ? preview() : devices.open(preview);
@@ -736,9 +777,9 @@
           x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
         if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
       })
-      .catch(function () {
+      .catch(function (e) {
         if (token === requestId)
-          $('detail-body').textContent = ui.text('couldNotLoadDataTryAgain');
+          $('detail-body').replaceChildren(make('p', 'detail-error', e.plex ? e.message : ui.text('couldNotLoadDataTryAgain')));
       });
   }
   var langs = {
@@ -924,7 +965,7 @@
     var token = playToken;
     $('player').hidden = false;
     $('playing').textContent = v.title;
-    $('playstatus').textContent = ui.text('loadingFromThePopcorn');
+    $('playstatus').textContent = v.plex ? ui.text('loadingFromPlex') : ui.text('loadingFromThePopcorn');
     if (iosDevice) {
       streamTimer = setTimeout(() => {
         if (token === playToken && activeVideo && playerVideo.readyState < 2)
@@ -932,19 +973,28 @@
       }, canUseAvi(v) ? 25000 : 12000);
     }
     var el = $('video'),
-      uri = '/video/' + v.id;
+      uri = v.url || '/video/' + v.id;
     scrubbing = false;
     el.defaultPlaybackRate = 1;
     el.playbackRate = 1;
     $('rate').value = '1';
     paintTransport();
-    $('stream-url').value = mediaUrl(v);
-    $('vlc-open').hidden = !iosDevice;
-    if (iosDevice) $('vlc-open').href = vlcUrl(v);
+    $('send-tv').hidden = $('external-toggle').hidden = !!v.plex;
+    $('stream-url').value = v.plex ? '' : mediaUrl(v);
+    $('vlc-open').hidden = !iosDevice || !!v.plex;
+    if (iosDevice && !v.plex) $('vlc-open').href = vlcUrl(v);
     enterCinema();
     if (releasing) {
       releasing.then(() => { if (token === playToken) beginStream(v, token, el, uri); });
     } else beginStream(v, token, el, uri);
+  }
+  // External subtitles with an address that the browser can read.
+  async function sidecars(v) {
+    const rows = (await (v.plex ? plex.subtitles(v) : getJson('/api/subtitles/' + v.id))).subtitles || [];
+    const ready = await Promise.all(rows.map(async (s) => ({
+      ...s, src: s.url ? await plex.vtt(s.url).catch(() => '') : location.origin + '/subtitle/' + v.id + '/' + s.id,
+    })));
+    return ready.filter((s) => s.src);
   }
   function beginStream(v, token, el, uri, convertAudio = false) {
     if (!convertAudio && useMkv(v)) {
@@ -974,10 +1024,10 @@
           revealChrome();
         }
       });
-    getJson('/api/subtitles/' + v.id)
+    sidecars(v)
       .then(function (d) {
         if (token !== playToken) return;
-        (d.subtitles || []).forEach(function (s) {
+        d.forEach(function (s) {
           var tr = make('track');
           tr.kind = 'subtitles';
           tr.srclang = s.lang || 'und';
@@ -985,7 +1035,7 @@
             (langs[s.lang] || s.label || ui.text('externalSubtitles')) +
             (s.forced ? ' · ' + ui.text('forced') : '') +
             (s.lang ? ' · ' + s.label : '');
-          tr.src = '/subtitle/' + v.id + '/' + s.id;
+          tr.src = s.src;
           tr.addEventListener('error', function () {
             if (token === playToken) {
               tr.remove();
@@ -1107,7 +1157,7 @@
       !currentTitle ||
       !activeVideo ||
       currentTitle.id !== activeTitleId ||
-      (avi ? !playerVideo.ended : mkv ? !mkv.ready || !playerVideo.ended : playerVideo.getAttribute('src') !== '/video/' + activeVideo.id)
+      (avi ? !playerVideo.ended : mkv ? !mkv.ready || !playerVideo.ended : playerVideo.getAttribute('src') !== (activeVideo.url || '/video/' + activeVideo.id))
     )
       return;
     saveLocal(catalog.resumeKey(activeTitleId, activeVideo), '0');
@@ -1270,7 +1320,7 @@
     $('playstatus').textContent = message;
     $('playstatus').classList.add('warning');
     optionsOpen(true);
-    if (iosDevice) {
+    if (iosDevice && !(activeVideo && activeVideo.plex)) {
       leaveNative();
       setCinema(false);
       $('external-panel').hidden = false;
@@ -1448,12 +1498,12 @@
   });
   getJson('/api/catalog')
     .then(function (d) {
-      all = catalog.load(d);
+      popcorn = all = catalog.load(d);
       $('device-settings').hidden = !d.canPair;
       $('power').hidden = !d.canPair && !d.canPower;
       $('sort').value = catalog.order();
-      for (const genre of catalog.genres(all)) $('genres').add(new Option(ui.genre(genre), genre));
-      render();
+      showSource();
+      if (plex.linked) plex.load().then(showPlex, showPlex);
       catalog.share('', remoteChange);
       var first = $('grid').querySelector('button');
       if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });

@@ -25,6 +25,10 @@ A **Minden**, **Filmek**, **Sorozatok**, **Kedvencek** és **Zenék** gomb egy s
 
 Érints meg egy albumborítót, majd válassz egy számot vagy a teljes album lejátszását. Az alsó sávban az előző szám, a lejátszás vagy szünet és a következő szám vezérlői találhatók. A csúszkával egy adott időpontra ugorhatsz. A **＋** gombbal listát készíthetsz. A lista eltávolítása meghagyja a zenefájlokat.
 
+## Plex
+
+A Plex csatlakoztatását a [használati útmutató](../Usage.md#plex-mint-második-forrás) írja le. A Plex kulcsa a böngésző helyi tárába kerül, ezért közös gépen ne csatlakoztasd.
+
 ## Helyi adatok és jogosultságok
 
 A kedvenceket, a megnézettséget és a listákat a böngésző tárolja. Ha a Popcornon be van kapcsolva a közös állapot, a listák kivételével a többi eszközzel is egyeztet. A **Folytatás** sor egy címe az adatlapot nyitja meg, a következő résznél. Frissítés után először töltsd újra az oldalt. A webhely adatainak törlésével a helyi listák és a párosítás is elveszhetnek.

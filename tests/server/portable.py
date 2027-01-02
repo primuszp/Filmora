@@ -52,8 +52,8 @@ def request(path, status=200, method='GET', body=None, **headers):
     r = c.getresponse()
     content = r.read()
     if path == '/':
-        assert "media-src 'self' blob: data:;" in r.getheader('Content-Security-Policy')
-        assert "connect-src 'self' http://127.0.0.1:8008/playback;" in r.getheader('Content-Security-Policy')
+        assert "media-src 'self' blob: data: http://*:32400 https://*.plex.direct:32400;" in r.getheader('Content-Security-Policy')
+        assert "connect-src 'self' http://127.0.0.1:8008/playback https://plex.tv http://*:32400 https://*.plex.direct:32400;" in r.getheader('Content-Security-Policy')
     c.close()
     assert r.status==status,(path,r.status,content[:120])
     return content

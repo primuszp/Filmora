@@ -86,7 +86,7 @@ const edge = [
       console.log('Toolbar heights', width, heights);
       assert.deepEqual(heights, [44, 44, 44, 44]);
       const controls = await page.$$eval(
-        '.controls > select,.controls > input,.controls > button',
+        '.controls > select:not([hidden]),.controls > input,.controls > button',
         (els) => els.map((e) => [e.offsetWidth, e.offsetTop]),
       );
       assert(
@@ -94,9 +94,12 @@ const edge = [
         JSON.stringify(controls),
       );
       assert.equal(new Set(controls.map(([, top]) => top)).size, width <= 720 ? 2 : 1);
+      // The continue row can push the posters below the screen, where they are not loaded.
+      await page.$eval('.card[data-id="3606"]', (card) => card.scrollIntoView({ block: 'center' }));
       await page.waitForFunction(
         () => document.querySelector('.card[data-id="3606"] img')?.naturalWidth >= 200,
       );
+      await page.$eval('.card[data-id="910002"]', (card) => card.scrollIntoView({ block: 'center' }));
       await page.waitForFunction(
         () => document.querySelector('.card[data-id="910002"] img')?.naturalWidth >= 400,
       );

@@ -14,7 +14,9 @@ public partial class MainWindow : Window
 {
     static readonly string Root = AppContext.BaseDirectory;
     readonly History history;
-    readonly List<Movie> movies = [];
+    readonly Plex plex;
+    readonly List<Movie> popcorn = [];
+    readonly List<Movie> movies = []; // of the chosen source
     readonly Dictionary<int, Movie> loaded = [];
     readonly List<Movie> features = [];
     readonly DispatcherTimer toast = new() { Interval = TimeSpan.FromSeconds(5) };
@@ -53,6 +55,7 @@ public partial class MainWindow : Window
         }
 #endif
         history = new History(profile);
+        plex = new Plex(history);
         Theme.Select(history.Theme);
         ApplyLanguage(history.Language);
         UiTheme.SelectedIndex = Array.IndexOf(Theme.Names, Theme.Current);
@@ -112,6 +115,7 @@ public partial class MainWindow : Window
         Save();
         ErrorText.Text = "";
         ShowBoxState();
+        ShowPlexLink();
         Repaint(genre);
     }
     void ChangeTheme(object sender, SelectionChangedEventArgs e)
@@ -129,15 +133,103 @@ public partial class MainWindow : Window
         updating = true;
         SetGenres();
         if (genre != "") Genres.SelectedItem = Ui.Genre(genre);
+        if (Genres.SelectedIndex < 0) Genres.SelectedIndex = 0;
         updating = false;
         if (detail != null) { PaintTabs(); Paint(detail, true); ListParts(); }
         else Render();
     }
     void SetGenres()
     {
+        Source.Visibility = ShowIf(plex.Titles != null);
+        Source.ItemsSource = new[] { Ui.Text("sourceAll"), Ui.Text("sourcePopcorn"), Ui.Text("sourcePlex") };
+        Source.SelectedIndex = Math.Max(0, Array.IndexOf(Plex.Sources, state.Source));
         Genres.ItemsSource = new[] { Ui.Text("allGenres") }.Concat(movies.SelectMany(t => t.Genres).Distinct()
             .OrderBy(x => x, StringComparer.Create(Ui.Culture, true))).ToArray();
         Genres.SelectedIndex = 0;
+    }
+    // Everything below the chosen source: the titles, the picks above them and the genres.
+    void SetTitles()
+    {
+        movies.Clear(); movies.AddRange(plex.Choose(state.Source, popcorn));
+        feature = 0;
+        features.Clear();
+        // The files of Plex may be out of reach, so it gives the picks only when it was chosen alone.
+        var picks = state.Source == "plex" && plex.Titles != null ? movies : popcorn;
+        features.AddRange(picks.Where(t => t.Wallpaper).OrderByDescending(t => t.Rating)
+            .ThenBy(t => t.Name).Take(12));
+        if (features.Count == 0) features.AddRange(picks.Take(8));
+        int first = features.FindIndex(m => m.Series);
+        if (first > 0) (features[0], features[first]) = (features[first], features[0]);
+    }
+    void SourceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (updating || server == null || Source.SelectedIndex < 0) return;
+        state.Source = Plex.Sources[Source.SelectedIndex];
+        Save();
+        SetTitles();
+        Repaint(Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "");
+    }
+    // Plex answers later than the Popcorn. An open title stays open.
+    async Task LoadPlex()
+    {
+        if (!plex.Linked) return;
+        var token = session.Token;
+        try { await plex.Load(token); }
+        catch (Exception ex) { if (!token.IsCancellationRequested) Tell(ex.Message); }
+        if (!token.IsCancellationRequested) ShowPlex();
+    }
+    void ShowPlex()
+    {
+        ShowPlexLink();
+        if (server == null) return;
+        SetTitles();
+        Repaint(Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "");
+    }
+    void ShowPlexLink()
+    {
+        PlexLink.Content = Ui.Text(plex.Linked ? "plexDisconnect" : "plexConnect");
+        PlexNote.Visibility = ShowIf(plex.Linked && plex.Titles == null);
+    }
+    async void LinkPlex(object sender, RoutedEventArgs e)
+    {
+        if (plex.Linked) { _ = plex.Disconnect(); ShowPlex(); return; }
+        var info = new TextBlock { Text = Ui.Text("plexPreparing"), TextWrapping = TextWrapping.Wrap, FontSize = 15 };
+        var code = new TextBlock { FontSize = 42, FontWeight = FontWeights.Bold, Foreground = Gold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 18) };
+        var (box, cancel, ok) = Question("Filmora", Ui.Text("plexConnect"), "", info, code);
+        ok.Visibility = Visibility.Collapsed;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+        async Task Run()
+        {
+            string text;
+            try
+            {
+                var pin = await plex.Request(stop.Token);
+                info.Text = Ui.Text("plexLinkHelp");
+                code.Text = pin.Code;
+                var until = DateTime.UtcNow.AddSeconds(pin.Seconds > 0 ? pin.Seconds : 900);
+                bool approved = false;
+                while (!approved && DateTime.UtcNow < until) { await Task.Delay(2500, stop.Token); approved = await plex.Approved(pin, stop.Token); }
+                if (!approved) text = Ui.Text("plexExpired");
+                else
+                {
+                    code.Text = "";
+                    info.Text = Ui.Text("plexLoading");
+                    await plex.Load(stop.Token);
+                    text = Ui.Text("plexConnected", plex.Titles!.Count);
+                }
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+            catch (Exception ex) { text = ex is PlexException ? ex.Message : Ui.Text("plexOffline"); }
+            code.Text = "";
+            info.Text = text;
+            cancel.Content = Ui.Text("close");
+        }
+        box.Loaded += (_, _) => { cancel.Focus(); _ = Run(); };
+        box.ShowDialog();
+        stop.Cancel();
+        ShowPlex();
+        // Closed after the approval but before the list arrived.
+        if (plex.Linked && plex.Titles == null) await LoadPlex();
     }
     void Settings(object sender, RoutedEventArgs e)
     {
@@ -149,6 +241,7 @@ public partial class MainWindow : Window
         Address.Focus(); Address.SelectAll();
         status = null;
         ShowBoxState();
+        ShowPlexLink();
         _ = LoadBoxState();
     }
     async Task LoadBoxState()
@@ -224,15 +317,10 @@ public partial class MainWindow : Window
             state = history.For(next.Base.Authority + "|" + index.Library);
             Save();
             pull.Stop();
-            movies.Clear(); movies.AddRange(titles); loaded.Clear(); images.Clear();
+            popcorn.Clear(); popcorn.AddRange(titles); loaded.Clear(); images.Clear();
             hero = detail = null;
-            tab = "all"; feature = 0;
-            features.Clear();
-            features.AddRange(movies.Where(t => t.Wallpaper).OrderByDescending(t => t.Rating)
-                .ThenBy(t => t.Name).Take(12));
-            if (features.Count == 0) features.AddRange(movies.Take(8));
-            int first = features.FindIndex(m => m.Series);
-            if (first > 0) (features[0], features[first]) = (features[first], features[0]);
+            tab = "all";
+            SetTitles();
             updating = true;
             Search.Clear();
             SetGenres();
@@ -242,6 +330,7 @@ public partial class MainWindow : Window
             Shell.IsEnabled = true;
             Render();
             StartSharing();
+            _ = LoadPlex();
         }
         catch (Exception ex)
         {
@@ -266,7 +355,7 @@ public partial class MainWindow : Window
         try
         {
             foreach (var id in viewing.Favorites) viewing.PutOld("fav." + id, "yes");
-            foreach (var m in movies.Where(m => viewing.Completed.GetValueOrDefault(m.Id) > 0 || viewing.LastVideo.ContainsKey(m.Id)).ToList())
+            foreach (var m in popcorn.Where(m => viewing.Completed.GetValueOrDefault(m.Id) > 0 || viewing.LastVideo.ContainsKey(m.Id)).ToList())
             {
                 var full = await Get(m);
                 token.ThrowIfCancellationRequested();
@@ -432,7 +521,7 @@ public partial class MainWindow : Window
         });
         stack.Children.Add(new TextBlock
         {
-            Text = label != "" ? "▶  " + label : string.Join("   ·   ", new[] { m.Year, m.Series ? Ui.Count("part", m.Playable) : m.Genres.FirstOrDefault() ?? m.Kind }.Where(s => s.Length > 0)),
+            Text = label != "" ? "▶  " + label : string.Join("   ·   ", new[] { m.Year, m.Series ? Ui.Count("part", m.Playable) : m.Genres.FirstOrDefault() ?? m.Kind, Plex.Owns(m.Id) ? "Plex" : "" }.Where(s => s.Length > 0)),
             Foreground = label != "" ? Gold : Muted,
             TextTrimming = TextTrimming.CharacterEllipsis,
             FontSize = 13
@@ -525,7 +614,8 @@ public partial class MainWindow : Window
             {
                 if (images.TryGetValue(key, out existing)) return existing;
                 byte[] bytes;
-                if (wide ? m.Wallpaper : m.Poster) bytes = await server!.Image(key, token);
+                if ((wide ? m.WallpaperUrl : m.PosterUrl) is { Length: > 0 } url) bytes = await plex.Image(url, token);
+                else if (wide ? m.Wallpaper : m.Poster) bytes = await server!.Image(key, token);
                 else if (artwork.TryGetValue(m.Id, out var n))
                     bytes = await File.ReadAllBytesAsync(Path.Combine(Root, $"scene-{n}.jpg"), token);
                 else return null;
@@ -550,7 +640,7 @@ public partial class MainWindow : Window
     {
         if (loaded.TryGetValue(movie.Id, out var known)) return known;
         var token = session.Token;
-        var data = await server!.Fetch<Movie>("api/title/" + movie.Id, token);
+        var data = Plex.Owns(movie.Id) ? await plex.Title(movie.Id, state, token) : await server!.Fetch<Movie>("api/title/" + movie.Id, token);
         token.ThrowIfCancellationRequested();
         if (data.Id != movie.Id || !data.Parts.Any()) throw new InvalidDataException(Ui.Text("noVideoAvailable"));
         data.Playable = data.Parts.Count();
@@ -651,7 +741,7 @@ public partial class MainWindow : Window
                 state.LastVideo.Remove(movie.Id); state.Seasons.Remove(movie.Id);
                 state.Put("fav." + movie.Id, "no");
                 foreach (var part in movie.Parts) Mark(movie, part, false);
-                movies.RemoveAll(m => m.Id == movie.Id); loaded.Remove(movie.Id);
+                movies.RemoveAll(m => m.Id == movie.Id); popcorn.RemoveAll(m => m.Id == movie.Id); loaded.Remove(movie.Id);
                 features.RemoveAll(m => m.Id == movie.Id); feature = 0;
                 if (features.Count == 0) features.AddRange(movies.Take(8));
                 Render(true);
@@ -751,7 +841,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var window = new PlayerWindow(server!, v, m.Name, state.Positions.GetValueOrDefault(v.Id)) { Owner = this };
+            var window = new PlayerWindow(server!, plex, v, m.Name, state.Positions.GetValueOrDefault(v.Id)) { Owner = this };
             window.Volume.Value = history.Volume;
             window.ShowDialog();
             history.Volume = (int)window.Volume.Value;
@@ -894,7 +984,7 @@ public partial class MainWindow : Window
         else if (e.Key == Key.F5) Refresh(sender, e);
         else if (e.Key == Key.Escape)
         {
-            if (Genres.IsDropDownOpen || Sort.IsDropDownOpen) return;
+            if (Genres.IsDropDownOpen || Sort.IsDropDownOpen || Source.IsDropDownOpen) return;
             if (detail != null) Back(sender, e); else if (Search.Text != "") Search.Clear(); else Genres.SelectedIndex = 0;
         }
         else return;

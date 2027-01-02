@@ -28,6 +28,10 @@ A sorozat adatlapján a valóban elérhető évadokat választhatod ki. A Jelöl
 
 A Sebesség menüben 0,75×, 1×, 1,25×, 1,5×, 1,75× és 2× közül választhatsz. A következő videó ismét normál sebességgel indul.
 
+## Plex
+
+A Plex csatlakoztatását a [használati útmutató](../Usage.md#plex-mint-második-forrás) írja le. A kulcsot a program a Windows-fiókodhoz kötve, titkosítva tárolja.
+
 ## Film végleges törlése
 
 A film adatlapján a **Törlés** gomb csak akkor használható, ha a kiszolgáló engedélyezi a műveletet a számítógépnek. A megnyíló ablakban ellenőrizd az összes útvonalat, köztük a feliratokat, a képeket és az almappákat. A **Mégsem** gomb az alapértelmezett. Az **OK** végleg eltávolítja a felsorolt fájlokat a Popcorn merevlemezéről és a film bejegyzéseit az NMJ-ből. Nincs lomtár.

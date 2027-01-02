@@ -18,6 +18,10 @@ A tévé és a Popcorn legyen ugyanazon az otthoni hálózaton. Az alkalmazás a
 | Lejátszás | Válaszd ki a filmet vagy epizódot. A lejátszósávon állíthatod a sebességet, a hangot és a feliratot, ha az adott fájl és a tévé támogatja. |
 | Zenék | A Kedvencek után nyisd meg a Zenék nézetet. A nyilakkal lapozhatsz. Az OK megnyitja az albumot vagy elindítja a kijelölt számot. |
 
+## Plex
+
+A Plex csatlakoztatását a [használati útmutató](../Usage.md#plex-mint-második-forrás) írja le.
+
 ## Zenehallgatás közben
 
 A borítófal hat oszlopból és két sorból áll. A jobb felső számláló mutatja az aktuális oldalt. Az album adatlapján nyolc szám látszik egyszerre. Az utolsó sorból a Le nyíl a következő oldalra visz, ha van további szám. A **＋** gombbal egy számot, a **Listához** gombbal az egész albumot adhatod egy helyi listához.

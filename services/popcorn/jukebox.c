@@ -38,7 +38,7 @@
 #define APP "/persistfs/pch-jukebox"
 #define NEIGHBOURS "/proc/net/arp"
 #endif
-static char db_path[PATH_MAX],video_prefix[NAME_MAX+2],origin[48],origin80[48],html_headers[512];
+static char db_path[PATH_MAX],video_prefix[NAME_MAX+2],origin[48],origin80[48],html_headers[1024];
 static const char *library, *media_root;
 static struct in_addr bind_ip;
 static uint32_t network;
@@ -519,6 +519,8 @@ static int listen_on(int port){
  struct sockaddr_in a;memset(&a,0,sizeof(a));a.sin_family=AF_INET;a.sin_port=htons(port);a.sin_addr=bind_ip;
  if(bind(srv,(struct sockaddr*)&a,sizeof(a))||listen(srv,32)){close(srv);return -1;}return srv;
 }
+/* The browser talks to the user's own Plex server directly. Its address is not known here, only its port. */
+#define PLEX "http://*:32400 https://*.plex.direct:32400"
 static int configure(const char *host,const char *root,const char *folder,const char *id){
  if(inet_pton(AF_INET,host,&bind_ip)!=1 || *root!='/' || !*folder || *folder=='.' ||
     strpbrk(folder,"/\\") || !strcmp(folder,"nmj_database") || strlen(folder)>NAME_MAX)return 0;
@@ -534,7 +536,7 @@ static int configure(const char *host,const char *root,const char *folder,const 
  library=id;media_root=root;
  snprintf(origin,sizeof(origin),"http://%s:%d/",host,PORT);
  snprintf(origin80,sizeof(origin80),"http://%s/",host);
- snprintf(html_headers,sizeof(html_headers),"Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://%s:8008/playback; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n",host);
+ snprintf(html_headers,sizeof(html_headers),"Content-Security-Policy: default-src 'self'; img-src 'self' data: " PLEX "; media-src 'self' blob: data: " PLEX "; connect-src 'self' http://%s:8008/playback https://plex.tv " PLEX "; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'\r\nReferrer-Policy: no-referrer\r\n",host);
  snprintf(video_prefix,sizeof(video_prefix),"%s/",folder);
  return snprintf(db_path,sizeof(db_path),"%s/nmj_database/media.db",root)<(int)sizeof(db_path);
 }

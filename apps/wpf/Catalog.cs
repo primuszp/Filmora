@@ -111,6 +111,9 @@ public sealed class Movie
     public bool CanDelete { get; set; }
     public bool Poster { get; set; }
     public bool Wallpaper { get; set; }
+    // Full addresses of the pictures of a Plex title.
+    public string PosterUrl { get; set; } = "";
+    public string WallpaperUrl { get; set; } = "";
     public int Playable { get; set; }
     public string Added { get; set; } = "";
     public string Summary { get; set; } = "";
@@ -125,9 +128,9 @@ public sealed class Movie
     public string[] Genres => Genre.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(Ui.Genre).Distinct().ToArray();
     public string Metadata => string.Join("   ·   ", new[]{Year,Kind, string.Join(", ",Genres.Take(3)),
-        Series ? Playable > 0 ? Ui.Count("part", Playable) : "" : Videos.Count == 1 ? Videos[0].Runtime : ""}.Where(s => s.Length > 0));
+        Series ? Playable > 0 ? Ui.Count("part", Playable) : "" : Videos.Count == 1 ? Videos[0].Runtime : "", Plex.Owns(Id) ? "Plex" : ""}.Where(s => s.Length > 0));
     public string RatingText => Rating > 0 ? "★  " + Rating.ToString("0.0", CultureInfo.InvariantCulture) : "";
-    static string Fold(string input) => Regex.Replace(input.Normalize(NormalizationForm.FormD), @"\p{Mn}+", "").ToLowerInvariant();
+    public static string Fold(string input) => Regex.Replace(input.Normalize(NormalizationForm.FormD), @"\p{Mn}+", "").ToLowerInvariant();
     public bool Matches(string query, string genre) =>
         (genre.Length == 0 || Genres.Contains(genre)) &&
         (string.IsNullOrWhiteSpace(query) || Fold($"{Name} {Year} {Genre} {string.Join(" ", Genres)}").Contains(Fold(query.Trim())));
@@ -146,6 +149,8 @@ public sealed record Video
     public string Codec { get; init; } = "";
     public int Seconds { get; init; }
     public string Resolution { get; init; } = "";
+    public string Url { get; init; } = ""; // Plex only
+    public int PlexKey { get; init; }
     public string Runtime => Seconds >= 60 ? Ui.Duration(Seconds) : "";
     // Wide films have fewer lines and old ones fewer columns, so either side is enough.
     public string Size => Resolution.Split('x') is [var x, var y] && int.TryParse(x, out var w) && int.TryParse(y, out var h) && w > 0 && h > 0
@@ -161,6 +166,7 @@ public sealed class Viewing
     public Dictionary<string,List<string>> MusicLists { get; set; } = [];
     public HashSet<int> Seen { get; set; } = [];
     public int SortIndex { get; set; }
+    public string Source { get; set; } = "all";
     public HashSet<int> Favorites { get; set; } = [];
     public Dictionary<int, int> Seasons { get; set; } = [];
     public Dictionary<int, long> Positions { get; set; } = [];
@@ -185,6 +191,15 @@ public sealed class Viewing
     {
         Shared[key] = new(value, Now + Offset);
         Dirty[key] = Now;
+        Apply(key, value);
+    }
+    // Viewing history from Plex. The later change wins, as between the devices.
+    public void Adopt(string key, string value, long time)
+    {
+        long at = Math.Min(time, Now + Offset);
+        if (at <= Time(key)) return;
+        Shared[key] = new(value, at);
+        Dirty[key] = at - Offset;
         Apply(key, value);
     }
     // History from before sharing has no time. It may only fill gaps.
@@ -299,6 +314,7 @@ public sealed class History
         public string Language { get; set; } = "hu";
         public string Theme { get; set; } = "dark";
         public int Volume { get; set; } = 80;
+        public string Plex { get; set; } = ""; // encrypted
         public Dictionary<string, Viewing> Libraries { get; set; } = [];
     }
     private readonly string file;
@@ -307,6 +323,7 @@ public sealed class History
     public string Language { get => data.Language; set => data.Language = value; }
     public string Theme { get => data.Theme; set => data.Theme = value; }
     public int Volume { get => data.Volume; set => data.Volume = value; }
+    public string Plex { get => data.Plex; set => data.Plex = value; }
     public History(string directory)
     {
         Directory.CreateDirectory(directory);

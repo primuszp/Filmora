@@ -5,6 +5,8 @@
   <icon src="icon.png"/>
   <name>Filmora</name>
   <access origin="{{JUKEBOX_URL}}" subdomains="false"/>
+  <!-- plex.tv and the user's own Plex server. The address of the latter is not known in advance. -->
+  <access origin="*" subdomains="true"/>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:profile name="tv-samsung"/>

@@ -11,6 +11,7 @@ namespace Filmora;
 public partial class PlayerWindow : Window
 {
     readonly Library lib;
+    readonly Plex plex;
     readonly Video item;
     readonly long resume;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(350) };
@@ -27,9 +28,9 @@ public partial class PlayerWindow : Window
     public float PlaybackRate => player?.Rate ?? 1f;
     public bool Finished { get; private set; }
     public string? TestFile { get; init; }
-    public PlayerWindow(Library library, Video video, string title, long position)
+    public PlayerWindow(Library library, Plex second, Video video, string title, long position)
     {
-        lib = library; item = video; resume = position;
+        lib = library; plex = second; item = video; resume = position;
         // Films play on a dark frame in every theme.
         if (Theme.Current == "light") Theme.Fill(Resources, "dark");
         InitializeComponent();
@@ -57,7 +58,7 @@ public partial class PlayerWindow : Window
                 Finished = true; Close();
             });
             player.EncounteredError += (_, _) => Dispatcher.InvokeAsync(() => Error(Ui.Text("desktopVideoError")));
-            using var media = new Media(engine, TestFile != null ? new Uri(TestFile) : lib.Url("video/" + item.Id));
+            using var media = new Media(engine, TestFile != null ? new Uri(TestFile) : item.Url != "" ? new Uri(item.Url) : lib.Url("video/" + item.Id));
             media.AddOption(":audio-language=hun,hu,mag");
             media.AddOption(":network-caching=1800");
             if (TestFile == null)
@@ -65,10 +66,11 @@ public partial class PlayerWindow : Window
                 using var limit = new CancellationTokenSource(3500);
                 try
                 {
-                    var subs = await lib.Fetch<SubtitleList>("api/subtitles/" + item.Id, limit.Token);
+                    var subs = item.Url != "" ? (await plex.Subtitles(item, limit.Token)).Select(s => new Uri(s)) :
+                        (await lib.Fetch<SubtitleList>("api/subtitles/" + item.Id, limit.Token)).Subtitles.Where(s => s.Id >= 0)
+                            .Select(s => lib.Url($"subtitle/{item.Id}/{s.Id}"));
                     if (closed) return;
-                    foreach (var sub in subs.Subtitles.Where(s => s.Id >= 0).Take(32))
-                        media.AddSlave(MediaSlaveType.Subtitle, 2, lib.Url($"subtitle/{item.Id}/{sub.Id}"));
+                    foreach (var sub in subs.Take(32)) media.AddSlave(MediaSlaveType.Subtitle, 2, sub);
                 }
                 catch (Exception) { /* A missing subtitle listing should not prevent playback. */ }
             }

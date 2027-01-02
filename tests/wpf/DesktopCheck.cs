@@ -54,6 +54,22 @@ public partial class MainWindow
                 Preferences.Visibility = Visibility.Visible;
                 Snap("desktop-settings-" + Theme.Current);
             }
+            // Plex as a second source, without an account.
+            int before = movies.Count;
+            plex.Titles = [new Movie { Id = Plex.Shift + 1, Title = "Csak a Plexen", Year = "1999", Genre = "Comedy", Playable = 1 },
+                new Movie { Id = Plex.Shift + 2, Title = popcorn[0].Title, Year = popcorn[0].Year, Type = popcorn[0].Type, Playable = 1 }];
+            ShowPlex();
+            Check(Source.Visibility == Visibility.Visible && movies.Count >= before + 1, "Plex titles join the list");
+            Source.SelectedIndex = 2;
+            Check(movies.Count == 2 && Cards.Count() == 2 && state.Source == "plex", "only Plex");
+            Preferences.Visibility = Visibility.Collapsed;
+            await Task.Delay(150);
+            Snap("desktop-plex");
+            Preferences.Visibility = Visibility.Visible;
+            plex.Titles = null;
+            ShowPlex();
+            Check(movies.Count == before && Source.Visibility == Visibility.Collapsed, "without Plex the old list returns");
+            state.Source = "all";
             UiLanguage.SelectedValue = "en";
             await Task.Delay(150);
             Check((string)MusicTab.Content == "♫  Music" && (string)Connect.Content == "Connect" &&
@@ -171,7 +187,7 @@ public partial class MainWindow
             });
             Check(!Countdown(title.Parts.FirstOrDefault() ?? new Video { Season = 1, Episode = 2, Title = "Próba" }), "stop the countdown");
             await Open(title);
-            var player = new PlayerWindow(server!, detail!.Parts.First(), "Filmora próba", 0)
+            var player = new PlayerWindow(server!, plex, detail!.Parts.First(), "Filmora próba", 0)
             {
                 TestFile = Path.Combine(dir, "desktop-test.mkv"),
                 Owner = this,

@@ -1,3 +1,4 @@
+using System.IO;
 using Filmora;
 using System.Text.Json;
 
@@ -74,6 +75,65 @@ finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
     Check(!view.Seen.Contains(71) && !view.Dirty.ContainsKey("seen.7.1.1.71") && view.Favorites.Contains(7), "the later change wins over an unsent one");
     Check(view.Next(show)!.Id == 71, "skipped episode after the last one");
     Check(Viewing.Ended(7_150_000, 7_200_000) && !Viewing.Ended(2_400_000, 7_200_000) && Viewing.Ended(0, 0), "a lost connection is not the end");
+}
+{
+    // Plex: a small server with the answers of the real one.
+    using var fake = new System.Net.HttpListener();
+    fake.Prefixes.Add("http://127.0.0.1:32499/");
+    fake.Start();
+    const string film = """ "ratingKey":"5","type":"movie","title":"Dűne (2021)","year":2021,"rating":8.1,"Rating":[{"value":1}],"guid":"a","Guid":[{"id":"b"}],"thumb":"/t/5","Genre":[{"tag":"Drama"}] """;
+    var answers = new Dictionary<string, string>
+    {
+        ["/library/sections"] = """{"Directory":[{"key":"1","type":"movie"},{"key":"2","type":"show"},{"key":"3","type":"artist"}]}""",
+        ["/library/sections/1/all"] = """{"Metadata":[{""" + film + """},{"ratingKey":"6","type":"movie","title":"Csak Plex","year":1999}]}""",
+        ["/library/sections/2/all"] = """{"Metadata":[{"ratingKey":"7","type":"show","title":"Sorozat","year":2000,"leafCount":2},{"ratingKey":"8","type":"show","title":"Üres","leafCount":0}]}""",
+        ["/library/metadata/5"] = """{"Metadata":[{""" + film + """,  "viewCount":1,"lastViewedAt":1700000000,"Media":[{"container":"mkv","videoCodec":"h264","width":1920,"height":800,"duration":7200000,"Part":[{"id":50,"key":"/p/50","exists":1,"accessible":true,"Stream":[{"streamType":3,"key":"/s/1"},{"streamType":3},{"streamType":2}]}]}]}]}""",
+        ["/library/metadata/6"] = """{"Metadata":[{"ratingKey":"6","type":"movie","title":"Csak Plex","Media":[{"Part":[{"id":60,"key":"/p/60","exists":false}]}]}]}""",
+        ["/library/metadata/7"] = """{"Metadata":[{"ratingKey":"7","type":"show","title":"Sorozat","leafCount":2}]}""",
+        ["/library/metadata/7/allLeaves"] = """{"Metadata":[{"ratingKey":"70","type":"episode","title":"Első","parentIndex":1,"index":1,"viewOffset":9000,"lastViewedAt":1700000000,"Media":[{"Part":[{"id":71,"key":"/p/71"}]},{"Part":[{"id":79,"key":"/p/79"}]}]},{"ratingKey":"72","type":"episode","title":"Második","parentIndex":1,"index":2,"Media":[{"Part":[{"id":73,"key":"/p/73"}]}]}]}""",
+    };
+    bool signed = true;
+    _ = Task.Run(async () =>
+    {
+        while (fake.IsListening)
+        {
+            System.Net.HttpListenerContext c;
+            try { c = await fake.GetContextAsync(); } catch (Exception) { return; }
+            signed &= c.Request.Headers["X-Plex-Token"] == "server-key";
+            bool known = answers.TryGetValue(c.Request.Url!.AbsolutePath, out var body);
+            c.Response.StatusCode = known ? 200 : 404;
+            c.Response.Close(System.Text.Encoding.UTF8.GetBytes("{\"MediaContainer\":" + body + "}"), false);
+        }
+    });
+    var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    try
+    {
+        var plex = new Plex(new History(folder), new() { Token = "account-key", Uri = "http://127.0.0.1:32499", Access = "server-key" });
+        await plex.Load(default);
+        Check(plex.Titles!.Select(t => t.Name).SequenceEqual(["Dűne (2021)", "Csak Plex", "Sorozat"]) && signed, "Plex list, signed requests, no empty series");
+        List<Movie> own = [new() { Id = 1, Title = "Dűne", Year = "2021", Playable = 1 }, new() { Id = 2, Type = "2", Title = "Sorozat", Year = "2000", Playable = 1 }];
+        Check(plex.Choose("all", own).Count == 4 && plex.Choose("plex", own).Count == 3 && plex.Choose("popcorn", own).Count == 2, "a film of both sources is listed once, a longer series is kept");
+        static Movie Named(string title, string year) => new() { Title = title, Year = year };
+        Check(Plex.Same(Named("Star Wars: The Last Jedi", "2017"), Named("Star Wars: Episode VIII - The Last Jedi", "2017")) &&
+            !Plex.Same(Named("Dune", "1984"), Named("Dune", "2021")) && !Plex.Same(Named("Blade Runner", "1982"), Named("Blade Runner 2049", "2017")), "same film under two names");
+        var view = new Viewing();
+        var dune = await plex.Title(Plex.Shift + 5, view, default);
+        var file = dune.Parts.Single();
+        Check(file.Info == "MKV · H264 · 1080p" && file.Url == "http://127.0.0.1:32499/p/50?X-Plex-Token=server-key" && view.Seen.Contains(file.Id), "Plex film with its watched mark");
+        Check((await plex.Subtitles(file, default)).SequenceEqual(["http://127.0.0.1:32499/s/1?encoding=utf-8&X-Plex-Token=server-key"]), "external subtitles of Plex");
+        view.Put(Viewing.Key(dune.Id, file), "no");
+        await plex.Title(Plex.Shift + 5, view, default);
+        Check(!view.Seen.Contains(file.Id), "the later mark made here wins over Plex");
+        var show = await plex.Title(Plex.Shift + 7, view, default);
+        Check(show.Parts.Count() == 2 && view.Next(show)!.Episode == 1 && view.Positions[Plex.Shift + 71] == 9000, "Plex series with its resume point");
+        try { await plex.Title(Plex.Shift + 6, view, default); throw new Exception("accepted a missing file"); }
+        catch (PlexException e) { Check(e.Message == Ui.Text("plexFilesMissing"), "missing drive is explained"); }
+        fake.Stop();
+        Plex.Cloud = "http://127.0.0.1:32499/"; // never the real one
+        try { await plex.Load(new CancellationTokenSource(3000).Token); throw new Exception("accepted a stopped server"); }
+        catch (Exception e) when (e is PlexException or OperationCanceledException) { Check(plex.Linked && plex.Titles == null && plex.Choose("plex", own) == own, "without Plex the Popcorn list stays"); }
+    }
+    finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
 }
 if (args.Length != 0)
 {

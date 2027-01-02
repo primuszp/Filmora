@@ -30,6 +30,16 @@ A nyilak a hozzáférés irányát jelölik. A lejátszás alapesetben a kliense
 4. A lejátszónak videóazonosító kell. Egy címhez több videó tartozhat. A kliens a Filmora kiszolgálójának csak azonosítót ad át. A kiszolgáló az NMJ útvonalát ellenőrzött könyvtárakon keresztül, `openat` és `O_NOFOLLOW` használatával oldja fel.
 5. A lejátszó bájttartományokat kérhet. A pozíciót a kliens időben menti. Folytatáskor a lejátszó fordítja le a kívánt időpontot a fájl megfelelő részére.
 
+## Plex mint második forrás
+
+A kliensek közvetlenül a Plexszel beszélnek, a Popcorn kiszolgálója nem közvetít. A [plex.js](../apps/shared/plex.js) a web és a tévé, a [Plex.cs](../apps/wpf/Plex.cs) a Windows-kliens része.
+
+- A belépés kódos: a kliens a `plex.tv` címen kér kódot, majd a jóváhagyás után kap visszavonható kulcsot. A kiszolgálót helyi címen keresi.
+- A Plexes cím azonosítója `1 000 000 000 + ratingKey`, a videóé `1 000 000 000 + part id`. Így a kedvenc, a megnézettség és a folytatás ugyanazon a kódon fut, a közös állapottal együtt.
+- Két cím akkor azonos, ha a típusuk egyezik, az évük legfeljebb eggyel tér el, és a címük vagy a címük utolsó tagja megegyezik.
+- A videó címe tartalmazza a kulcsot, ezért a felület nem ajánlja fel másolásra vagy külső programnak.
+- A weboldal tartalomvédelmi szabálya (`Content-Security-Policy`) a `plex.tv` mellett a 32400-as port helyi címeit engedi. Ezért a webes Plexhez a kiszolgálót és az oldalt együtt kell frissíteni.
+
 ## Webes MKV-lejátszás
 
 A [webes modul](../apps/web/mkv.js) az MKV-fájlokat a böngésző Media Source vagy Managed Media Source felületén játssza le. A [csomagoló](../tools/build_web.py) a zárolt npm-függőségből beépíti a Shaka Player kísérleti kiadását és licencét a HTML-be. A készüléknek nincs szüksége npm-re vagy távoli szkriptletöltésre.

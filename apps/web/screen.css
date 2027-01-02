@@ -1692,3 +1692,9 @@ a:focus-visible {
 .card + .grid-title { margin-top: 18px; }
 .card-meta.going { color: var(--accent-text); font-weight: 600; }
 .remove-layer.countdown { align-items: flex-end; justify-content: flex-end; padding: 20px; box-sizing: border-box; }
+#source { width: auto; cursor: pointer; }
+.controls #source { padding-right: 34px; }
+@media (max-width: 720px) {
+  .controls #source { order: 2; min-width: 0; flex: 1 1 100%; }
+}
+.detail-error { margin: 0; padding: 120px 0 40px; font-size: 1.15rem; line-height: 1.5; }

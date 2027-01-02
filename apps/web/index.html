@@ -31,6 +31,7 @@
             <button class="tab" data-filter="fav" aria-pressed="false" data-i18n="favorites"></button>
             <button type="button" class="tab" id="music-open" data-i18n="musicTab"></button>
           </div>
+          <select id="source" data-i18n-aria-label="source" class="action" hidden></select>
           <select id="genres" data-i18n-aria-label="genres" class="action">
             <option value="" data-i18n="allGenres"></option>
           </select>
@@ -77,6 +78,7 @@
           >
           <p class="hint" id="pref-note" aria-live="polite" data-i18n="preferenceHelp"></p>
           <div class="prefs-actions">
+            <button type="button" class="action" id="plex-link" data-i18n="plexConnect"></button>
             <button type="button" class="action" id="device-settings" hidden data-i18n="deletePermission"></button>
             <div class="power" id="power" hidden>
               <button type="button" class="action" id="find-videos" data-i18n="findVideos"></button>
@@ -84,6 +86,7 @@
               <button type="button" class="action" id="power-off" data-i18n="powerOff"></button>
             </div>
           </div>
+          <p class="hint" id="plex-note" hidden data-i18n="plexOffline"></p>
           <div class="box-state" id="box-state" hidden></div>
         </section>
         <div id="grid" class="grid"></div>

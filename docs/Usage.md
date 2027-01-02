@@ -94,6 +94,20 @@ A böngésző a protokoll, gépnév és port együttese alapján tárolja az ada
 
 A hangoskönyvek a fejezetet és a másodpercet jegyzik meg. A megkezdettek a lista elejére kerülnek, a **Folytatás** onnan indul, ahol abbahagytad. A lejátszósávban a sebesség 0,75 és 2 között váltható. Az elalváskapcsoló 15, 30, 45 vagy 60 perc múlva, hangoskönyvnél a fejezet végén is megállítja a lejátszást. A fejezet végi megállás után a lejátszás gomb a következő fejezetet indítja.
 
+## Plex mint második forrás
+
+A Filmora a Popcorn mellett egy otthoni Plex Media Server filmjeit és sorozatait is megmutatja és lejátssza.
+
+1. A **Beállítások** menüben válaszd a **Plex csatlakoztatása** gombot.
+2. A megjelenő kódot írd be a telefonodon vagy a gépeden a `plex.tv/link` oldalon. A jelszavadat a Filmora nem kéri és nem látja.
+3. A lista fölött megjelenő **Forrás** választóval a Popcorn, a Plex vagy mindkettő címei láthatók.
+
+- Ami mindkét helyen megvan, egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
+- Az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
+- A Plexet futtató gép legyen bekapcsolva, és a filmeket tartalmazó meghajtó csatlakoztatva. A lejátszás az otthoni hálózaton működik, átkódolás nélkül.
+- Minden eszközt külön kell csatlakoztatni. A **Plex leválasztása** az adott eszköz kulcsát törli.
+- A Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk.
+
 ## Új videók keresése
 
 A beállításokban az **Új videók keresése** gomb a törléshez is jogosult eszközökön látszik. Először csak listáz, és a **Felvétel** gombra írja be a videókat. A munkát egy számítógép végzi, amelyen [fut a figyelő](../CONTRIBUTING.md#keresés-az-alkalmazásokból). Ha a számítógép ki van kapcsolva, a Filmora ezt jelzi. Felvétel közben az ablak bezárható, a számítógép befejezi a munkát. Az új címek ilyenkor a katalógus következő betöltésekor jelennek meg.

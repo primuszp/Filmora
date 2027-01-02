@@ -290,6 +290,21 @@ const catalog = (() => {
       }
       return ok;
     },
+    // Viewing history from Plex: [key, value, time]. The later change wins, as between the devices.
+    adopt(entries) {
+      let news = false;
+      for (const [key, value, time] of entries) {
+        const at = Math.min(time, Date.now() + sync.offset);
+        if (at <= (sync.at[key] || 0)) continue;
+        write(key, value);
+        sync.at[key] = at;
+        sync.dirty[key] = at - sync.offset;
+        news = true;
+      }
+      if (!news) return;
+      keepSync();
+      plan(1500);
+    },
     watchKey(title, v) {
       return ['seen', title, v.season, v.episode, v.id].join('.');
     },
