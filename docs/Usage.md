@@ -96,17 +96,44 @@ A hangoskönyvek a fejezetet és a másodpercet jegyzik meg. A megkezdettek a li
 
 ## Plex mint második forrás
 
-A Filmora a Popcorn mellett egy otthoni Plex Media Server filmjeit és sorozatait is megmutatja és lejátssza.
+A Filmora a Popcorn mellett egy otthoni Plex Media Server filmjeit és sorozatait is megmutatja és lejátssza. A 0.16.1-es kiadásban ez még nincs benne, addig [a forrásból fordítsd le](../README.hu.md#build).
 
-1. A **Beállítások** menüben válaszd a **Plex csatlakoztatása** gombot.
-2. A megjelenő kódot írd be a telefonodon vagy a gépeden a `plex.tv/link` oldalon. A jelszavadat a Filmora nem kéri és nem látja.
-3. A lista fölött megjelenő **Forrás** választóval a Popcorn, a Plex vagy mindkettő címei láthatók.
+### Mi kell hozzá?
 
-- Ami mindkét helyen megvan, egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
-- Az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
-- A Plexet futtató gép legyen bekapcsolva, és a filmeket tartalmazó meghajtó csatlakoztatva. A lejátszás az otthoni hálózaton működik, átkódolás nélkül.
-- Minden eszközt külön kell csatlakoztatni. A **Plex leválasztása** az adott eszköz kulcsát törli.
-- A Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk.
+- Működő Plex Media Server és a hozzá tartozó Plex-fiók. A kiszolgálót futtató gép legyen bekapcsolva, a filmeket tartalmazó meghajtó pedig csatlakoztatva.
+- A Filmorát futtató eszköz legyen ugyanazon az otthoni hálózaton. A csatlakoztatáshoz internet is kell.
+- A webes klienshez a Popcorn kiszolgálóját és weboldalát együtt frissítsd.
+
+### Csatlakoztatás
+
+1. Nyisd meg a beállításokat: weben a **Beállítások** gombbal, Windowson a jobb felső, tévén a felső menü fogaskerekével.
+2. Válaszd a **Plex csatlakoztatása** gombot. Megjelenik egy kód, amely körülbelül 15 percig érvényes.
+3. Telefonon vagy számítógépen nyisd meg a [plex.tv/link](https://plex.tv/link) oldalt, lépj be a Plex-fiókodba, és írd be a kódot. A jelszavadat a Filmora nem kéri és nem látja.
+4. Várd meg, amíg a Filmora kiírja az elérhető címek számát, majd zárd be az ablakot.
+
+Ezt minden tévén, böngészőben és Windows-gépen egyszer végezd el.
+
+### Használat
+
+- **Forrás választása:** weben és Windowson a lista fölötti menüben válaszd a *Minden forrás*, a *Popcorn* vagy a *Plex* lehetőséget. Tévén a felső menü **Forrás** gombján az OK vált közöttük. A Plexes borítók alatt a *Plex* felirat áll.
+- **Lejátszás:** nyisd meg a cím adatlapját, és indítsd el, ahogy a Popcorn filmjeit. A Filmora az eredeti fájlt játssza le átkódolás nélkül, ezért az eszköznek támogatnia kell a formátumát.
+- **Közös címek:** ami mindkét helyen megvan, a *Minden forrás* nézetben egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
+- **Megnézettség:** az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
+- **Korlátok:** a Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk. A Plex zenéi nem jelennek meg.
+
+### Leválasztás
+
+A beállításokban válaszd a **Plex leválasztása** gombot. Ez csak az adott eszközt érinti, a Plex filmjeit és a Popcorn listáját nem. Ha az eszköz már nincs nálad, a Plex-fiókod engedélyezett eszközei között távolítsd el a *Filmora* bejegyzést. A hozzáférési kulcsot minden eszköz helyben tárolja, ezért közös gépen ne csatlakoztasd a Plexet.
+
+### Ha nem működik
+
+| Jelenség | Teendő |
+| --- | --- |
+| Lejárt a kód | Nyisd meg újra a **Plex csatlakoztatása** ablakot, és írd be az új kódot. |
+| A Plex most nem érhető el | Kapcsold be a Plexet futtató gépet, és ellenőrizd, hogy azonos hálózaton van-e. Ezután töltsd újra a Filmora listáját. |
+| A Plex nem éri el a cím fájljait | Csatlakoztasd a filmeket tartalmazó meghajtót, majd nyisd meg újra az adatlapot. |
+| A fiókhoz nem tartozik kiszolgáló | Azzal a Plex-fiókkal lépj be, amelyikhez a kiszolgálót hozzárendelted. |
+| A lista megjelenik, de a film nem indul | Próbáld ki a címet másik eszközön vagy a Windows-kliensben. Az eszköz valószínűleg nem támogatja a fájl formátumát. |
 
 ## Új videók keresése
 

@@ -6,7 +6,7 @@
 
 **Applications** · [Tizen](apps/tizen/README.md) · [WPF](apps/wpf/README.md) · [Web](apps/web/README.md) · [Documentation](docs/README.md)
 
-A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. Choose Hungarian or English on each device. The default is Hungarian.
+A home movie, TV and music library for the **Popcorn Hour A-210**. Filmora turns the existing Networked Media Jukebox (NMJ) database into a poster wall for browsers, Samsung TVs and Windows. Pick a season, play an episode and return to it later on the same device. Choose Hungarian or English on each device. The default is Hungarian. If you run a Plex Media Server at home, you can [connect it as a second source](#plex).
 
 **Switch to English** in the web or Windows settings under *Felület nyelve*. On a Samsung TV, press Up from the top poster row, select the gear, choose **English** and press OK. This changes the interface independently of audio tracks and subtitles. See [localization](docs/Localization.md) for details and instructions for adding a language.
 
@@ -24,7 +24,7 @@ The A-210 serves the catalogue and streams original files to the phone, TV or PC
 
 *The titles and artwork are made up for these pictures.*
 
-[Start here](#start) · [Install the server](#install) · [Playback](#play) · [Architecture](#architecture) · [HTTP API](#api) · [Build and test](#build) · [Public source](#public) · [Troubleshooting](#help)
+[Start here](#start) · [Install the server](#install) · [Playback](#play) · [Plex](#plex) · [Architecture](#architecture) · [HTTP API](#api) · [Build and test](#build) · [Public source](#public) · [Troubleshooting](#help)
 
 <a id="start"></a>
 ## Which package do I need?
@@ -157,19 +157,47 @@ To enable this feature on 0.12.0 or later, put the management computer first in 
 
 Open **Settings**, choose **Restart Popcorn** or **Turn off Popcorn**, then confirm. On TV the gear icon opens the menu. Playback stops on every device. Filmora cannot turn the Popcorn on again.
 
+<a id="plex"></a>
 ### Plex as a second source
 
-Filmora can also list and play the movies and series of a Plex Media Server at home.
+Filmora can also list and play the movies and series of a Plex Media Server at home. Release 0.16.1 does not include this yet. Until the next release, [build from source](#build).
 
-1. In **Settings**, choose **Connect Plex**.
-2. Enter the code on `plex.tv/link` on your phone or computer. Filmora never asks for or sees your password.
-3. Use the **Source** menu above the list to show the Popcorn, Plex or both.
+#### What you need
 
-- A title found in both places is listed once and plays from the Popcorn. A series also appears from Plex when Plex has more episodes.
-- Opening a title imports its watched marks and resume point from Plex. Filmora does not write back to Plex.
-- The computer running Plex must be on and the drive holding the files connected. Playback works on the home network, without transcoding.
-- Connect each device separately. **Disconnect Plex** removes the key of that device.
-- Plex titles cannot be deleted from Filmora, and Popcorn HDMI, external VLC and sending to a TV are not offered for them.
+- A working Plex Media Server and its Plex account. The computer running it must be on, with the drive holding the files connected.
+- The device running Filmora on the same home network. Connecting also needs Internet access.
+- For the web client, update the Popcorn server and web page together.
+
+#### Connect
+
+1. Open the settings: the **Settings** button on the web, the gear at the top right on Windows, or the gear in the top menu on the TV.
+2. Choose **Connect Plex**. A code appears and stays valid for about 15 minutes.
+3. On a phone or computer, open [plex.tv/link](https://plex.tv/link), sign in to your Plex account and enter the code. Filmora never asks for or sees your password.
+4. Wait until Filmora shows the number of available titles, then close the window.
+
+Do this once on every TV, browser and Windows PC.
+
+#### Use
+
+- **Choose a source:** on the web and Windows, pick *All sources*, *Popcorn* or *Plex* in the menu above the list. On the TV, press OK on **Source** in the top menu to switch. Titles from Plex carry the word *Plex* below the poster.
+- **Play:** open a title and start it as you would a Popcorn title. Filmora plays the original file without transcoding, so the device must support its format.
+- **Titles in both places:** *All sources* lists them once and plays them from the Popcorn. A series also appears from Plex when Plex has more episodes.
+- **Watched marks:** opening a title imports its watched marks and resume point from Plex. Filmora does not write back to Plex.
+- **Limits:** Plex titles cannot be deleted from Filmora. Popcorn HDMI, external VLC and sending to a TV are not offered for them. Music in Plex is not shown.
+
+#### Disconnect
+
+Choose **Disconnect Plex** in the settings. This affects only that device, not the files in Plex or the Popcorn library. If you no longer have the device, remove the *Filmora* entry from the authorized devices of your Plex account. Each device stores its access key locally, so do not connect Plex on a shared computer.
+
+#### If it does not work
+
+| Symptom | What to do |
+| --- | --- |
+| The code has expired | Open **Connect Plex** again and enter the new code. |
+| Plex is not available now | Turn on the computer running Plex and check that it is on the same network. Then reload the Filmora list. |
+| Plex cannot reach the files of the title | Connect the drive holding the files, then open the title again. |
+| The account has no server | Sign in with the Plex account that owns the server. |
+| The list appears but the movie does not start | Try the title on another device or in the Windows client. The device probably does not support the file format. |
 
 ### Theme and Popcorn status
 

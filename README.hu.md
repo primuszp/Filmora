@@ -6,7 +6,7 @@
 
 **Alkalmazások** · [Tizen](apps/tizen/README.hu.md) · [WPF](apps/wpf/README.hu.md) · [Web](apps/web/README.hu.md) · [Dokumentáció](docs/README.md)
 
-**Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A felület magyarul és angolul használható.
+**Otthoni film- és zenetár a Popcorn Hour A-210-hez.** A Filmora a lejátszó meglévő Networked Media Jukebox (NMJ) adatbázisából épít borítófalat böngészőben, Samsung tévén és Windowson. Az adatlapról kiválaszthatsz egy évadot, elindíthatsz egy epizódot, majd ugyanazon az eszközön később folytathatod. A felület magyarul és angolul használható. Ha van otthon Plex Media Servered, [második forrásként azt is csatlakoztathatod](#plex).
 
 **Nyelvváltás** a weben és Windowson a Beállítások → Felület nyelve menüben, Samsung tévén a felső menü fogaskerekével. A választás eszközönként megmarad. A hangsáv és a filmfelirat beállításait külön kezeli az alkalmazás. [Új nyelv hozzáadása](docs/Localization.md).
 
@@ -24,7 +24,7 @@ Az A-210 szolgálja ki a katalógust és továbbítja az eredeti videófájlt a 
 
 *A címek és a képek kitaláltak, csak a bemutatóhoz készültek.*
 
-[Első lépések](#start) · [Telepítés](#install) · [Használat](#play) · [Architektúra](#architecture) · [HTTP API](#api) · [Fordítás és tesztelés](#build) · [Nyilvános kiadás](#public) · [Hibaelhárítás](#help)
+[Első lépések](#start) · [Telepítés](#install) · [Használat](#play) · [Plex](#plex) · [Architektúra](#architecture) · [HTTP API](#api) · [Fordítás és tesztelés](#build) · [Nyilvános kiadás](#public) · [Hibaelhárítás](#help)
 
 <a id="start"></a>
 ## Melyik csomagra van szükségem?
@@ -157,19 +157,47 @@ A 0.12.0-s verziótól a böngészőpárosítás külön bekapcsolható. A `dele
 
 A **Beállítások** menüben válaszd a **Popcorn újraindítása** vagy a **Popcorn kikapcsolása** gombot, majd erősítsd meg. A tévén a menü a fogaskerék ikonról nyílik. Minden eszközön leáll a lejátszás. A kikapcsolt Popcorn a Filmorából nem kapcsolható be újra.
 
+<a id="plex"></a>
 ### Plex mint második forrás
 
-A Filmora a Popcorn mellett egy otthoni Plex Media Server filmjeit és sorozatait is megmutatja és lejátssza.
+A Filmora a Popcorn mellett egy otthoni Plex Media Server filmjeit és sorozatait is megmutatja és lejátssza. A 0.16.1-es kiadásban ez még nincs benne, addig [a forrásból fordítsd le](#build).
 
-1. A **Beállítások** menüben válaszd a **Plex csatlakoztatása** gombot.
-2. A megjelenő kódot írd be a telefonodon vagy a gépeden a `plex.tv/link` oldalon. A jelszavadat a Filmora nem kéri és nem látja.
-3. A lista fölött megjelenő **Forrás** választóval a Popcorn, a Plex vagy mindkettő címei láthatók.
+#### Mi kell hozzá?
 
-- Ami mindkét helyen megvan, egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
-- Az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
-- A Plexet futtató gép legyen bekapcsolva, és a filmeket tartalmazó meghajtó csatlakoztatva. A lejátszás az otthoni hálózaton működik, átkódolás nélkül.
-- Minden eszközt külön kell csatlakoztatni. A **Plex leválasztása** az adott eszköz kulcsát törli.
-- A Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk.
+- Működő Plex Media Server és a hozzá tartozó Plex-fiók. A kiszolgálót futtató gép legyen bekapcsolva, a filmeket tartalmazó meghajtó pedig csatlakoztatva.
+- A Filmorát futtató eszköz legyen ugyanazon az otthoni hálózaton. A csatlakoztatáshoz internet is kell.
+- A webes klienshez a Popcorn kiszolgálóját és weboldalát együtt frissítsd.
+
+#### Csatlakoztatás
+
+1. Nyisd meg a beállításokat: weben a **Beállítások** gombbal, Windowson a jobb felső, tévén a felső menü fogaskerekével.
+2. Válaszd a **Plex csatlakoztatása** gombot. Megjelenik egy kód, amely körülbelül 15 percig érvényes.
+3. Telefonon vagy számítógépen nyisd meg a [plex.tv/link](https://plex.tv/link) oldalt, lépj be a Plex-fiókodba, és írd be a kódot. A jelszavadat a Filmora nem kéri és nem látja.
+4. Várd meg, amíg a Filmora kiírja az elérhető címek számát, majd zárd be az ablakot.
+
+Ezt minden tévén, böngészőben és Windows-gépen egyszer végezd el.
+
+#### Használat
+
+- **Forrás választása:** weben és Windowson a lista fölötti menüben válaszd a *Minden forrás*, a *Popcorn* vagy a *Plex* lehetőséget. Tévén a felső menü **Forrás** gombján az OK vált közöttük. A Plexes borítók alatt a *Plex* felirat áll.
+- **Lejátszás:** nyisd meg a cím adatlapját, és indítsd el, ahogy a Popcorn filmjeit. A Filmora az eredeti fájlt játssza le átkódolás nélkül, ezért az eszköznek támogatnia kell a formátumát.
+- **Közös címek:** ami mindkét helyen megvan, a *Minden forrás* nézetben egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
+- **Megnézettség:** az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
+- **Korlátok:** a Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk. A Plex zenéi nem jelennek meg.
+
+#### Leválasztás
+
+A beállításokban válaszd a **Plex leválasztása** gombot. Ez csak az adott eszközt érinti, a Plex filmjeit és a Popcorn listáját nem. Ha az eszköz már nincs nálad, a Plex-fiókod engedélyezett eszközei között távolítsd el a *Filmora* bejegyzést. A hozzáférési kulcsot minden eszköz helyben tárolja, ezért közös gépen ne csatlakoztasd a Plexet.
+
+#### Ha nem működik
+
+| Jelenség | Teendő |
+| --- | --- |
+| Lejárt a kód | Nyisd meg újra a **Plex csatlakoztatása** ablakot, és írd be az új kódot. |
+| A Plex most nem érhető el | Kapcsold be a Plexet futtató gépet, és ellenőrizd, hogy azonos hálózaton van-e. Ezután töltsd újra a Filmora listáját. |
+| A Plex nem éri el a cím fájljait | Csatlakoztasd a filmeket tartalmazó meghajtót, majd nyisd meg újra az adatlapot. |
+| A fiókhoz nem tartozik kiszolgáló | Azzal a Plex-fiókkal lépj be, amelyikhez a kiszolgálót hozzárendelted. |
+| A lista megjelenik, de a film nem indul | Próbáld ki a címet másik eszközön vagy a Windows-kliensben. Az eszköz valószínűleg nem támogatja a fájl formátumát. |
 
 ### Téma és a Popcorn állapota
 
@@ -361,7 +389,7 @@ A forrásarchívumból kimaradnak a Git-előzmények és a nem követett fájlok
 | A folyamat válaszol, de hiányoznak a címek | Az `/api/catalog` válasza, kiválasztott meghajtó, kis- és nagybetűk a mappanévben, relatív NMJ-útvonalak, a 99-es felhasználó olvasási jogai. Várd meg az NMJ-frissítés végét. |
 | Nincs kép vagy csak hang van | iOS-en próbáld meg a VLC-t. A kiválasztott lejátszónak támogatnia kell az eredeti fájlformátumot és a kodekeket. |
 | Eltűntek az előzmények | Ellenőrizd a böngészőben a címet és a portot, a helyi tárat, valamint a frissítéskor megtartott gyűjteményazonosítót. |
-| A Plexes cím nem indul | A Plexet futtató gép, a filmek meghajtója és az azonos otthoni hálózat. |
+| A Plex nem csatlakozik, vagy a Plexes cím nem indul | A [Plex hibaelhárítása](#plex). |
 | A tévé elutasítja a telepítést | Ellenőrizd a fejlesztői gép címét, a tévé kapcsolatát, a DUID-t, a szerzői tanúsítványt és a terjesztői profilt. |
 
 További útmutatók · [A-210](docs/A210.md) · [Windows](docs/wpf/README.md) · [Használat](docs/Usage.md) · [Architektúra](docs/Architecture.md) · [Az NMJ választása](docs/decisions/001-portable-nmj.md) · [Fejlesztés](CONTRIBUTING.md) · [Változásnapló](CHANGELOG.md)
