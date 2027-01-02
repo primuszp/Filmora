@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     readonly Plex plex;
     readonly List<Movie> popcorn = [];
     readonly List<Movie> movies = []; // of the chosen source
-    readonly Dictionary<int, Movie> loaded = [];
+    readonly Dictionary<(int Id, bool Plex), Movie> loaded = [];
     readonly List<Movie> features = [];
     readonly DispatcherTimer toast = new() { Interval = TimeSpan.FromSeconds(5) };
     readonly DispatcherTimer debounce = new() { Interval = TimeSpan.FromMilliseconds(160) };
@@ -30,7 +30,10 @@ public partial class MainWindow : Window
     BoxStatus? status;
     int feature, season, request, opening;
     string tab = "all";
-    bool updating, connecting, sharing, exchanging, again, touched;
+    bool updating, connecting, sharing, exchanging, again, touched, looking;
+    string ownList = "";
+    DateTime looked;
+    readonly DispatcherTimer look = new() { Interval = TimeSpan.FromMinutes(5) };
     readonly DispatcherTimer pull = new() { Interval = TimeSpan.FromSeconds(60) };
     double savedScroll;
     CancellationTokenSource session = new();
@@ -63,6 +66,8 @@ public partial class MainWindow : Window
         UiLanguage.SelectedValue = Ui.Code;
         toast.Tick += (_, _) => { toast.Stop(); Message.Visibility = Visibility.Collapsed; };
         pull.Tick += (_, _) => _ = Share();
+        // Only Plex is asked by the clock, so that the disk of the Popcorn can rest.
+        look.Tick += (_, _) => { if (plex.Linked && WindowState != WindowState.Minimized) _ = Look(false); };
         debounce.Tick += (_, _) => { debounce.Stop(); Render(); };
     }
 
@@ -92,7 +97,7 @@ public partial class MainWindow : Window
     {
         (MusicHost.Content as MusicView)?.Dispose();
         session.Cancel();
-        debounce.Stop(); toast.Stop(); pull.Stop();
+        debounce.Stop(); toast.Stop(); pull.Stop(); look.Stop();
         if (server == null) return;
         var (sent, text) = state.Changes();
         if (sharing && sent.Count > 0)
@@ -127,7 +132,7 @@ public partial class MainWindow : Window
         Repaint(Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "");
     }
     // Cards and rows are built in code, so they are rebuilt with the new texts and colours.
-    void Repaint(string genre)
+    void Repaint(string genre, bool restore = false)
     {
         if (server == null) return;
         updating = true;
@@ -136,7 +141,7 @@ public partial class MainWindow : Window
         if (Genres.SelectedIndex < 0) Genres.SelectedIndex = 0;
         updating = false;
         if (detail != null) { PaintTabs(); Paint(detail, true); ListParts(); }
-        else Render();
+        else Render(restore);
     }
     void SetGenres()
     {
@@ -151,7 +156,7 @@ public partial class MainWindow : Window
     void SetTitles()
     {
         movies.Clear(); movies.AddRange(plex.Choose(state.Source, popcorn));
-        feature = 0;
+        var shown = features.ElementAtOrDefault(feature)?.Id;
         features.Clear();
         // The files of Plex may be out of reach, so it gives the picks only when it was chosen alone.
         var picks = state.Source == "plex" && plex.Titles != null ? movies : popcorn;
@@ -160,6 +165,7 @@ public partial class MainWindow : Window
         if (features.Count == 0) features.AddRange(picks.Take(8));
         int first = features.FindIndex(m => m.Series);
         if (first > 0) (features[0], features[first]) = (features[first], features[0]);
+        feature = Math.Max(0, features.FindIndex(m => m.Id == shown));
     }
     void SourceChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -182,8 +188,50 @@ public partial class MainWindow : Window
     {
         ShowPlexLink();
         if (server == null) return;
-        SetTitles();
-        Repaint(Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "");
+        KeepPlace(() => { SetTitles(); Repaint(Genres.SelectedIndex > 0 ? (string)Genres.SelectedItem : "", true); });
+    }
+    void KeepPlace(Action paint)
+    {
+        var focused = ((Keyboard.FocusedElement as Button)?.Tag as Movie)?.Id;
+        if (detail == null) savedScroll = Scroll.VerticalOffset;
+        paint();
+        if (focused != null) Cards.FirstOrDefault(b => ((Movie)b.Tag).Id == focused)?.Focus();
+    }
+    void LookAgain(object? sender, EventArgs e)
+    {
+        if (DateTime.UtcNow - looked > TimeSpan.FromMinutes(1)) _ = Look(true);
+    }
+    static List<Movie> Listed(Catalog index) => index.Titles.Where(x => x.Id > 0 && x.Playable > 0 && x.Type is "1" or "2").ToList();
+    // Keeps the lists true to their sources when somebody comes back to the window or to the list.
+    async Task Look(bool own)
+    {
+        if (server is not { } client || looking || connecting || detail != null || MusicHost.Content != null || OwnedWindows.Count > 0 || !Shell.IsEnabled) return;
+        looking = true;
+        var token = session.Token;
+        bool news = false;
+        try
+        {
+            if (own)
+                try
+                {
+                    var titles = Listed(await client.Fetch<Catalog>("api/catalog", token));
+                    var text = JsonSerializer.Serialize(titles);
+                    // While the list is being rebuilt it may be empty for a moment.
+                    if (!token.IsCancellationRequested && titles.Count > 0 && text != ownList)
+                    {
+                        ownList = text; news = true;
+                        popcorn.Clear(); popcorn.AddRange(titles);
+                    }
+                }
+                catch (Exception) { } // Looked at again later.
+            bool had = plex.Titles != null;
+            try { news |= await plex.Load(token); } catch (PlexException) { news |= had; }
+        }
+        catch (OperationCanceledException) { return; }
+        finally { looking = false; looked = DateTime.UtcNow; }
+        if (!news || token.IsCancellationRequested) return;
+        loaded.Clear();
+        ShowPlex();
     }
     void ShowPlexLink()
     {
@@ -303,7 +351,7 @@ public partial class MainWindow : Window
         {
             var next = new Library(Library.Address(host));
             var index = await next.Fetch<Catalog>("api/catalog", session.Token);
-            var titles = index.Titles.Where(x => x.Id > 0 && x.Playable > 0 && x.Type is "1" or "2").ToList();
+            var titles = Listed(index);
             if (titles.Count == 0) throw new InvalidDataException(Ui.Text("noPlayableVideosInThisCatalog"));
             var art = Path.Combine(Root, "artwork.json");
             var home = Path.Combine(Root, "home.txt");
@@ -317,6 +365,9 @@ public partial class MainWindow : Window
             state = history.For(next.Base.Authority + "|" + index.Library);
             Save();
             pull.Stop();
+            ownList = JsonSerializer.Serialize(titles);
+            looked = DateTime.UtcNow;
+            look.Start();
             popcorn.Clear(); popcorn.AddRange(titles); loaded.Clear(); images.Clear();
             hero = detail = null;
             tab = "all";
@@ -357,7 +408,7 @@ public partial class MainWindow : Window
             foreach (var id in viewing.Favorites) viewing.PutOld("fav." + id, "yes");
             foreach (var m in popcorn.Where(m => viewing.Completed.GetValueOrDefault(m.Id) > 0 || viewing.LastVideo.ContainsKey(m.Id)).ToList())
             {
-                var full = await Get(m);
+                var full = await Get(m, "popcorn");
                 token.ThrowIfCancellationRequested();
                 viewing.Seed(full);
             }
@@ -402,10 +453,7 @@ public partial class MainWindow : Window
             return;
         }
         if (opening == request) return; // A title is just opening. Repainting the list would cancel it.
-        var focused = (Keyboard.FocusedElement as Button)?.Tag as Movie;
-        savedScroll = Scroll.VerticalOffset;
-        Render(true);
-        if (focused != null) Cards.FirstOrDefault(b => b.Tag == focused)?.Focus();
+        KeepPlace(() => Render(true));
     }
     void SelectTab(object sender, RoutedEventArgs e) { tab = (string)((Button)sender).Tag; Render(); }
     void ClearQuery(object sender, RoutedEventArgs e) { Search.Clear(); Search.Focus(); }
@@ -521,7 +569,7 @@ public partial class MainWindow : Window
         });
         stack.Children.Add(new TextBlock
         {
-            Text = label != "" ? "▶  " + label : string.Join("   ·   ", new[] { m.Year, m.Series ? Ui.Count("part", m.Playable) : m.Genres.FirstOrDefault() ?? m.Kind, Plex.Owns(m.Id) ? "Plex" : "" }.Where(s => s.Length > 0)),
+            Text = label != "" ? "▶  " + label : string.Join("   ·   ", new[] { m.Year, m.Series ? Ui.Count("part", m.Playable) : m.Genres.FirstOrDefault() ?? m.Kind, m.OnPlex ? "Plex" : "" }.Where(s => s.Length > 0)),
             Foreground = label != "" ? Gold : Muted,
             TextTrimming = TextTrimming.CharacterEllipsis,
             FontSize = 13
@@ -576,7 +624,7 @@ public partial class MainWindow : Window
             var image = (Image)grid.Children[0];
             if (y < -b.ActualHeight)
             {
-                if (image.Source != null && !images.ContainsKey("poster/" + ((Movie)b.Tag).Id))
+                if (image.Source != null && !images.ContainsKey(PictureKey((Movie)b.Tag, false)))
                 {
                     image.Source = null; image.Tag = null;
                     grid.Children[1].Visibility = Visibility.Visible;
@@ -602,10 +650,11 @@ public partial class MainWindow : Window
             text.Foreground = Brushes.White;
         }
     }
+    static string PictureKey(Movie m, bool wide) => (wide ? m.WallpaperUrl : m.PosterUrl) is { Length: > 0 } url ? url : (wide ? "wallpaper/" : "poster/") + m.Id;
     async Task<BitmapSource?> Picture(Movie m, bool wide)
     {
         var token = session.Token;
-        var key = (wide ? "wallpaper/" : "poster/") + m.Id;
+        var key = PictureKey(m, wide);
         if (images.TryGetValue(key, out var existing)) return existing;
         try
         {
@@ -614,7 +663,7 @@ public partial class MainWindow : Window
             {
                 if (images.TryGetValue(key, out existing)) return existing;
                 byte[] bytes;
-                if ((wide ? m.WallpaperUrl : m.PosterUrl) is { Length: > 0 } url) bytes = await plex.Image(url, token);
+                if (m.OnPlex) { if (!key.Contains("://")) return null; bytes = await plex.Image(key, token); }
                 else if (wide ? m.Wallpaper : m.Poster) bytes = await server!.Image(key, token);
                 else if (artwork.TryGetValue(m.Id, out var n))
                     bytes = await File.ReadAllBytesAsync(Path.Combine(Root, $"scene-{n}.jpg"), token);
@@ -636,15 +685,26 @@ public partial class MainWindow : Window
         }
         catch (Exception) { return null; } // Keep text visible on missing, corrupt or offline covers.
     }
-    async Task<Movie> Get(Movie movie)
+    // The side is the wish of the viewer: "popcorn", "plex" or the usual one.
+    async Task<Movie> Get(Movie movie, string side = "")
     {
-        if (loaded.TryGetValue(movie.Id, out var known)) return known;
+        bool second = side == "" ? plex.Prefers(movie.Id, state.Source) : side == "plex";
+        if (loaded.TryGetValue((movie.Id, second), out var known)) return known;
         var token = session.Token;
-        var data = Plex.Owns(movie.Id) ? await plex.Title(movie.Id, state, token) : await server!.Fetch<Movie>("api/title/" + movie.Id, token);
+        Movie data;
+        if (second)
+        {
+            bool both = plex.Pair(movie.Id).Own != null;
+            List<Video> mine = [];
+            if (both) try { mine = (await Get(movie, "popcorn")).Parts.ToList(); } catch (Exception) when (!token.IsCancellationRequested) { }
+            try { data = await plex.Title(movie.Id, mine, state, token); }
+            catch (PlexException) when (both && side == "") { return await Get(movie, "popcorn"); }
+        }
+        else data = await server!.Fetch<Movie>("api/title/" + movie.Id, token);
         token.ThrowIfCancellationRequested();
         if (data.Id != movie.Id || !data.Parts.Any()) throw new InvalidDataException(Ui.Text("noVideoAvailable"));
         data.Playable = data.Parts.Count();
-        return loaded[movie.Id] = data;
+        return loaded[(movie.Id, second)] = data;
     }
     async Task ShowFeature()
     {
@@ -657,13 +717,13 @@ public partial class MainWindow : Window
     void Prev(object s, RoutedEventArgs e) { feature = (feature + features.Count - 1) % features.Count; _ = ShowFeature(); }
     void Next(object s, RoutedEventArgs e) { feature = (feature + 1) % features.Count; _ = ShowFeature(); }
     async void MoreInfo(object s, RoutedEventArgs e) { if (hero != null) await Open(hero); }
-    async Task Open(Movie movie)
+    async Task Open(Movie movie, string side = "")
     {
         var ticket = opening = ++request;
-        savedScroll = Scroll.VerticalOffset;
+        if (detail == null) savedScroll = Scroll.VerticalOffset;
         try
         {
-            var data = await Get(movie);
+            var data = await Get(movie, side);
             if (ticket != request) return;
             detail = data;
             Browse.Visibility = Visibility.Collapsed;
@@ -677,16 +737,32 @@ public partial class MainWindow : Window
             if (!data.Parts.Any(v => v.Season == season)) season = data.Parts.First().Season;
             ListParts();
             Scroll.ScrollToTop();
-            Return.Focus();
+            if (side == "") Return.Focus(); else Sides.Children[data.OnPlex ? 1 : 0].Focus();
             _ = Share();
         }
-        catch (Exception ex) { if (ticket == request) Tell(Ui.Text("couldNotLoadDetails") + " " + ex.Message); }
+        catch (Exception ex) { if (ticket == request) { looked = default; Tell(Ui.Text("couldNotLoadDetails") + " " + ex.Message); } }
         finally { if (opening == ticket) opening = -1; }
     }
-    void Back(object s, RoutedEventArgs e) { if (detail != null) Render(true); }
+    void Back(object s, RoutedEventArgs e) { if (detail != null) { Render(true); LookAgain(s, e); } }
+    // A title found in both places: where to play it from.
+    void ShowSides(Movie movie, bool full)
+    {
+        Sides.Children.Clear();
+        var (own, other) = plex.Pair(movie.Id);
+        Sides.Visibility = ShowIf(full && own != null && other != null);
+        if (own == null || other == null) return;
+        foreach (var (side, label, m) in new[] { ("popcorn", Ui.Text("sourcePopcorn"), own), ("plex", Ui.Text("sourcePlex"), other) })
+        {
+            var b = new Button { Content = label + (m.Series ? "   ·   " + Ui.Count("part", m.Playable) : ""), Margin = new Thickness(0, 0, 8, 0) };
+            if (movie.OnPlex == (side == "plex")) { b.Background = (Brush)FindResource("Chosen"); b.Foreground = (Brush)FindResource("OnChosen"); }
+            else b.Click += async (_, _) => await Open(movie, side);
+            Sides.Children.Add(b);
+        }
+    }
     void Paint(Movie movie, bool full)
     {
-        bool change = hero?.Id != movie.Id;
+        bool change = hero?.Id != movie.Id || hero.OnPlex != movie.OnPlex;
+        ShowSides(movie, full);
         hero = movie;
         Hero.Height = full ? 305 : Math.Clamp(ActualHeight * .39, 320, 400);
         RemoveFilm.Visibility = ShowIf(full && !movie.Series && movie.CanDelete);
@@ -703,7 +779,7 @@ public partial class MainWindow : Window
     async Task BackgroundFor(Movie m)
     {
         var source = await Picture(m, true);
-        if (hero?.Id == m.Id && source != null) Backdrop.Source = source;
+        if (hero?.Id == m.Id && hero.OnPlex == m.OnPlex && source != null) Backdrop.Source = source;
     }
     async void RemoveSelected(object sender, RoutedEventArgs args)
     {
@@ -741,9 +817,8 @@ public partial class MainWindow : Window
                 state.LastVideo.Remove(movie.Id); state.Seasons.Remove(movie.Id);
                 state.Put("fav." + movie.Id, "no");
                 foreach (var part in movie.Parts) Mark(movie, part, false);
-                movies.RemoveAll(m => m.Id == movie.Id); popcorn.RemoveAll(m => m.Id == movie.Id); loaded.Remove(movie.Id);
-                features.RemoveAll(m => m.Id == movie.Id); feature = 0;
-                if (features.Count == 0) features.AddRange(movies.Take(8));
+                popcorn.RemoveAll(m => m.Id == movie.Id); loaded.Clear();
+                SetTitles();
                 Render(true);
                 Tell(result.State == "deleted" ? Ui.Text("movieDeleted") : Ui.Text("deletePartial"));
             }

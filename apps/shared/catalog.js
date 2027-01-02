@@ -16,7 +16,8 @@ const clean = (text) =>
 const catalog = (() => {
   const localArt = window.filmoraArtwork;
   const memory = new Map();
-  let prefix = 'filmora.v1.';
+  let prefix = 'filmora.v1.',
+    opened = false;
   // Shared keys: watched marks, resume points, favourites and audiobook bookmarks.
   // at: server time of each key. dirty: local time of the changes the Popcorn has not received yet.
   let box = null,
@@ -132,8 +133,13 @@ const catalog = (() => {
       const library = data.library || 'legacy';
       if (!/^[\w-]{1,64}$/.test(library) || !Array.isArray(data.titles))
         throw Error(ui.text('invalidCatalog'));
-      prefix = library === 'legacy' ? 'filmora.v1.' : 'filmora.v2.' + library + '.';
-      restoreSync();
+      const next = library === 'legacy' ? 'filmora.v1.' : 'filmora.v2.' + library + '.';
+      // A refreshed list of the same library keeps the history that is in use.
+      if (!opened || next !== prefix) {
+        prefix = next;
+        opened = true;
+        restoreSync();
+      }
       return data.titles
         .filter((t) => t.playable !== 0 && Number.isSafeInteger(t.id) && t.id > 0)
         .map((t) => ({ ...t, type: String(t.type), title: clean(t.title) }));

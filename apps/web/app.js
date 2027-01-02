@@ -144,6 +144,29 @@
     }
     return a;
   }
+  // A title found in both places: where to play it from.
+  function sideSwitch(x) {
+    const group = make('div', 'sides'), note = make('p', 'hint');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', ui.text('source'));
+    note.setAttribute('role', 'status');
+    for (const [side, label] of x.sides) {
+      const b = make('button', 'action', label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(side === x.side));
+      b.onclick = () => {
+        if (side === x.side) return;
+        const token = ++requestId;
+        note.textContent = ui.text('loading');
+        plex.open(x.id, getOwn, side).then((y) => token === requestId && showTitle(y), (e) => {
+          if (token === requestId) note.textContent = e.plex ? e.message : ui.text('couldNotLoadDataTryAgain');
+        });
+      };
+      group.appendChild(b);
+    }
+    group.appendChild(note);
+    return group;
+  }
   function hero(x) {
     var main = make('div', 'detail-main');
     var url = x.wallpaperUrl || (x.wallpaper ? '/wallpaper/' + Number(x.id) : scenes[catalog.artwork(x.id)]);
@@ -169,6 +192,7 @@
       x.plex ? 'Plex' : '',
     ];
     col.appendChild(make('p', 'detail-meta', m.filter(Boolean).join('  ·  ')));
+    if (x.sides.length) col.appendChild(sideSwitch(x));
     if (x.summary) {
       var summary = make('p', 'summary short', clean(x.summary));
       col.appendChild(summary);
@@ -261,9 +285,31 @@
   function showPlex() {
     const id = document.activeElement.dataset.id;
     showSource();
+    if ($('catalog').hidden) return;
     const same = id && $('grid').querySelector('[data-id="' + id + '"]');
     if (same) same.focus({ preventScroll: true });
   }
+  let ownList = '';
+  const fresh = plex.keepFresh(
+    () => $('detail').hidden && $('prefs').hidden && !/music-open/.test(document.body.className) && !$('remove-layer') && !!ownList,
+    () => getJson('/api/catalog').then((d) => {
+      const text = JSON.stringify(d);
+      // While the list is being rebuilt it may be empty for a moment.
+      if (text === ownList || !d.titles.length) return false;
+      popcorn = catalog.load(d);
+      ownList = text;
+      return true;
+    }),
+    showPlex,
+  );
+  $('refresh-list').onclick = () => {
+    const note = $('refresh-note');
+    note.hidden = false;
+    note.textContent = ui.text('loading');
+    fresh.now()
+      .then(() => ui.text('listFresh', all.length), (e) => e.plex ? '' : ui.text('couldNotLoadDataTryAgain'))
+      .then((text) => { note.textContent = text; note.hidden = !text; showPlex(); });
+  };
   for (const id of plex.sources) $('source').add(new Option(plex.name(id), id));
   $('source').onchange = () => {
     saveLocal('source', $('source').value);
@@ -465,6 +511,7 @@
       var first = $('grid').querySelector('button');
       if (first) first.focus();
     }
+    fresh.check();
   }
   let currentTitle = null,
     season = null,
@@ -752,35 +799,39 @@
     catalog.exchange();
     $('back').focus();
     window.scrollTo(0, 0);
-    (plex.owns(id) ? plex.title(id) : getJson('/api/title/' + id))
-      .then(function (x) {
-        if (token !== requestId) return;
-        x.title = clean(x.title);
-        x.videos = catalog.videos(x);
-        $('detail-body').textContent = '';
-        $('detail-body').appendChild(hero(x));
-        renderEpisodes(x);
-        untouched = true;
-        showFavorite(id);
-        const remove = $('remove-film');
-        remove.hidden = x.plex || (!x.canDelete && $('device-settings').hidden) || x.type !== '1';
-        const preview = () => {
-          if (token !== requestId || currentTitle?.id !== x.id) return;
-          confirmRemoval({ ...x, canDelete:true }, '', remove, () => {
-            popcorn = popcorn.filter(t => t.id !== x.id);
-            back();
-            showSource();
-          });
-        };
-        remove.onclick = () => x.canDelete ? preview() : devices.open(preview);
-        const first =
-          x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
-        if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
-      })
+    plex.open(id, getOwn)
+      .then((x) => token === requestId && showTitle(x))
       .catch(function (e) {
-        if (token === requestId)
-          $('detail-body').replaceChildren(make('p', 'detail-error', e.plex ? e.message : ui.text('couldNotLoadDataTryAgain')));
+        if (token !== requestId) return;
+        fresh.stale();
+        $('detail-body').replaceChildren(make('p', 'detail-error', e.plex ? e.message : ui.text('couldNotLoadDataTryAgain')));
       });
+  }
+  const getOwn = (id) => getJson('/api/title/' + id);
+  function showTitle(x) {
+    const token = requestId;
+    $('detail').appendChild($('episodes'));
+    x.title = clean(x.title);
+    x.videos = catalog.videos(x);
+    $('detail-body').textContent = '';
+    $('detail-body').appendChild(hero(x));
+    renderEpisodes(x);
+    untouched = true;
+    showFavorite(x.id);
+    const remove = $('remove-film');
+    remove.hidden = x.plex || (!x.canDelete && $('device-settings').hidden) || x.type !== '1';
+    const preview = () => {
+      if (token !== requestId || currentTitle?.id !== x.id) return;
+      confirmRemoval({ ...x, canDelete:true }, '', remove, () => {
+        popcorn = popcorn.filter(t => t.id !== x.id);
+        back();
+        showSource();
+      });
+    };
+    remove.onclick = () => x.canDelete ? preview() : devices.open(preview);
+    const first =
+      x.type === '2' ? $('episodes').querySelector('[aria-selected=true]') : firstUnseen();
+    if (first && !matchMedia('(pointer:coarse)').matches) first.focus({ preventScroll: true });
   }
   var langs = {
     hu: ui.text('hungarian'),
@@ -1267,15 +1318,37 @@
   for (const option of $('rate').options) {
     option.textContent = Number(option.value).toLocaleString(ui.code) + '×';
   }
-  $('settings-toggle').onclick = function () {
-    var open = $('prefs').hidden;
-    $('prefs').hidden = !open;
-    this.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) {
-      language.focus();
-      showBoxState($('box-state'), getJson('/api/status'));
+  function showSettings(open) {
+    $('refresh-note').hidden = true;
+    $('prefs').hidden = $('prefs-tools').hidden = !open;
+    document.body.classList.toggle('in-settings', open);
+    window.scrollTo(0, 0);
+    $(open ? 'prefs-back' : 'settings-toggle').focus();
+    if (open) showBoxState($('box-state'), getJson('/api/status'));
+  }
+  $('settings-toggle').onclick = () => showSettings(true);
+  $('prefs-back').onclick = () => showSettings(false);
+  // The Back of the browser or phone closes what is open, as Escape does, and leaves the page only from the catalog.
+  const away = () => /in-settings|in-detail|music-open/.test(document.body.className);
+  let returning = false;
+  function syncHistory() {
+    if (returning) return;
+    if (away() && !history.state?.away) history.pushState({ away: true }, '');
+    else if (!away() && history.state?.away) {
+      returning = true;
+      history.back();
     }
-  };
+  }
+  history.scrollRestoration = 'manual';
+  window.addEventListener('popstate', () => {
+    const dialog = document.querySelector('dialog[open]');
+    if (returning) returning = false;
+    else if (dialog) dialog.close();
+    else if (away()) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27 }));
+    syncHistory();
+  });
+  new MutationObserver(syncHistory).observe(document.body, { attributeFilter: ['class'] });
+  syncHistory();
   $('pref-audio').value = pref.audio;
   $('pref-sub').value = pref.sub;
   function savePrefs() {
@@ -1467,10 +1540,11 @@
     if (
       (key === 'Escape' || key === 'Backspace' || code === 10009) &&
       !typing &&
-      !$('detail').hidden
+      (!$('detail').hidden || !$('prefs').hidden)
     ) {
       e.preventDefault();
-      back();
+      if ($('detail').hidden) showSettings(false);
+      else back();
       return;
     }
     var dirs = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' },
@@ -1498,6 +1572,7 @@
   });
   getJson('/api/catalog')
     .then(function (d) {
+      ownList = JSON.stringify(d);
       popcorn = all = catalog.load(d);
       $('device-settings').hidden = !d.canPair;
       $('power').hidden = !d.canPair && !d.canPower;

@@ -70,7 +70,8 @@ const edge = [
       await page.click('#settings-toggle');
       assert(await fits());
       assert.equal(await page.$eval('#ui-language', el=>el.value),lang);
-      await page.click('#settings-toggle');
+      if (lang === 'hu') await page.screenshot({ path: path.join(shots, 'web-settings-' + width + '.jpg'), quality: 80 });
+      await page.click('#prefs-back');
       assert.equal(await page.title(), 'Filmora');
       const tabs = await page.$$eval('.controls .tabs button',buttons=>buttons.map(b=>({
         id:b.id, y:b.offsetTop, height:b.offsetHeight, clipped:b.scrollWidth>b.clientWidth

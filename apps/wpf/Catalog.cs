@@ -114,6 +114,9 @@ public sealed class Movie
     // Full addresses of the pictures of a Plex title.
     public string PosterUrl { get; set; } = "";
     public string WallpaperUrl { get; set; } = "";
+    public bool OnPlex { get; set; }
+    // A title of both places has the number of the Popcorn on both sides.
+    public Movie As(int id) { var m = (Movie)MemberwiseClone(); m.Id = id; return m; }
     public int Playable { get; set; }
     public string Added { get; set; } = "";
     public string Summary { get; set; } = "";
@@ -128,7 +131,7 @@ public sealed class Movie
     public string[] Genres => Genre.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Select(Ui.Genre).Distinct().ToArray();
     public string Metadata => string.Join("   ·   ", new[]{Year,Kind, string.Join(", ",Genres.Take(3)),
-        Series ? Playable > 0 ? Ui.Count("part", Playable) : "" : Videos.Count == 1 ? Videos[0].Runtime : "", Plex.Owns(Id) ? "Plex" : ""}.Where(s => s.Length > 0));
+        Series ? Playable > 0 ? Ui.Count("part", Playable) : "" : Videos.Count == 1 ? Videos[0].Runtime : "", OnPlex ? "Plex" : ""}.Where(s => s.Length > 0));
     public string RatingText => Rating > 0 ? "★  " + Rating.ToString("0.0", CultureInfo.InvariantCulture) : "";
     public static string Fold(string input) => Regex.Replace(input.Normalize(NormalizationForm.FormD), @"\p{Mn}+", "").ToLowerInvariant();
     public bool Matches(string query, string genre) =>
@@ -151,6 +154,7 @@ public sealed record Video
     public string Resolution { get; init; } = "";
     public string Url { get; init; } = ""; // Plex only
     public int PlexKey { get; init; }
+    public int PlexPart { get; init; }
     public string Runtime => Seconds >= 60 ? Ui.Duration(Seconds) : "";
     // Wide films have fewer lines and old ones fewer columns, so either side is enough.
     public string Size => Resolution.Split('x') is [var x, var y] && int.TryParse(x, out var w) && int.TryParse(y, out var h) && w > 0 && h > 0

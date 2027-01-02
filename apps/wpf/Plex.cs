@@ -70,8 +70,8 @@ public sealed class Plex
     readonly History history;
     readonly Session session;
     public List<Movie>? Titles { get; internal set; }
+    readonly Dictionary<int, (Movie? Own, Movie? Plex)> pairs = [];
     public bool Linked => session.Token != "";
-    public static bool Owns(int id) => id >= Shift;
 
     public Plex(History history, Session? test = null)
     {
@@ -137,17 +137,18 @@ public sealed class Plex
     }
     Movie ToMovie(Item m, string type) => new()
     {
-        Id = Shift + m.Id, Type = type, Title = m.Title ?? "", Year = m.Year?.ToString(CultureInfo.InvariantCulture) ?? "",
+        Id = Shift + m.Id, OnPlex = true, Type = type, Title = m.Title ?? "", Year = m.Year?.ToString(CultureInfo.InvariantCulture) ?? "",
         Rating = m.Rating ?? m.Audience ?? 0, Genre = string.Join(", ", (m.Genres ?? []).Select(g => g.Name)), Summary = m.Summary ?? "",
         Added = m.Added is > 0 and var added ? DateTimeOffset.FromUnixTimeSeconds(added).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : "",
         Playable = type == "2" ? m.Leaves ?? 0 : 1, People = (m.Roles ?? []).Select(r => r.Name).ToArray(),
         Poster = !string.IsNullOrEmpty(m.Thumb), PosterUrl = Picture(m.Thumb, 480, 720),
         Wallpaper = !string.IsNullOrEmpty(m.Art), WallpaperUrl = Picture(m.Art, 1920, 1080)
     };
-    public async Task Load(CancellationToken stop)
+    // True when something has changed. The old list stays in use until the new one is here.
+    public async Task<bool> Load(CancellationToken stop)
     {
-        Titles = null;
-        if (!Linked) return;
+        if (!Linked) return false;
+        var before = JsonSerializer.Serialize(Titles);
         try
         {
             var found = new List<Movie>();
@@ -157,10 +158,12 @@ public sealed class Plex
                 found.AddRange((await Items($"/library/sections/{shelf.Key}/all?type={type}", stop)).Select(m => ToMovie(m, type)).Where(m => m.Playable > 0));
             }
             Titles = found;
+            return JsonSerializer.Serialize(Titles) != before;
         }
         // The permission was withdrawn on the Plex site, so it has to be asked for again.
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Unauthorized) { Forget(); throw new PlexException("plexOffline"); }
-        catch (Exception e) when (e is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException && !stop.IsCancellationRequested) { throw new PlexException("plexOffline"); }
+        catch (Exception e) when (e is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException && !stop.IsCancellationRequested) { Titles = null; throw new PlexException("plexOffline"); }
+        catch (PlexException) { Titles = null; throw; }
     }
     static bool Missing(JsonElement? flag) => flag is { } f && (f.ValueKind == JsonValueKind.False || f.ToString() == "0");
     IEnumerable<Video> ToVideos(Item m, bool show)
@@ -169,7 +172,7 @@ public sealed class Plex
         // Another version of an episode would look like one more episode.
         return (show ? parts.Take(1) : parts).Select(x => new Video
         {
-            Id = Shift + x.Part.Id, PlexKey = m.Id, Url = Address(x.Part.Key ?? ""),
+            Id = Shift + x.Part.Id, PlexKey = m.Id, PlexPart = x.Part.Id, Url = Address(x.Part.Key ?? ""),
             Season = show ? m.Season ?? 0 : 0, Episode = show ? m.Episode ?? 0 : 0,
             Title = !show && parts.Count > 1 ? Regex.Split(x.Part.File ?? "", @"[\\/]")[^1] : m.Title ?? "",
             Format = x.Part.Container ?? x.Media.Container ?? "", Codec = (x.Media.Codec ?? "").ToUpperInvariant(),
@@ -178,17 +181,24 @@ public sealed class Plex
             Available = !Missing(x.Part.Exists) && !Missing(x.Part.Accessible)
         });
     }
-    public async Task<Movie> Title(int id, Viewing state, CancellationToken stop)
+    // A file that the Popcorn has too gets the number used there, so both share one mark and resume point.
+    static Video Twin(Video v, int index, List<Video> mine)
+    {
+        var same = v.Episode > 0 ? mine.Where(x => x.Season == v.Season && x.Episode == v.Episode).ToList() : index > 0 ? [] : mine;
+        return same.Count == 1 ? v with { Id = same[0].Id } : v;
+    }
+    // The title is known here by the given number, with the files that the Popcorn has of it.
+    public async Task<Movie> Title(int id, List<Video> mine, Viewing state, CancellationToken stop)
     {
         try
         {
-            var path = "/library/metadata/" + (id - Shift);
+            var path = "/library/metadata/" + ((pairs.GetValueOrDefault(id).Plex?.Id ?? id) - Shift);
             var m = (await Items(path + "?checkFiles=1", stop)).First();
             bool show = m.Type == "show";
-            var result = ToMovie(m, show ? "2" : "1");
+            var result = ToMovie(m, show ? "2" : "1").As(id);
             foreach (var row in show ? await Items(path + "/allLeaves?checkFiles=1", stop) : [m])
             {
-                var own = ToVideos(row, show).ToList();
+                var own = ToVideos(row, show).Select((v, i) => Twin(v, i, mine)).ToList();
                 result.Videos.AddRange(own);
                 // Plex keeps one state for all files of a film. It belongs to the first one here.
                 if (own.Count == 0 || !(row.Offset > 0 || row.Views > 0)) continue;
@@ -199,11 +209,12 @@ public sealed class Plex
             if (!result.Parts.Any()) throw new PlexException("plexFilesMissing");
             return result;
         }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound) { throw new PlexException("plexGone"); }
         catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException or OperationCanceledException && !stop.IsCancellationRequested) { throw new PlexException("plexOffline"); }
     }
     public async Task<string[]> Subtitles(Video v, CancellationToken stop) =>
         (await Items("/library/metadata/" + v.PlexKey, stop)).SelectMany(m => m.Media ?? []).SelectMany(x => x.Parts ?? [])
-            .Where(p => Shift + p.Id == v.Id).SelectMany(p => p.Streams ?? [])
+            .Where(p => p.Id == v.PlexPart).SelectMany(p => p.Streams ?? [])
             .Where(s => s.Type == 3 && !string.IsNullOrEmpty(s.Key)).Select(s => Address(s.Key!, "encoding=utf-8&")).ToArray();
 
     // "Star Wars: Episode VIII - The Last Jedi" and "Star Wars: The Last Jedi" end with the same name.
@@ -213,11 +224,28 @@ public sealed class Plex
         bool dated = int.TryParse(a.Year, out var x) & int.TryParse(b.Year, out var y);
         if (a.Type != b.Type || dated && Math.Abs(x - y) > 1) return false;
         string End(Movie m) => Word(Regex.Split(m.Name, ": | [-–] ")[^1]);
-        return Word(a.Name) == Word(b.Name) || dated && End(a).Length > 5 && End(a) == End(b);
+        string Start(Movie m) => Word(Regex.Split(m.Name, ": | [-–] ")[0]);
+        return Word(a.Name) == Word(b.Name) || dated && End(a).Length > 5 && End(a) == End(b) ||
+            // "Star Wars" and "Star Wars: Episode IV - A New Hope", but only from the very same year.
+            dated && x == y && (Word(a.Name) == Start(b) || Start(a) == Word(b.Name));
     }
-    // What the Popcorn has is played from there, because the computer with Plex may be off.
-    public List<Movie> Choose(string source, List<Movie> own) => Titles == null || source == "popcorn" ? own : source == "plex" ? Titles :
-        [.. own, .. Titles.Where(t => !own.Any(o => Same(o, t) && (!t.Series || o.Playable >= t.Playable)))];
+    // A title of both places is one title under the number of the Popcorn: one card, one heart, one history.
+    public List<Movie> Choose(string source, List<Movie> own)
+    {
+        pairs.Clear();
+        foreach (var o in own) pairs[o.Id] = (o, null);
+        foreach (var t in Titles ?? [])
+        {
+            var o = own.Find(o => pairs[o.Id].Plex == null && Same(o, t));
+            pairs[o?.Id ?? t.Id] = (o, t);
+        }
+        return Titles == null || source == "popcorn" ? own : source == "plex" ?
+            pairs.Where(p => p.Value.Plex != null).Select(p => p.Value.Plex!.As(p.Key)).ToList() :
+            pairs.Values.Select(p => p.Own ?? p.Plex!).ToList();
+    }
+    public (Movie? Own, Movie? Plex) Pair(int id) => pairs.GetValueOrDefault(id);
+    // Without a wish a title comes from the Popcorn, because the computer with Plex may be off.
+    public bool Prefers(int id, string source) => Pair(id) is { Plex: not null } p && (p.Own == null || source == "plex");
 
     public Task<Pin> Request(CancellationToken stop) => Ask<Pin>(Cloud + "pins", "", stop, HttpMethod.Post);
     public async Task<bool> Approved(Pin pin, CancellationToken stop)

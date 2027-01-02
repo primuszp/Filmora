@@ -4,6 +4,9 @@
 
 - A hangoskönyvek kategória és azon belül gyűjtemény szerint szűrhetők a tévén, a weben és a Windows-kliensben. Az adat a könyv műfaja, új adatbázismező nem kell hozzá.
 - A Plex második forrásként csatlakoztatható mindhárom kliensben, kódos belépéssel. A közös címek egyszer szerepelnek, a megnézettség és a folytatási pont átjön a Plexből.
+- A Popcornon és a Plexen is meglévő cím adatlapján kiválasztható, honnan induljon. A kedvenc, a megnézettség és a folytatási pont közös.
+- A lista magától követi a Plex és a Popcorn változásait, a weben és a tévén a beállításokból kézzel is frissíthető.
+- A weben a Beállítások külön nézetben nyílik, saját vissza gombbal. A böngésző és a telefon Vissza gombja egy szintet lép vissza a beállításokból, az adatlapról, a lejátszóból és a zenékből.
 
 ## 0.16.1 · 2027. január 1.
 

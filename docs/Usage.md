@@ -117,7 +117,8 @@ Ezt minden tévén, böngészőben és Windows-gépen egyszer végezd el.
 
 - **Forrás választása:** weben és Windowson a lista fölötti menüben válaszd a *Minden forrás*, a *Popcorn* vagy a *Plex* lehetőséget. Tévén a felső menü **Forrás** gombján az OK vált közöttük. A Plexes borítók alatt a *Plex* felirat áll.
 - **Lejátszás:** nyisd meg a cím adatlapját, és indítsd el, ahogy a Popcorn filmjeit. A Filmora az eredeti fájlt játssza le átkódolás nélkül, ezért az eszköznek támogatnia kell a formátumát.
-- **Közös címek:** ami mindkét helyen megvan, a *Minden forrás* nézetben egyszer szerepel, és a Popcornról indul. Egy sorozat Plexes változata is látszik, ha ott több rész van.
+- **Közös címek:** ami mindkét helyen megvan, egyszer szerepel a listában, és alapesetben a Popcornról indul. Az adatlapján a **Popcorn** és a **Plex** gomb közül választhatsz, sorozatnál a részek számát is látod. Tévén az adatlap felső **Forrás** gombja vált. A kedvenc, a megnézettség és a folytatási pont közös.
+- **Frissítés:** a Plexben törölt, új vagy módosított címeket a Filmora magától átveszi: amikor visszatérsz az alkalmazáshoz vagy a listához, és nyitott lista mellett ötpercenként. Azonnali frissítéshez a beállításokban válaszd a **Lista frissítése** gombot, Windowson nyomd meg az F5 billentyűt.
 - **Megnézettség:** az adatlap megnyitásakor a Filmora átveszi a Plexben tárolt megnézettséget és folytatási pontot. A Plexbe nem ír vissza.
 - **Korlátok:** a Plexes címek nem törölhetők a Filmorából, és a Popcorn HDMI, a külső VLC és a tévére küldés sem választható hozzájuk. A Plex zenéi nem jelennek meg.
 
@@ -130,7 +131,7 @@ A beállításokban válaszd a **Plex leválasztása** gombot. Ez csak az adott 
 | Jelenség | Teendő |
 | --- | --- |
 | Lejárt a kód | Nyisd meg újra a **Plex csatlakoztatása** ablakot, és írd be az új kódot. |
-| A Plex most nem érhető el | Kapcsold be a Plexet futtató gépet, és ellenőrizd, hogy azonos hálózaton van-e. Ezután töltsd újra a Filmora listáját. |
+| A Plex most nem érhető el | Kapcsold be a Plexet futtató gépet, és ellenőrizd, hogy azonos hálózaton van-e. Ezután frissítsd a listát. |
 | A Plex nem éri el a cím fájljait | Csatlakoztasd a filmeket tartalmazó meghajtót, majd nyisd meg újra az adatlapot. |
 | A fiókhoz nem tartozik kiszolgáló | Azzal a Plex-fiókkal lépj be, amelyikhez a kiszolgálót hozzárendelted. |
 | A lista megjelenik, de a film nem indul | Próbáld ki a címet másik eszközön vagy a Windows-kliensben. Az eszköz valószínűleg nem támogatja a fájl formátumát. |

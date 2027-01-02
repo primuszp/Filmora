@@ -60,6 +60,14 @@ public partial class MainWindow
                 new Movie { Id = Plex.Shift + 2, Title = popcorn[0].Title, Year = popcorn[0].Year, Type = popcorn[0].Type, Playable = 1 }];
             ShowPlex();
             Check(Source.Visibility == Visibility.Visible && movies.Count >= before + 1, "Plex titles join the list");
+            Check(movies.Count == before + 1 && movies.Count(m => m.Name == popcorn[0].Name) == 1, "a title of both places is listed once");
+            await Open(popcorn[0]);
+            Check(detail?.Id == popcorn[0].Id && Sides.Visibility == Visibility.Visible && Sides.Children.Count == 2, "both places are offered under the title");
+            Preferences.Visibility = Visibility.Collapsed;
+            await Task.Delay(900);
+            Snap("desktop-sides");
+            Preferences.Visibility = Visibility.Visible;
+            Render();
             Source.SelectedIndex = 2;
             Check(movies.Count == 2 && Cards.Count() == 2 && state.Source == "plex", "only Plex");
             Preferences.Visibility = Visibility.Collapsed;

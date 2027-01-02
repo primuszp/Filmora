@@ -181,7 +181,8 @@ Do this once on every TV, browser and Windows PC.
 
 - **Choose a source:** on the web and Windows, pick *All sources*, *Popcorn* or *Plex* in the menu above the list. On the TV, press OK on **Source** in the top menu to switch. Titles from Plex carry the word *Plex* below the poster.
 - **Play:** open a title and start it as you would a Popcorn title. Filmora plays the original file without transcoding, so the device must support its format.
-- **Titles in both places:** *All sources* lists them once and plays them from the Popcorn. A series also appears from Plex when Plex has more episodes.
+- **Titles in both places:** they are listed once and play from the Popcorn by default. Choose **Popcorn** or **Plex** on the title page. For a series, the buttons also show the number of episodes. On the TV, use the **Source** button at the top of the title page. Favorites, watched marks and resume points are shared.
+- **Refreshing:** Filmora picks up titles that were added, changed or deleted in Plex when you return to the app or the list, and every five minutes while the list is open. To refresh at once, choose **Refresh list** in the settings, or press F5 on Windows.
 - **Watched marks:** opening a title imports its watched marks and resume point from Plex. Filmora does not write back to Plex.
 - **Limits:** Plex titles cannot be deleted from Filmora. Popcorn HDMI, external VLC and sending to a TV are not offered for them. Music in Plex is not shown.
 
@@ -194,7 +195,7 @@ Choose **Disconnect Plex** in the settings. This affects only that device, not t
 | Symptom | What to do |
 | --- | --- |
 | The code has expired | Open **Connect Plex** again and enter the new code. |
-| Plex is not available now | Turn on the computer running Plex and check that it is on the same network. Then reload the Filmora list. |
+| Plex is not available now | Turn on the computer running Plex and check that it is on the same network. Then refresh the list. |
 | Plex cannot reach the files of the title | Connect the drive holding the files, then open the title again. |
 | The account has no server | Sign in with the Plex account that owns the server. |
 | The list appears but the movie does not start | Try the title on another device or in the Windows client. The device probably does not support the file format. |

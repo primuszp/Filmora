@@ -180,7 +180,7 @@
       }
     } else if (mode === 'detail' && videos.length && !$('remove-layer')) {
       if (untouched) openSeason();
-      else if (part !== 'favorite' && part !== 'remove') episodes();
+      else if (part !== 'tool') episodes();
     }
   }
   function browse(id) {
@@ -219,6 +219,7 @@
           $('browse').hidden = true;
           mode = 'tabs';
           $('language').focus();
+          if (behind) showPlex();
         });
         b.lang = id;
         b.setAttribute('aria-pressed', String(ui.code === id));
@@ -232,6 +233,13 @@
         b.dataset.themeName = name;
         b.setAttribute('aria-pressed', String(theme.current === name));
       }
+      choice(ui.text('mediaLibrary'));
+      const refresh = add(ui.text('refreshList'), () => {
+        refresh.textContent = ui.text('loading');
+        fresh.now()
+          .then(() => ui.text('listFresh', titles.length), (e) => e.plex ? e.message : ui.text('couldNotConnect'))
+          .then((text) => { refresh.textContent = text; });
+      }, 'refresh-list');
       choice('Plex');
       const link = add(plex.linked ? ui.text('plexDisconnect') : ui.text('plexConnect'), () => {
         const reload = () => {
@@ -301,6 +309,7 @@
       $('browse').hidden = true;
       $(mode).focus();
       mode = 'tabs';
+      if (behind) showPlex();
       return;
     }
     if (mode === 'find') {
@@ -403,13 +412,14 @@
       .then((data) => {
         if (token !== req) return;
         popcorn = catalog.load(data);
+        ownList = JSON.stringify(data);
         titles = plex.choose(popcorn);
         canPower = !!data.canPower;
         if (!titles.length) throw Error(ui.text('emptyCatalog'));
         note('');
         filter(0);
         catalog.share(base, remoteChange);
-        if (plex.linked && !plex.ready) plex.load().then(showPlex, (e) => note(e.message));
+        if (plex.linked) plex.load().then(showPlex, (e) => { showPlex(); note(e.message); });
       })
       .catch((e) => {
         if (token !== req) return;
@@ -418,10 +428,24 @@
         hint('Filmora   ·   ' + base + '      ' + ui.text('backExit'));
       });
   }
+  let ownList = '', behind = false;
+  const fresh = plex.keepFresh(
+    () => (mode === 'grid' || mode === 'tabs') && !$('music-room') && !!ownList,
+    () => getJson(base + '/api/catalog').then((data) => {
+      const text = JSON.stringify(data);
+      // While the list is being rebuilt it may be empty for a moment.
+      if (text === ownList || !data.titles.length) return false;
+      popcorn = catalog.load(data);
+      ownList = text;
+      return true;
+    }),
+    showPlex,
+  );
   // Plex answers later than the Popcorn. The place of the focus is kept.
   function showPlex() {
     titles = plex.choose(popcorn);
-    if (mode !== 'grid' && mode !== 'tabs') return;
+    behind = mode !== 'grid' && mode !== 'tabs'; // Shown on the way back.
+    if (behind) return;
     const id = (document.activeElement || {}).id, inTabs = mode === 'tabs';
     arrange();
     tabs();
@@ -431,13 +455,13 @@
     focusTab();
     if (id && $(id)) $(id).focus();
   }
-  function openTitle() {
+  function openTitle(side) {
     let token = ++req;
     mode = 'loading';
     note(ui.text('loadingDetails'), 0);
     catalog.exchange();
     const id = Number(list[idx].id);
-    (plex.owns(id) ? plex.title(id) : getJson(base + '/api/title/' + id))
+    plex.open(id, (own) => getJson(base + '/api/title/' + own), side)
       .then((x) => {
         if (token !== req) return;
         videos = catalog.videos(x);
@@ -485,22 +509,37 @@
         }
         favorite.id = 'favorite';
         showFavorite();
-        d.appendChild(favorite);
+        const tools = make('div');
+        tools.id = 'title-tools';
+        d.appendChild(tools);
+        // A title found in both places: where to play it from.
+        if (x.sides.length) {
+          const other = x.sides.find((s) => s[0] !== x.side), now = x.sides.find((s) => s[0] === x.side);
+          const swap = btn('', ui.text('source') + ': ' + now[1], () => openTitle(other[0]));
+          swap.id = 'side';
+          tools.appendChild(swap);
+        }
         if (x.type === '1' && x.canDelete) {
           const remove = btn('', ui.text('delete'), () => confirmRemoval(x, base, remove, () => {
             grid();
             load();
           }));
           remove.id = 'remove-film';
-          d.appendChild(remove);
+          tools.appendChild(remove);
         }
+        tools.appendChild(favorite);
         prepareList(x, col);
+        if (side) focusTool('side');
       })
       .catch((e) => {
-        if (token === req) {
+        if (token !== req) return;
+        if (side) mode = 'detail';
+        else {
           grid();
-          note(e.plex ? e.message : ui.text('couldNotLoadDetails'));
+          fresh.stale();
+          fresh.check();
         }
+        note(e.plex ? e.message : ui.text('couldNotLoadDetails'));
       });
   }
   let seasons = [],
@@ -658,19 +697,20 @@
           (isSeries && seasons.length > 1 ? ui.text('seasons') : ui.text('catalog')),
       );
   }
+  // The buttons above the title: source, delete and favourite, where they apply.
+  function focusTool(id) {
+    part = 'tool';
+    $(id).focus();
+    hint(id === 'side' ? ui.text('okChangeSource') + '      •      →  ' + ui.text('favorites') :
+      id === 'remove-film' ? ui.text('tvRemoveHelp') : ($('remove-film') ? ui.text('deleteMovie') + '      ' : '') + ui.text('tvFavoriteHelp'));
+  }
   function detailKey(k) {
     untouched = false;
-    if (part === 'favorite' || part === 'remove') {
-      if (k === 37 && $('remove-film')) {
-        part = 'remove';
-        $('remove-film').focus();
-        hint(ui.text('tvRemoveHelp'));
-      }
-      if (k === 39) {
-        part = 'favorite';
-        $('favorite').focus();
-      }
-      if (k === 13) $(part === 'remove' ? 'remove-film' : 'favorite').click();
+    if (part === 'tool') {
+      const tools = Array.from($('title-tools').children), at = tools.indexOf(document.activeElement);
+      const to = tools[at + (k === 37 ? -1 : k === 39 ? 1 : 0)];
+      if (k === 13) tools[at].click();
+      else if (to && k !== 40) focusTool(to.id);
       if (k === 40) {
         part = isSeries ? 'tab' : 'row';
         episodes();
@@ -678,9 +718,7 @@
       return;
     }
     if (k === 38 && (part === 'tab' || (!isSeries && ep === 0))) {
-      part = 'favorite';
-      $('favorite').focus();
-      hint(($('remove-film') ? ui.text('deleteMovie') + '      ' : '') + ui.text('tvFavoriteHelp'));
+      focusTool($('side') ? 'side' : 'favorite');
       return;
     }
     if (part === 'tab') {
@@ -1226,6 +1264,7 @@
     let card = $('shelf').children[idx % 12];
     if (card) card.focus();
     else focusTab();
+    if (behind) showPlex();
   }
   $('cancel').onclick = stay;
   $('confirm').onclick = exit;
@@ -1256,8 +1295,13 @@
     if (mode === 'detail' || mode === 'tabs' || (mode === 'loading' && titles.length)) {
       ++req;
       note('');
+      if (behind) {
+        behind = false;
+        tabs();
+      }
       arrange();
       grid();
+      fresh.check();
       return;
     }
     if (mode === 'exit') {

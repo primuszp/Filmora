@@ -3,7 +3,7 @@
  Width="1340" Height="870" MinWidth="960" MinHeight="660" WindowStartupLocation="CenterScreen"
  Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="14"
  TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
- Loaded="Start" Closing="ClosingApp" PreviewKeyDown="KeyPressed">
+ Loaded="Start" Closing="ClosingApp" Activated="LookAgain" PreviewKeyDown="KeyPressed">
  <Grid>
   <Grid x:Name="Shell">
    <Grid.RowDefinitions><RowDefinition Height="74"/><RowDefinition/></Grid.RowDefinitions>
@@ -75,6 +75,7 @@
         <TextBlock Name="Metadata" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis"/>
        </DockPanel>
        <TextBlock Name="Story" Margin="0,15,0,0" LineHeight="22" FontSize="15" Foreground="{DynamicResource Text}" TextWrapping="Wrap" MaxHeight="66" TextTrimming="CharacterEllipsis"/>
+       <WrapPanel Name="Sides" Margin="0,14,0,0" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource lang.source}"/>
        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
         <Button Name="Play" Style="{StaticResource Primary}" Click="PlayMain" Padding="21,11" Content="{DynamicResource lang.desktopPlay}"/>
         <Button Name="More" Margin="10,0,0,0" Click="MoreInfo" Padding="18,11" Content="{DynamicResource lang.details}"/>

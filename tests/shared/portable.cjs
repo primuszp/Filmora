@@ -242,6 +242,41 @@ const titles = [
         }
         await page.waitForSelector('html[lang="'+id+'"] .card');
       };
+      if (!tv) {
+        // Back closes the open view and only leaves the page from the catalog.
+        const shown = (id) => page.$eval(id, (el) => !!el.offsetParent);
+        const isBack = (id) => page.waitForFunction((s) => document.querySelector(s).offsetParent && !history.state, {}, id);
+        for (const close of [() => page.click('#prefs-back'), () => key('Escape'), () => page.goBack()]) {
+          await page.click('#settings-toggle');
+          assert(!await shown('.card') && !await shown('#search') && await shown('#prefs-back'), 'settings are alone on the screen');
+          await close();
+          await isBack('.card');
+          assert(!await shown('#prefs'));
+        }
+        for (const close of [() => page.click('#back'), () => page.goBack()]) {
+          await page.click('.card');
+          await page.waitForSelector('.episode');
+          await close();
+          await isBack('.card');
+        }
+        await page.click('.card');
+        await page.waitForSelector('.episode');
+        await page.click('.episode');
+        await page.waitForSelector('#player:not([hidden])');
+        await page.goBack();
+        await page.waitForFunction(() => document.querySelector('#player').hidden && !document.querySelector('#detail').hidden && history.state);
+        await page.goBack();
+        await isBack('.card');
+        await page.click('#music-open');
+        await page.waitForSelector('.mu-card');
+        await page.click('.mu-card');
+        await page.waitForSelector('.mu-song');
+        await page.goBack();
+        await page.waitForSelector('.mu-card');
+        await page.goBack();
+        await isBack('.card');
+        console.log('Back button OK: settings, title, player and music');
+      }
       await changeLanguage('en');
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForSelector('html[lang=en] .card');
@@ -286,7 +321,7 @@ const titles = [
       await page.waitForFunction(() => document.querySelector('.box-state').hidden);
       oldServer = false;
       if (tv) { await key('Escape'); await key('Enter'); } else {
-        await page.click('#settings-toggle');
+        await page.click('#prefs-back');
         await page.click('#settings-toggle');
       }
       await page.waitForSelector('.box-state:not([hidden])');

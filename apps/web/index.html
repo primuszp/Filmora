@@ -51,11 +51,13 @@
             type="button"
             class="action settings-toggle"
             id="settings-toggle"
-            aria-expanded="false"
-            aria-controls="prefs"
-           data-i18n="settingsButton"></button>
+            data-i18n="settingsButton"></button>
         </div>
-        <section id="prefs" class="prefs" data-i18n-aria-label="settings" hidden>
+        <div class="detail-tools" id="prefs-tools" hidden>
+          <button type="button" id="prefs-back" class="action back" data-i18n="backToCatalog"></button>
+        </div>
+        <section id="prefs" class="prefs" aria-labelledby="prefs-title" hidden>
+          <h2 id="prefs-title" data-i18n="settings"></h2>
           <label><span data-i18n="interfaceLanguage"></span><select id="ui-language"></select></label>
           <label><span data-i18n="theme"></span><select id="ui-theme"></select></label>
           <label
@@ -78,6 +80,7 @@
           >
           <p class="hint" id="pref-note" aria-live="polite" data-i18n="preferenceHelp"></p>
           <div class="prefs-actions">
+            <button type="button" class="action" id="refresh-list" data-i18n="refreshList"></button>
             <button type="button" class="action" id="plex-link" data-i18n="plexConnect"></button>
             <button type="button" class="action" id="device-settings" hidden data-i18n="deletePermission"></button>
             <div class="power" id="power" hidden>
@@ -86,6 +89,7 @@
               <button type="button" class="action" id="power-off" data-i18n="powerOff"></button>
             </div>
           </div>
+          <p class="hint" id="refresh-note" role="status" hidden></p>
           <p class="hint" id="plex-note" hidden data-i18n="plexOffline"></p>
           <div class="box-state" id="box-state" hidden></div>
         </section>

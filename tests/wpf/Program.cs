@@ -109,29 +109,38 @@ finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
     try
     {
         var plex = new Plex(new History(folder), new() { Token = "account-key", Uri = "http://127.0.0.1:32499", Access = "server-key" });
-        await plex.Load(default);
+        Check(await plex.Load(default) && !await plex.Load(default), "only a changed Plex list is news");
         Check(plex.Titles!.Select(t => t.Name).SequenceEqual(["Dűne (2021)", "Csak Plex", "Sorozat"]) && signed, "Plex list, signed requests, no empty series");
         List<Movie> own = [new() { Id = 1, Title = "Dűne", Year = "2021", Playable = 1 }, new() { Id = 2, Type = "2", Title = "Sorozat", Year = "2000", Playable = 1 }];
-        Check(plex.Choose("all", own).Count == 4 && plex.Choose("plex", own).Count == 3 && plex.Choose("popcorn", own).Count == 2, "a film of both sources is listed once, a longer series is kept");
+        Check(plex.Choose("popcorn", own).Count == 2 && plex.Choose("all", own).Count == 3 && plex.Choose("plex", own) is { Count: 3 } twins && twins.Count(m => m.OnPlex && own.Any(o => o.Id == m.Id)) == 2, "a title of both sources is listed once under one number");
         static Movie Named(string title, string year) => new() { Title = title, Year = year };
         Check(Plex.Same(Named("Star Wars: The Last Jedi", "2017"), Named("Star Wars: Episode VIII - The Last Jedi", "2017")) &&
+            Plex.Same(Named("Star Wars", "1977"), Named("Star Wars: Episode IV - A New Hope", "1977")) && !Plex.Same(Named("Star Wars", "1977"), Named("Star Wars: Holiday", "1978")) &&
             !Plex.Same(Named("Dune", "1984"), Named("Dune", "2021")) && !Plex.Same(Named("Blade Runner", "1982"), Named("Blade Runner 2049", "2017")), "same film under two names");
         var view = new Viewing();
-        var dune = await plex.Title(Plex.Shift + 5, view, default);
+        var dune = await plex.Title(Plex.Shift + 5, [], view, default);
         var file = dune.Parts.Single();
         Check(file.Info == "MKV · H264 · 1080p" && file.Url == "http://127.0.0.1:32499/p/50?X-Plex-Token=server-key" && view.Seen.Contains(file.Id), "Plex film with its watched mark");
         Check((await plex.Subtitles(file, default)).SequenceEqual(["http://127.0.0.1:32499/s/1?encoding=utf-8&X-Plex-Token=server-key"]), "external subtitles of Plex");
         view.Put(Viewing.Key(dune.Id, file), "no");
-        await plex.Title(Plex.Shift + 5, view, default);
+        await plex.Title(Plex.Shift + 5, [], view, default);
         Check(!view.Seen.Contains(file.Id), "the later mark made here wins over Plex");
-        var show = await plex.Title(Plex.Shift + 7, view, default);
+        List<Video> mine = [new() { Id = 11, Available = true }];
+        var twin = await plex.Title(1, mine, view, default);
+        Check(twin is { Id: 1, OnPlex: true } && twin.Parts.Single() is { Id: 11, PlexPart: 50 } both && view.Seen.Contains(11) && (await plex.Subtitles(both, default)).Length == 1 &&
+            plex.Prefers(1, "plex") && !plex.Prefers(1, "all") && plex.Prefers(Plex.Shift + 6, "all"), "both sides share the mark of a film");
+        var longer = await plex.Title(2, [new() { Id = 21, Season = 1, Episode = 1 }], view, default);
+        Check(longer.Parts.Select(v => v.Id).SequenceEqual([21, Plex.Shift + 73]) && view.Positions[21] == 9000, "both sides share the resume point of an episode");
+        try { await plex.Title(Plex.Shift + 99, [], view, default); throw new Exception("accepted a deleted title"); }
+        catch (PlexException e) { Check(e.Message == Ui.Text("plexGone"), "a title deleted from Plex is explained"); }
+        var show = await plex.Title(Plex.Shift + 7, [], view, default);
         Check(show.Parts.Count() == 2 && view.Next(show)!.Episode == 1 && view.Positions[Plex.Shift + 71] == 9000, "Plex series with its resume point");
-        try { await plex.Title(Plex.Shift + 6, view, default); throw new Exception("accepted a missing file"); }
+        try { await plex.Title(Plex.Shift + 6, [], view, default); throw new Exception("accepted a missing file"); }
         catch (PlexException e) { Check(e.Message == Ui.Text("plexFilesMissing"), "missing drive is explained"); }
         fake.Stop();
         Plex.Cloud = "http://127.0.0.1:32499/"; // never the real one
-        try { await plex.Load(new CancellationTokenSource(3000).Token); throw new Exception("accepted a stopped server"); }
-        catch (Exception e) when (e is PlexException or OperationCanceledException) { Check(plex.Linked && plex.Titles == null && plex.Choose("plex", own) == own, "without Plex the Popcorn list stays"); }
+        try { await plex.Load(new CancellationTokenSource(25000).Token); throw new Exception("accepted a stopped server"); }
+        catch (PlexException) { Check(plex.Linked && plex.Titles == null && plex.Choose("plex", own) == own, "without Plex the Popcorn list stays"); }
     }
     finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
 }

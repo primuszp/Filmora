@@ -1698,3 +1698,15 @@ a:focus-visible {
   .controls #source { order: 2; min-width: 0; flex: 1 1 100%; }
 }
 .detail-error { margin: 0; padding: 120px 0 40px; font-size: 1.15rem; line-height: 1.5; }
+/* Settings are a view of their own, not a panel above the posters. */
+.in-settings .controls, .in-settings #grid, .in-settings #status, .in-settings .total { display: none; }
+.prefs h2 { grid-column: 1 / -1; margin: 0; }
+.in-settings .detail-tools .action:not(:focus-visible, :hover) { background: var(--field); }
+@media (max-width: 720px) {
+  .prefs-actions > .action { width: 100%; }
+}
+/* Where to play a title from when both places have it. */
+.sides { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.sides .action { background: #101b2cda; }
+.sides .action[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.sides .hint { margin: 0; }

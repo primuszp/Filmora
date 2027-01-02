@@ -36,8 +36,10 @@ A kliensek közvetlenül a Plexszel beszélnek, a Popcorn kiszolgálója nem kö
 
 - A belépés kódos: a kliens a `plex.tv` címen kér kódot, majd a jóváhagyás után kap visszavonható kulcsot. A kiszolgálót helyi címen keresi.
 - A Plexes cím azonosítója `1 000 000 000 + ratingKey`, a videóé `1 000 000 000 + part id`. Így a kedvenc, a megnézettség és a folytatás ugyanazon a kódon fut, a közös állapottal együtt.
-- Két cím akkor azonos, ha a típusuk egyezik, az évük legfeljebb eggyel tér el, és a címük vagy a címük utolsó tagja megegyezik.
+- Két cím akkor azonos, ha a típusuk egyezik, az évük legfeljebb eggyel tér el, és a címük vagy a címük utolsó tagja megegyezik. Azonos évben az is elég, ha az egyik cím a másik első tagja. A két nyelven eltérő címeket nem párosítja.
 - A videó címe tartalmazza a kulcsot, ezért a felület nem ajánlja fel másolásra vagy külső programnak.
+- A közös cím és a közös fájl mindkét oldalon a Popcorn azonosítóját kapja, ezért egy kártyája, egy kedvenc jelölése és egy folytatási pontja van. Epizódnál az évad és a rész száma, filmnél az első fájl párosít.
+- A kliens visszatéréskor mindkét listát, nyitott lista mellett ötpercenként csak a Plexét kéri le, hogy a Popcorn merevlemeze pihenhessen. Csak változás esetén rajzol újra.
 - A weboldal tartalomvédelmi szabálya (`Content-Security-Policy`) a `plex.tv` mellett a 32400-as port helyi címeit engedi. Ezért a webes Plexhez a kiszolgálót és az oldalt együtt kell frissíteni.
 
 ## Webes MKV-lejátszás

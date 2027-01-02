@@ -37,10 +37,17 @@ const answers = {
     Media: [media(70, { exists: true, accessible: true, Stream: [
       { id: 4, streamType: 3, codec: 'srt', key: '/library/streams/4', languageTag: 'hu', forced: true, displayTitle: 'Magyar' },
       { id: 5, streamType: 3, codec: 'pgs' }] })] }] },
+  '/library/metadata/5': { Metadata: [{ ...films[0], viewCount: 1, lastViewedAt: 1700000000, Media: [media(50)] }] },
   '/library/metadata/8': { Metadata: [{ ...films[3], Media: [media(80, { exists: false })] }] },
   '/library/metadata/9': { Metadata: [show] },
   '/library/metadata/9/allLeaves': { Metadata: [1, 2].map((n) => ({ ratingKey: '9' + n, title: 'Rész ' + n, parentIndex: 1, index: n,
     ...(n === 1 ? { viewCount: 1, lastViewedAt: 1700000000 } : {}), Media: [media(90 + n), media(190 + n)] })) },
+};
+const part = (id, episode) => ({ id, season: episode ? 1 : 0, episode, title: 'Fájl', format: 'mp4', available: true });
+const details = {
+  1: { ...own[0], videos: [part(11, 0)] },
+  2: { ...own[1], videos: [part(21, 1)] },
+  3: { ...own[2], videos: [part(31, 0)] },
 };
 (async () => {
   const browser = await puppeteer.launch({ headless: true, executablePath: edge, args: ['--disable-gpu'] });
@@ -51,7 +58,7 @@ const answers = {
     const errors = [], calls = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => /Content Security/.test(m.text()) && errors.push(m.text()));
-    let approved = false, awake = true;
+    let approved = false, awake = true, shelf = films, owned = own, gone = false;
     if (tv) await page.evaluateOnNewDocument(() => {
       window.opened = [];
       window.webapis = { avplay: {
@@ -83,12 +90,15 @@ const answers = {
         if (file === '/library/streams/4') return req.respond({ body: '1\r\n00:00:01,000 --> 00:00:09,500\r\nSzia\r\n',
           headers: { 'Access-Control-Allow-Origin': '*' } });
         if (file.startsWith('/photo/')) return req.respond({ contentType: 'image/png', body: fs.readFileSync(path.join(root, 'assets/icon.png')) });
+        if (file === '/library/sections/1/all') return json({ MediaContainer: { Metadata: shelf } });
+        if (gone && file.endsWith('/8')) return json({}, 404);
         if (answers[file]) return json({ MediaContainer: answers[file] });
         return req.respond({ status: 404, body: '' });
       }
       if (url.hostname.endsWith('.plex.direct')) return awake ? assert.fail('plain address first') : req.abort();
       assert.equal(url.host, 'fixture.test:8095', req.url());
-      if (file === '/api/catalog') return json({ library: 'plex-test', titles: own });
+      if (file === '/api/catalog') return json({ library: 'plex-test', titles: owned });
+      if (file.startsWith('/api/title/')) return json(details[file.split('/').pop()]);
       if (['/app.js', '/screen.css'].includes(file)) return req.respond({ contentType: file.endsWith('js') ? 'text/javascript' : 'text/css',
         body: fs.readFileSync(path.join(root, 'dist/Filmtar', file)).toString().replace(/http:\/\/[\d.]+:8095/g, 'http://fixture.test:8095') });
       if (file === '/') return req.respond({ contentType: 'text/html; charset=utf-8', headers: tv ? {} : { 'Content-Security-Policy': policy },
@@ -100,6 +110,7 @@ const answers = {
     const text = (selector) => page.$eval(selector, (n) => n.textContent);
     const choose = async (name) => {
       if (!tv) return page.select('#source', name);
+      await page.focus('#source');
       for (let i = 0; i < 3 && (await page.evaluate(() => document.querySelector('#source').textContent)) !== { all: 'Forrás', popcorn: 'Popcorn', plex: 'Plex' }[name]; i++)
         await page.$eval('#source', (b) => b.click());
     };
@@ -117,8 +128,9 @@ const answers = {
     approved = true;
     await page.waitForFunction(() => /Elérhető címek: 5/.test(document.querySelector('.remove-box')?.textContent));
     await press('Enter');
-    await page.waitForFunction((t) => document.querySelectorAll('.card').length === 6 && (!t || document.querySelector('#source')), {}, tv);
-    assert.deepEqual(await cards(), ['Csak a Plexen', 'Dűne', 'Levált meghajtó', 'Sorozat', 'Sorozat', 'Star Wars: The Last Jedi']);
+    if (!tv) await page.click('#prefs-back');
+    await page.waitForFunction((t) => document.querySelectorAll('.card').length === 5 && (!t || document.querySelector('#source')), {}, tv);
+    assert.deepEqual(await cards(), ['Csak a Plexen', 'Dűne', 'Levált meghajtó', 'Sorozat', 'Star Wars: The Last Jedi']);
     await page.screenshot({ path: path.join(shots, (tv ? 'tv' : 'web') + '-plex-all.png') });
     if (!tv) {
       await page.setViewport({ width: 390, height: 844 });
@@ -172,7 +184,63 @@ const answers = {
     await page.waitForSelector('.episode-row');
     assert.equal(await page.$('.episode-row.seen'), null);
 
+    // One title for both places. The heart, the mark and the resume point are the same on both sides.
+    await back();
+    await page.waitForSelector('.card');
+    await choose('all');
+    const side = async (name) => {
+      if (tv) await page.$eval('#side', (b) => b.click());
+      else await page.evaluate((n) => [...document.querySelectorAll('.sides button')].find((b) => b.textContent.startsWith(n)).click(), name);
+      await page.waitForFunction((t, n) => t ? document.querySelector('#side')?.textContent.includes(': ' + n) :
+        document.querySelector('.sides [aria-pressed=true]')?.textContent.startsWith(n), {}, tv, name);
+    };
+    await open('Dűne');
+    await page.waitForSelector(tv ? '#side' : '.sides');
+    assert.equal(await page.$('.episode-row.seen'), null);
+    await page.$eval('#favorite', (b) => b.click());
+    await side('Plex');
+    await page.screenshot({ path: path.join(shots, (tv ? 'tv' : 'web') + '-plex-side.png') });
+    assert(await page.$('.episode-row.seen'), 'the mark of Plex');
+    assert.match(await page.$eval('#favorite', (b) => b.textContent), /[♥★]|Kedvenc/);
+    assert.equal(await page.$eval('#favorite', (b) => b.getAttribute('aria-pressed')), 'true');
+    await side('Popcorn');
+    assert(await page.$('.episode-row.seen'), 'the same mark on the Popcorn');
+    await back();
+    await page.waitForSelector('.card');
+    await open('Sorozat');
+    await page.waitForSelector(tv ? '#side' : '.sides');
+    assert.equal(await page.$$eval('.episode-row', (r) => r.length), 1);
+    await side('Plex');
+    assert.equal(await page.$$eval('.episode-row', (r) => r.length), 2);
+    if (tv) {
+      await press('Escape');
+      if (await page.$eval('#shelf', (s) => s.hidden)) await press('Escape');
+    } else await back();
+    await page.waitForSelector('.card');
+
+    // Changes of both libraries arrive by the button and when somebody comes back to the app.
+    shelf = films.filter((f) => f.ratingKey !== '7').map((f) => f.ratingKey === '8' ? { ...f, title: 'Átnevezve' } : f);
+    await page.$eval(tv ? '#language' : '#settings-toggle', (b) => b.click());
+    await page.$eval('#refresh-list', (b) => b.click());
+    await page.waitForFunction(() => /friss\. Címek száma: 4/.test((document.querySelector('#refresh-note') || document.querySelector('#refresh-list')).textContent));
+    await page.screenshot({ path: path.join(shots, (tv ? 'tv' : 'web') + '-plex-settings.png') });
+    if (tv) await press('Escape'); else await page.click('#prefs-back');
+    await page.waitForFunction(() => document.querySelectorAll('.card').length === 4 && [...document.querySelectorAll('.card')].some((c) => c.offsetParent && /Átnevezve/.test(c.textContent)));
+    owned = own.filter((t) => t.id !== 3);
+    await page.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 120000;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('.card')].some((c) => /Episode VIII/.test(c.textContent)));
+    // Deleted from Plex a moment ago.
+    gone = true;
+    await open('Átnevezve');
+    await page.waitForFunction((t) => document.querySelector(t).textContent.includes('már nincs a Plexben'), {}, tv ? '#notice' : '#detail-body');
+    if (!tv) await back();
+
     awake = false;
+    owned = own;
     await page.goto('http://fixture.test:8095/');
     await page.waitForFunction(() => document.querySelectorAll('.card').length === 3);
     await page.$eval(tv ? '#language' : '#settings-toggle', (b) => b.click());
@@ -182,7 +250,7 @@ const answers = {
     for (let i = 0; i < 30 && !calls.some((c) => c.startsWith('DELETE')); i++) await new Promise((ok) => setTimeout(ok, 50));
     assert(calls.includes('DELETE /api/v2/users/signout'));
     assert.deepEqual(errors, []);
-    console.log('OK', tv ? 'TV' : 'web', 'Plex: code, sources, detail, playback, subtitles, history, missing drive, offline, sign-out');
+    console.log('OK', tv ? 'TV' : 'web', 'Plex: code, sources, detail, playback, subtitles, history, both sides, refresh, missing drive, offline, sign-out');
   }
   try { await Promise.all([run(true), run(false)]); }
   finally { await browser.close(); }

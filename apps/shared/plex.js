@@ -5,7 +5,7 @@ const plex = (() => {
   // Above every NMJ number, so favourites, marks and resume points work as for any other title.
   // shortcut: one Plex server. Another server would reuse these numbers; then the server must be part of the key.
   const shift = 1e9;
-  let session = {}, titles = null;
+  let session = {}, titles = null, pairs = new Map();
   try { session = JSON.parse(localStorage.getItem(store)) || {}; } catch {}
   function keep() {
     try { localStorage.setItem(store, JSON.stringify(session)); } catch {}
@@ -80,9 +80,10 @@ const plex = (() => {
       poster: !!m.thumb, posterUrl: picture(m.thumb, 480, 720), wallpaper: !!m.art, wallpaperUrl: picture(m.art, 1920, 1080),
     };
   }
+  // True when something has changed. The old list stays in use until the new one is here.
   async function load() {
-    titles = null;
-    if (!session.token) return;
+    if (!session.token) return false;
+    const before = JSON.stringify(titles);
     try {
       const shelves = ((await reach()).MediaContainer.Directory || []).filter((d) => ['movie', 'show'].includes(d.type));
       const found = await Promise.all(shelves.map(async (d) => {
@@ -90,7 +91,10 @@ const plex = (() => {
         return list(await get(`/library/sections/${d.key}/all?type=${type}`)).map((m) => toTitle(m, type));
       }));
       titles = [].concat(...found).filter((t) => Number.isSafeInteger(t.id) && t.playable > 0);
+      return JSON.stringify(titles) !== before;
     } catch (e) {
+      titles = null;
+      e.changed = before !== 'null';
       // The permission was withdrawn on the Plex site, so it has to be asked for again.
       if (e.status === 401) forget();
       throw e;
@@ -101,7 +105,7 @@ const plex = (() => {
     const parts = [].concat(...(m.Media || []).map((media) => (media.Part || []).map((part) => ({ media, part }))));
     // Another version of an episode would look like one more episode.
     return (show ? parts.slice(0, 1) : parts).map(({ media, part }) => ({
-      id: shift + Number(part.id), plex: String(m.ratingKey), url: address(part.key),
+      id: shift + Number(part.id), part: Number(part.id), plex: String(m.ratingKey), url: address(part.key),
       season: show ? Number(m.parentIndex) || 0 : 0, episode: show ? Number(m.index) || 0 : 0,
       title: !show && parts.length > 1 ? String(part.file || m.title).split(/[\\/]/).pop() : clean(m.title),
       format: String(part.container || media.container || ''), codec: String(media.videoCodec || '').toUpperCase(),
@@ -110,15 +114,20 @@ const plex = (() => {
       available: !missing(part.exists) && !missing(part.accessible),
     }));
   }
-  async function title(id) {
-    const path = '/library/metadata/' + (id - shift);
-    const m = list(await get(path + '?checkFiles=1'))[0];
-    if (!m) throw problem('plexOffline');
+  // A file that the Popcorn has too gets the number used there, so both share one mark and resume point.
+  function twin(video, index, mine) {
+    const same = video.episode ? mine.filter((v) => v.season === video.season && v.episode === video.episode) : index ? [] : mine;
+    return same.length === 1 ? { ...video, id: same[0].id } : video;
+  }
+  async function title(t, id, mine) {
+    const path = '/library/metadata/' + (t.id - shift);
+    const m = list(await get(path + '?checkFiles=1').catch((e) => { throw e.status === 404 ? problem('plexGone') : e; }))[0];
+    if (!m) throw problem('plexGone');
     const show = m.type === 'show';
     const rows = show ? list(await get(path + '/allLeaves?checkFiles=1')) : [m];
     const videos = [], history = [];
     for (const row of rows) {
-      const own = toVideos(row, show), at = (row.lastViewedAt || 0) * 1000 || 1;
+      const own = toVideos(row, show).map((v, i) => twin(v, i, mine)), at = (row.lastViewedAt || 0) * 1000 || 1;
       videos.push(...own);
       // Plex keeps one state for all files of a film. It belongs to the first one here.
       if (!own.length || !(row.viewOffset || row.viewCount)) continue;
@@ -127,13 +136,13 @@ const plex = (() => {
     }
     if (!videos.some((v) => v.available)) throw problem('plexFilesMissing');
     catalog.adopt(history);
-    return { ...toTitle(m, show ? '2' : '1'), summary: m.summary || '', people: (m.Role || []).map((r) => r.tag), videos };
+    return { ...toTitle(m, show ? '2' : '1'), id, summary: m.summary || '', people: (m.Role || []).map((r) => r.tag), videos };
   }
   // The same answer as from the Popcorn, with an address for each file.
   async function subtitles(v) {
     const m = list(await get('/library/metadata/' + v.plex))[0] || {};
     const parts = [].concat(...(m.Media || []).map((x) => x.Part || []));
-    const part = parts.find((p) => shift + Number(p.id) === v.id) || {};
+    const part = parts.find((p) => Number(p.id) === v.part) || {};
     return {
       subtitles: (part.Stream || [])
         .filter((s) => s.streamType === 3 && s.key && ['srt', 'vtt', 'webvtt'].includes(s.codec))
@@ -151,22 +160,78 @@ const plex = (() => {
   }
   // "Star Wars: Episode VIII - The Last Jedi" and "Star Wars: The Last Jedi" end with the same name.
   const word = (text) => fold(text).replace(/\(\d{4}\)$/, '').replace(/[^\p{L}\p{N}]/gu, '');
-  const names = (t) => [word(t.title), word(t.title.split(/: | [-–] /).pop())];
+  const known = new WeakMap();
+  function names(t) {
+    if (!known.has(t)) known.set(t, [word(t.title), word(t.title.split(/: | [-–] /).pop()), word(t.title.split(/: | [-–] /)[0])]);
+    return known.get(t);
+  }
   function same(a, b) {
     if (a.type !== b.type || (a.year && b.year && Math.abs(a.year - b.year) > 1)) return false;
     const [one, two] = [names(a), names(b)];
-    return one[0] === two[0] || (!!a.year && !!b.year && one[1].length > 5 && one[1] === two[1]);
+    return one[0] === two[0] || (!!a.year && !!b.year && one[1].length > 5 && one[1] === two[1]) ||
+      // "Star Wars" and "Star Wars: Episode IV - A New Hope", but only from the very same year.
+      (!!a.year && Number(a.year) === Number(b.year) && (one[0] === two[2] || two[0] === one[2]));
   }
-  // What the Popcorn has is played from there, because the computer with Plex may be off.
-  const merge = (own) => own.concat(titles.filter((t) => !own.some((x) => same(x, t) && (t.type === '1' || x.playable >= t.playable))));
   const sources = ['all', 'popcorn', 'plex'];
   function source() {
     const value = catalog.read('source');
     return titles && sources.includes(value) ? value : 'all';
   }
+  // A title of both places is one title under the number of the Popcorn: one card, one heart, one history.
   function choose(own) {
+    pairs = new Map(own.map((t) => [t.id, { own: t }]));
+    for (const t of titles || []) {
+      const x = own.find((o) => same(o, t) && !pairs.get(o.id).plex);
+      if (x) pairs.get(x.id).plex = t;
+      else pairs.set(t.id, { plex: t });
+    }
     if (!titles || source() === 'popcorn') return own;
-    return (source() === 'plex' ? titles.slice() : merge(own)).sort((a, b) => a.title.localeCompare(b.title, ui.code));
+    const shown = [];
+    pairs.forEach((p, id) => {
+      if (source() === 'all') shown.push(p.own || p.plex);
+      else if (p.plex) shown.push({ ...p.plex, id });
+    });
+    return shown.sort((a, b) => a.title.localeCompare(b.title, ui.code));
+  }
+  // The details of a title. Without a wish it comes from the Popcorn, because the computer with Plex may be off.
+  async function open(id, getOwn, wish) {
+    const p = pairs.get(id) || { own: {} };
+    const side = wish || (p.plex && (!p.own || source() === 'plex') ? 'plex' : 'popcorn');
+    let x;
+    if (side === 'popcorn') x = await getOwn(id);
+    else {
+      const mine = p.own ? getOwn(id).then((o) => o.videos, () => []) : [];
+      try { x = await title(p.plex, id, await mine); }
+      catch (e) {
+        if (wish || !p.own) throw e;
+        return open(id, getOwn, 'popcorn');
+      }
+    }
+    const label = (name, t) => plex.name(name) + (t.type === '2' ? ' · ' + ui.count('episode', t.playable) : '');
+    x.sides = p.own && p.plex ? [['popcorn', label('popcorn', p.own)], ['plex', label('plex', p.plex)]] : [];
+    x.side = side;
+    return x;
+  }
+  // Keeps the lists true to their sources. It looks again when somebody comes back to the app or the list,
+  // and at Plex every five minutes as well. The Popcorn is left alone then, so that its disk can rest.
+  function keepFresh(free, loadOwn, show) {
+    let last = Date.now(), running = null;
+    async function run(own) {
+      const caught = (job) => job.catch((e) => ({ error: e }));
+      const news = await Promise.all([own ? caught(loadOwn()) : false, caught(load())]);
+      last = Date.now();
+      running = null;
+      if (news.some((n) => n === true || (n.error && n.error.changed))) show();
+      const failed = news.find((n) => n.error);
+      if (failed) throw failed.error;
+    }
+    const now = (own = true) => running || (running = run(own));
+    function check(age = 60000, own = true) {
+      if (!document.hidden && free() && Date.now() - last > age && (own || session.token)) now(own).catch(() => {});
+    }
+    setInterval(() => check(300000, false), 60000);
+    document.addEventListener('visibilitychange', () => check());
+    return { now, check, stale() { last = 0; } };
   }
   function forget() {
     session = { client: session.client };
@@ -214,8 +279,7 @@ const plex = (() => {
     forget();
   }
   return {
-    load, title, subtitles, vtt, choose, connect, disconnect, source, sources,
-    owns: (id) => id >= shift,
+    load, open, subtitles, vtt, choose, connect, disconnect, source, sources, keepFresh,
     get linked() { return !!session.token; },
     get ready() { return !!titles; },
     name: (id) => ui.text({ all: 'sourceAll', popcorn: 'sourcePopcorn', plex: 'sourcePlex' }[id]),
